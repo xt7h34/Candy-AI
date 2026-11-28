@@ -116,4 +116,9 @@ object Store {
     var outfit: String
         get() = sp.getString("outfit", "default") ?: "default"
         set(v) { sp.edit().putString("outfit", v).apply() }
+
+    /** The outfits screen has been opened once, so the "New" capsule on its settings row goes away. */
+    var outfitSeen: Boolean
+        get() = sp.getBoolean("outfit_seen", false)
+        set(v) { sp.edit().putBoolean("outfit_seen", v).apply() }
 }

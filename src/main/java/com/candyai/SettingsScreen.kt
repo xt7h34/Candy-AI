@@ -99,6 +99,7 @@ fun SettingsScreen(
     var ctsOn by remember { mutableStateOf(Store.ctsOn) }
     var ctsSave by remember { mutableStateOf(Store.ctsSave) }
     var seeUnknown by remember { mutableStateOf(Store.seeUnknown) }
+    var outfitNew by remember { mutableStateOf(!Store.outfitSeen) }
 
     // "try with a picture": opens the Circle to Search screen on a picture from the gallery instead of a real screenshot
     val ctsPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -200,9 +201,23 @@ fun SettingsScreen(
                     SettingRow(
                         stringResource(R.string.outfit_title),
                         stringResource(R.string.outfit_hint),
-                        onClick = onOpenOutfits,
+                        onClick = {
+                            Store.outfitSeen = true
+                            outfitNew = false
+                            onOpenOutfits()
+                        },
                         leading = { OutfitThumb(34.dp) },
-                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (outfitNew) {
+                                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.cta).padding(horizontal = 7.dp, vertical = 2.dp)) {
+                                        Text(stringResource(R.string.outfit_new), color = c.onCta, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext)
+                            }
+                        },
                     )
                     SettingDivider()
                     // Candy over the other apps (the whole row is the switch)

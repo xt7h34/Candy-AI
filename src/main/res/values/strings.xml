@@ -350,8 +350,9 @@
     <string name="outfit_apply">تطبيق</string>
     <string name="outfit_applied">ده اللبس الحالي</string>
     <string name="outfit_default">الأساسي</string>
-    <string name="outfit_rain">Rain</string>
-    <string name="outfit_green">Green</string>
-    <string name="outfit_stars">Stars</string>
-    <string name="outfit_academy">Academy</string>
+    <string name="outfit_rain">راين</string>
+    <string name="outfit_green">غرين</string>
+    <string name="outfit_stars">ستارز</string>
+    <string name="outfit_academy">اكاديمي</string>
+    <string name="outfit_new">جديد</string>
 </resources>
