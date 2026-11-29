@@ -13,4 +13,5 @@
     <string name="md_progress">%1$d of %2$d</string>
     <string name="md_image_loading">Loading the picture…</string>
     <string name="md_image_failed">Couldn\'t load the picture</string>
+    <string name="md_details">Details</string>
 </resources>

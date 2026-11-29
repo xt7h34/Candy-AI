@@ -58,6 +58,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.BaselineShift
 import java.text.SimpleDateFormat
 import java.util.Locale
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.text.LinkInteractionListener
 
 /** One item of a list: its nesting level, the marker shown before it ("•", "1.", "☐"...) and its text. [check]: 0 = no box, 1 = empty box, 2 = ticked box. */
 internal class MdItem(val level: Int, val marker: String, val text: String, val check: Int = 0)
@@ -67,6 +69,15 @@ internal class MdQuoteLine(val level: Int, val text: String)
 
 /** A badge: [[green|text]]. */
 internal class MdBadge(val color: String, val text: String)
+
+/** One step of :::steps: a title and a short explanation. */
+internal class MdStep(val title: String, val desc: String)
+
+/** One meter line: [[bar:80|label]] (kind "bar", 0-100) or [[stars:4|label]] (kind "stars", 0-5). */
+internal class MdMeter(val kind: String, val value: Float, val label: String)
+
+/** Set by the reply view so a tap on small inline code can copy it. */
+internal var mdCopy: (String) -> Unit = {}
 
 /**
  * Blocks Candy's replies can contain: paragraphs, headings (#), code fences, horizontal rules (---),
@@ -83,6 +94,10 @@ internal sealed class MdBlock {
     class Badges(val items: List<MdBadge>) : MdBlock()
     class Remind(val at: Long, val title: String) : MdBlock()
     class Image(val alt: String, val url: String) : MdBlock()
+    class Steps(val steps: List<MdStep>) : MdBlock()
+    class Versus(val a: String, val b: String, val pros: List<String>, val cons: List<String>) : MdBlock()
+    class Meters(val items: List<MdMeter>) : MdBlock()
+    class Details(val title: String, val body: String) : MdBlock()
     class Items(val items: List<MdItem>) : MdBlock()
     class Table(val header: List<String>, val aligns: List<Int>, val rows: List<List<String>>) : MdBlock()
 }
@@ -93,6 +108,10 @@ private val orderedRe = Regex("^(\\s*)(\\d{1,3}|[a-zA-Z](?=\\)))[.)]\\s+(.+)$")
 private val imageLineRe = Regex("^!\\[([^\\]]*)]\\((https://[^)\\s]+)\\)$")
 private val badgeTokenRe = Regex("\\[\\[([a-zA-Z]+)\\|([^\\]\\n]+)]]")
 private val badgeLineRe = Regex("^(\\s*\\[\\[[a-zA-Z]+\\|[^\\]\\n]+]]\\s*)+$")
+private val meterLineRe = Regex("^\\[\\[(bar|stars):(\\d+(?:\\.\\d+)?)(?:\\|([^\\]\\n]*))?]]$", RegexOption.IGNORE_CASE)
+private val summaryRe = Regex("<summary>(.*?)</summary>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+private val detailsOpenRe = Regex("^\\s*<details[^>]*>", RegexOption.IGNORE_CASE)
+private val detailsCloseRe = Regex("</details>", RegexOption.IGNORE_CASE)
 private val remindRe = Regex("^\\[\\[remind:([^|\\]]+)\\|([^\\]\\n]+)]]$")
 private val calloutRe = Regex("^\\[!([A-Za-z]+)]\\s*(.*)$")
 private val quoteRe = Regex("^((?:>\\s?)+)(.*)$")
@@ -179,6 +198,64 @@ internal fun mdBlocks(text: String): List<MdBlock> {
             flush()
             out.add(MdBlock.Heading(h.groupValues[1].length, h.groupValues[2]))
             i++
+            continue
+        }
+        // :::steps and :::vs blocks
+        if (t.startsWith(":::")) {
+            val head = t.removePrefix(":::").trim()
+            val kind = head.substringBefore(' ').lowercase()
+            if (kind == "steps" || kind == "vs") {
+                flush()
+                val body = ArrayList<String>()
+                i++
+                while (i < lines.size && lines[i].trim() != ":::") {
+                    body.add(lines[i].trim())
+                    i++
+                }
+                i++
+                if (kind == "steps") {
+                    val steps = body.filter { it.isNotBlank() }.map { l ->
+                        val bar = l.indexOf('|')
+                        if (bar > 0) MdStep(l.substring(0, bar).trim(), l.substring(bar + 1).trim()) else MdStep(l, "")
+                    }
+                    if (steps.isNotEmpty()) out.add(MdBlock.Steps(steps))
+                } else {
+                    val names = head.drop(2).trim().split('|').map { it.trim() }
+                    val pros = body.filter { it.startsWith("+") }.map { it.drop(1).trim() }
+                    val cons = body.filter { it.startsWith("-") || it.startsWith("−") }.map { it.drop(1).trim() }
+                    out.add(MdBlock.Versus(names.getOrElse(0) { "" }, names.getOrElse(1) { "" }, pros, cons))
+                }
+                continue
+            }
+        }
+        // a section that folds: <details><summary>title</summary> ... </details>
+        if (t.startsWith("<details", ignoreCase = true)) {
+            flush()
+            val buf = ArrayList<String>()
+            while (i < lines.size) {
+                buf.add(lines[i])
+                val done = lines[i].contains("</details>", ignoreCase = true)
+                i++
+                if (done) break
+            }
+            var full = buf.joinToString("\n")
+            val sm = summaryRe.find(full)
+            val title = sm?.groupValues?.get(1)?.trim().orEmpty()
+            if (sm != null) full = full.removeRange(sm.range)
+            full = detailsCloseRe.replace(detailsOpenRe.replaceFirst(full, ""), "")
+            out.add(MdBlock.Details(title, full.trim()))
+            continue
+        }
+        // meters and stars: consecutive [[bar:80|label]] / [[stars:4|label]] lines
+        if (meterLineRe.matches(t)) {
+            flush()
+            val ms = ArrayList<MdMeter>()
+            while (i < lines.size) {
+                val mm = meterLineRe.find(lines[i].trim()) ?: break
+                ms.add(MdMeter(mm.groupValues[1].lowercase(), mm.groupValues[2].toFloatOrNull() ?: 0f, mm.groupValues[3].trim()))
+                i++
+            }
+            out.add(MdBlock.Meters(ms))
             continue
         }
         // a reminder card, a line of badges, or a picture on its own line
@@ -327,7 +404,8 @@ private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: S
             val j = s.indexOf('`', i + 1)
             if (j > i + 1) {
                 flush()
-                withStyle(code) { append(s.substring(i + 1, j)) }
+                val codeText = s.substring(i + 1, j)
+                withLink(LinkAnnotation.Clickable("copy", TextLinkStyles(code), LinkInteractionListener { mdCopy(codeText) })) { append(codeText) }
                 i = j + 1
                 continue
             }
@@ -338,6 +416,12 @@ private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: S
                 val j = s.indexOf("]]", i + 2)
                 if (j > i + 2 && j < lineEnd(s, i)) {
                     val inner = s.substring(i + 2, j)
+                    if (inner.startsWith("key:", ignoreCase = true) && inner.length > 4) {
+                        flush()
+                        withStyle(code.merge(SpanStyle(fontWeight = FontWeight.SemiBold))) { append("\u00A0" + inner.substring(4).trim() + "\u00A0") }
+                        i = j + 2
+                        continue
+                    }
                     val bar = inner.indexOf('|')
                     val tint = if (bar > 0) badgeTint(inner.substring(0, bar).trim().lowercase(), dark) else null
                     if (tint != null) {
@@ -349,6 +433,18 @@ private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: S
                         continue
                     }
                 }
+            }
+            // #FF8FB1 gets a dot of its own colour
+            if (ch == '#' && i + 7 <= s.length && (i == 0 || !(s[i - 1].isLetterOrDigit() || s[i - 1] == '&')) &&
+                s.substring(i + 1, i + 7).all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' } &&
+                (i + 7 == s.length || !s[i + 7].isLetterOrDigit())
+            ) {
+                val hex = s.substring(i, i + 7)
+                flush()
+                withStyle(SpanStyle(color = Color(0xFF000000L or hex.substring(1).toLong(16)))) { append("●") }
+                append("\u00A0" + hex)
+                i += 7
+                continue
             }
             // __bold__
             if (s.startsWith("__", i) && (i == 0 || !s[i - 1].isLetterOrDigit())) {
@@ -537,6 +633,8 @@ private fun AiMarkdownText(text: String) {
     val codeSpan = SpanStyle(fontFamily = FontFamily.Monospace, background = cs.onSurface.copy(alpha = 0.14f))
     val linkSpan = SpanStyle(color = cs.primary, textDecoration = TextDecoration.Underline)
     val dark = rememberDark()
+    val appCtx = LocalContext.current.applicationContext
+    SideEffect { mdCopy = { copyRawText(appCtx, it) } }
     val blocks = remember(text) { mdBlocks(text) }
     // ticks on the boxes of this reply, kept on the phone so they are still there tomorrow
     val checks = remember(text) { mutableStateMapOf<String, Boolean>().apply { putAll(Store.checkStates()) } }
@@ -585,6 +683,14 @@ private fun AiMarkdownText(text: String) {
                 is MdBlock.Badges -> MdBadges(b.items, dark)
                 is MdBlock.Remind -> MdRemind(b.at, b.title, dark)
                 is MdBlock.Image -> MdImage(b.alt, b.url)
+                is MdBlock.Steps -> MdSteps(b.steps, dark, boldSpan, codeSpan, linkSpan)
+                is MdBlock.Versus -> MdVersus(b, dark, boldSpan, codeSpan, linkSpan)
+                is MdBlock.Meters -> MdMeters(b.items, dark)
+                is MdBlock.Details -> MdDetails(
+                    if (b.title.isBlank()) AnnotatedString(androidx.compose.ui.res.stringResource(R.string.md_details))
+                    else aiRich(b.title, boldSpan, codeSpan, linkSpan, dark),
+                    "$textKey:$bi",
+                ) { AiMarkdownText(b.body) }
                 is MdBlock.Items -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     var boxes = 0
                     var ticked = 0
@@ -707,6 +813,8 @@ private fun AiTableRow(
 private fun AiCodeBlock(lang: String, code: String) {
     val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
+    val dark = rememberDark()
+    val shown = remember(code, lang, dark) { codeSpans(code, lang, dark) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -735,7 +843,7 @@ private fun AiCodeBlock(lang: String, code: String) {
                     .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
             ) {
                 Text(
-                    code,
+                    shown,
                     color = cs.onSurface,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
