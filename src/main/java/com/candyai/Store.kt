@@ -154,6 +154,27 @@ object Store {
         get() = sp.getBoolean("quick_replies", true)
         set(v) { sp.edit().putBoolean("quick_replies", v).apply() }
 
+    /** Reminder cards in Candy's replies that the person already set, so they still say "set" after a restart. */
+    fun reminderDone(key: String): Boolean = sp.getStringSet("md_reminded", emptySet())?.contains(key) == true
+
+    fun markReminderDone(key: String) {
+        val set = (sp.getStringSet("md_reminded", emptySet()) ?: emptySet()).toMutableSet()
+        if (set.size > 200) set.clear()
+        set.add(key)
+        sp.edit().putStringSet("md_reminded", set).apply()
+    }
+
+    /** Ticks on the boxes of checklists in replies: "id:1" is ticked, "id:0" is empty (so a box a reply started ticked can be cleared). */
+    fun checkStates(): Map<String, Boolean> =
+        (sp.getStringSet("md_checks", emptySet()) ?: emptySet()).associate { it.substringBeforeLast(':') to it.endsWith(":1") }
+
+    fun setCheck(id: String, on: Boolean) {
+        val set = (sp.getStringSet("md_checks", emptySet()) ?: emptySet()).filterNot { it.substringBeforeLast(':') == id }.toMutableSet()
+        if (set.size > 400) set.clear()
+        set.add("$id:" + (if (on) "1" else "0"))
+        sp.edit().putStringSet("md_checks", set).apply()
+    }
+
     /** The four cards on the empty chat screen: line icons (true) or emoji (false). */
     var homeIcons: Boolean
         get() = sp.getBoolean("home_icons", true)

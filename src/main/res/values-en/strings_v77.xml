@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="md_tip">Tip</string>
+    <string name="md_warn">Heads up</string>
+    <string name="md_note">Note</string>
+    <string name="md_danger">Danger</string>
+    <string name="md_remind_btn">Remind me</string>
+    <string name="md_remind_done">Set</string>
+    <string name="md_remind_days">in %1$d days</string>
+    <string name="md_remind_today">today</string>
+    <string name="md_remind_past">past</string>
+    <string name="md_remind_failed">Couldn\'t set the reminder. Check that the server is running.</string>
+    <string name="md_progress">%1$d of %2$d</string>
+    <string name="md_image_loading">Loading the picture…</string>
+    <string name="md_image_failed">Couldn\'t load the picture</string>
+</resources>

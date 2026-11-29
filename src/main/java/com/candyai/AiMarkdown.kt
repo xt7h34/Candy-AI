@@ -51,9 +51,22 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.BaselineShift
+import java.text.SimpleDateFormat
+import java.util.Locale
 
-/** One item of a list: its nesting level, the marker shown before it ("•", "1.", "☐"...) and its text. */
-internal class MdItem(val level: Int, val marker: String, val text: String)
+/** One item of a list: its nesting level, the marker shown before it ("•", "1.", "☐"...) and its text. [check]: 0 = no box, 1 = empty box, 2 = ticked box. */
+internal class MdItem(val level: Int, val marker: String, val text: String, val check: Int = 0)
+
+/** One run of quoted lines at one depth ("> a" is level 1, "> > a" is level 2). */
+internal class MdQuoteLine(val level: Int, val text: String)
+
+/** A badge: [[green|text]]. */
+internal class MdBadge(val color: String, val text: String)
 
 /**
  * Blocks Candy's replies can contain: paragraphs, headings (#), code fences, horizontal rules (---),
@@ -65,14 +78,42 @@ internal sealed class MdBlock {
     class Heading(val level: Int, val text: String) : MdBlock()
     class Code(val lang: String, val code: String) : MdBlock()
     object Rule : MdBlock()
-    class Quote(val text: String) : MdBlock()
+    class Quote(val lines: List<MdQuoteLine>) : MdBlock()
+    class Callout(val kind: String, val text: String) : MdBlock()
+    class Badges(val items: List<MdBadge>) : MdBlock()
+    class Remind(val at: Long, val title: String) : MdBlock()
+    class Image(val alt: String, val url: String) : MdBlock()
     class Items(val items: List<MdItem>) : MdBlock()
     class Table(val header: List<String>, val aligns: List<Int>, val rows: List<List<String>>) : MdBlock()
 }
 
 private val headingRe = Regex("^(#{1,6})\\s+(.*)$")
-private val bulletRe = Regex("^(\\s*)([-*•])\\s+(.+)$")
-private val orderedRe = Regex("^(\\s*)(\\d{1,3})[.)]\\s+(.+)$")
+private val bulletRe = Regex("^(\\s*)([-*•+])\\s+(.+)$")
+private val orderedRe = Regex("^(\\s*)(\\d{1,3}|[a-zA-Z](?=\\)))[.)]\\s+(.+)$")
+private val imageLineRe = Regex("^!\\[([^\\]]*)]\\((https://[^)\\s]+)\\)$")
+private val badgeTokenRe = Regex("\\[\\[([a-zA-Z]+)\\|([^\\]\\n]+)]]")
+private val badgeLineRe = Regex("^(\\s*\\[\\[[a-zA-Z]+\\|[^\\]\\n]+]]\\s*)+$")
+private val remindRe = Regex("^\\[\\[remind:([^|\\]]+)\\|([^\\]\\n]+)]]$")
+private val calloutRe = Regex("^\\[!([A-Za-z]+)]\\s*(.*)$")
+private val quoteRe = Regex("^((?:>\\s?)+)(.*)$")
+private val calloutKinds = mapOf(
+    "tip" to "tip", "warn" to "warn", "warning" to "warn", "caution" to "warn", "important" to "warn",
+    "note" to "note", "info" to "note", "danger" to "danger", "error" to "danger",
+)
+
+/** "2026-12-03 07:00" (or just the date, then 9:00) as a time in milliseconds; 0 when it is not a date. */
+private fun parseWhen(t: String): Long {
+    for (pattern in listOf("yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd")) {
+        try {
+            val f = SimpleDateFormat(pattern, Locale.US)
+            f.isLenient = false
+            val d = f.parse(t.trim()) ?: continue
+            return if (pattern == "yyyy-MM-dd") d.time + 9 * 3_600_000L else d.time
+        } catch (_: Exception) {
+        }
+    }
+    return 0L
+}
 private val checkRe = Regex("^\\[( |x|X)\\]\\s+(.*)$")
 private val tableSepCell = Regex("^:?-{1,}:?$")
 private val pipeSplit = Regex("(?<!\\\\)\\|")
@@ -140,6 +181,30 @@ internal fun mdBlocks(text: String): List<MdBlock> {
             i++
             continue
         }
+        // a reminder card, a line of badges, or a picture on its own line
+        val rm = remindRe.find(t)
+        if (rm != null) {
+            val at = parseWhen(rm.groupValues[1])
+            if (at > 0) {
+                flush()
+                out.add(MdBlock.Remind(at, rm.groupValues[2].trim()))
+                i++
+                continue
+            }
+        }
+        if (badgeLineRe.matches(t)) {
+            flush()
+            out.add(MdBlock.Badges(badgeTokenRe.findAll(t).map { MdBadge(it.groupValues[1].lowercase(), it.groupValues[2].trim()) }.toList()))
+            i++
+            continue
+        }
+        val img = imageLineRe.find(t)
+        if (img != null) {
+            flush()
+            out.add(MdBlock.Image(img.groupValues[1].trim(), img.groupValues[2]))
+            i++
+            continue
+        }
         // a table: a header row, then the |---| row, then the rows
         if (t.contains('|') && i + 1 < lines.size && isTableSep(lines[i + 1])) {
             val header = splitRow(t)
@@ -162,12 +227,29 @@ internal fun mdBlocks(text: String): List<MdBlock> {
         // a quote
         if (t.startsWith(">")) {
             flush()
-            val q = ArrayList<String>()
+            val q = ArrayList<MdQuoteLine>()
             while (i < lines.size && lines[i].trim().startsWith(">")) {
-                q.add(lines[i].trim().replaceFirst(Regex("^(>\\s?)+"), ""))
+                val qm = quoteRe.find(lines[i].trim())!!
+                q.add(MdQuoteLine(qm.groupValues[1].count { it == '>' }, qm.groupValues[2]))
                 i++
             }
-            out.add(MdBlock.Quote(q.joinToString("\n")))
+            val co = calloutRe.find(q[0].text.trim())
+            val kind = co?.let { calloutKinds[it.groupValues[1].lowercase()] }
+            if (co != null && kind != null) {
+                val body = ArrayList<String>()
+                body.add(co.groupValues[2])
+                for (k in 1 until q.size) body.add(q[k].text)
+                out.add(MdBlock.Callout(kind, body.joinToString("\n").trim()))
+            } else {
+                // lines at the same depth read as one piece of text
+                val merged = ArrayList<MdQuoteLine>()
+                for (l in q) {
+                    val last = merged.lastOrNull()
+                    if (last != null && last.level == l.level) merged[merged.size - 1] = MdQuoteLine(l.level, last.text + "\n" + l.text)
+                    else merged.add(l)
+                }
+                out.add(MdBlock.Quote(merged))
+            }
             continue
         }
         // a list (bullets, numbers, checkboxes), with nesting by indentation
@@ -187,11 +269,13 @@ internal fun mdBlocks(text: String): List<MdBlock> {
                 var body = m.groupValues[3]
                 var marker = if (b2 == null) m.groupValues[2] + "." else if (level == 0) "•" else if (level == 1) "◦" else "▪"
                 val chk = checkRe.find(body)
+                var check = 0
                 if (chk != null) {
-                    marker = if (chk.groupValues[1] == " ") "☐" else "☑"
+                    check = if (chk.groupValues[1] == " ") 1 else 2
+                    marker = if (check == 1) "☐" else "☑"
                     body = chk.groupValues[2]
                 }
-                items.add(MdItem(level, marker, body))
+                items.add(MdItem(level, marker, body, check))
                 i++
             }
             out.add(MdBlock.Items(items))
@@ -214,7 +298,15 @@ private fun okUrl(u: String): Boolean {
 }
 
 /** Inline styling of one line: **bold**, *italic* / _italic_, ***both***, ~~strike~~, `code`, [text](url) and bare links. */
-private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: SpanStyle, link: SpanStyle, depth: Int) {
+private fun lineEnd(s: String, from: Int): Int = s.indexOf('\n', from).let { if (it < 0) s.length else it }
+
+private val HtmlSpans = listOf(
+    "u" to SpanStyle(textDecoration = TextDecoration.Underline),
+    "sup" to SpanStyle(baselineShift = BaselineShift.Superscript, fontSize = 12.sp),
+    "sub" to SpanStyle(baselineShift = BaselineShift.Subscript, fontSize = 12.sp),
+)
+
+private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: SpanStyle, link: SpanStyle, depth: Int, dark: Boolean = true) {
     val plain = StringBuilder()
     fun flush() {
         if (plain.isNotEmpty()) {
@@ -241,35 +333,110 @@ private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: S
             }
         }
         if (depth < 4) {
+            // [[green|badge]]
+            if (ch == '[' && s.startsWith("[[", i)) {
+                val j = s.indexOf("]]", i + 2)
+                if (j > i + 2 && j < lineEnd(s, i)) {
+                    val inner = s.substring(i + 2, j)
+                    val bar = inner.indexOf('|')
+                    val tint = if (bar > 0) badgeTint(inner.substring(0, bar).trim().lowercase(), dark) else null
+                    if (tint != null) {
+                        flush()
+                        withStyle(SpanStyle(color = tint, background = tint.copy(alpha = 0.16f), fontWeight = FontWeight.SemiBold)) {
+                            append("\u00A0" + inner.substring(bar + 1).trim() + "\u00A0")
+                        }
+                        i = j + 2
+                        continue
+                    }
+                }
+            }
+            // __bold__
+            if (s.startsWith("__", i) && (i == 0 || !s[i - 1].isLetterOrDigit())) {
+                val j = s.indexOf("__", i + 2)
+                if (j > i + 2 && j - i < 400 && !s[i + 2].isWhitespace() && !s[j - 1].isWhitespace()) {
+                    flush()
+                    withStyle(bold) { richInto(s.substring(i + 2, j), bold, code, link, depth + 1, dark) }
+                    i = j + 2
+                    continue
+                }
+            }
+            // ==highlight==
+            if (s.startsWith("==", i) && !s.startsWith("===", i)) {
+                val j = s.indexOf("==", i + 2)
+                if (j > i + 2 && j - i < 300) {
+                    flush()
+                    withStyle(SpanStyle(background = if (dark) Color(0x52FFD166) else Color(0x8CFFD166))) {
+                        richInto(s.substring(i + 2, j), bold, code, link, depth + 1, dark)
+                    }
+                    i = j + 2
+                    continue
+                }
+            }
+            // ~strike~ with one tilde (a "~5" that means "about 5" is left alone)
+            if (ch == '~' && !s.startsWith("~~", i) && i + 1 < s.length && !s[i + 1].isWhitespace() && !s[i + 1].isDigit() &&
+                (i == 0 || !s[i - 1].isLetterOrDigit())
+            ) {
+                val j = s.indexOf('~', i + 1)
+                if (j > i + 1 && j < lineEnd(s, i) && j - i < 80 && !s[j - 1].isWhitespace() && (j + 1 >= s.length || s[j + 1] != '~')) {
+                    flush()
+                    withStyle(StrikeSpan) { richInto(s.substring(i + 1, j), bold, code, link, depth + 1, dark) }
+                    i = j + 1
+                    continue
+                }
+            }
+            // <u> <sup> <sub> and <br>
+            if (ch == '<') {
+                var handled = false
+                for ((tag, st) in HtmlSpans) {
+                    if (s.startsWith("<$tag>", i, ignoreCase = true)) {
+                        val j = s.indexOf("</$tag>", i + tag.length + 2, ignoreCase = true)
+                        if (j > 0) {
+                            flush()
+                            withStyle(st) { richInto(s.substring(i + tag.length + 2, j), bold, code, link, depth + 1, dark) }
+                            i = j + tag.length + 3
+                            handled = true
+                        }
+                        break
+                    }
+                }
+                if (handled) continue
+                if (s.startsWith("<br>", i, ignoreCase = true) || s.startsWith("<br/>", i, ignoreCase = true) || s.startsWith("<br />", i, ignoreCase = true)) {
+                    flush()
+                    append("\n")
+                    i = s.indexOf('>', i) + 1
+                    continue
+                }
+            }
             if (s.startsWith("***", i)) {
                 val j = s.indexOf("***", i + 3)
-                if (j > i + 3) {
+                if (j > i + 3 && j - i < 400) {
                     flush()
-                    withStyle(bold.merge(ItalicSpan)) { richInto(s.substring(i + 3, j), bold, code, link, depth + 1) }
+                    withStyle(bold.merge(ItalicSpan)) { richInto(s.substring(i + 3, j), bold, code, link, depth + 1, dark) }
                     i = j + 3
                     continue
                 }
             }
             if (s.startsWith("**", i)) {
                 val j = s.indexOf("**", i + 2)
-                if (j > i + 2) {
+                if (j > i + 2 && j - i < 400) {
                     flush()
-                    withStyle(bold) { richInto(s.substring(i + 2, j), bold, code, link, depth + 1) }
+                    withStyle(bold) { richInto(s.substring(i + 2, j), bold, code, link, depth + 1, dark) }
                     i = j + 2
                     continue
                 }
             }
             if (s.startsWith("~~", i)) {
                 val j = s.indexOf("~~", i + 2)
-                if (j > i + 2) {
+                if (j > i + 2 && j - i < 400) {
                     flush()
-                    withStyle(StrikeSpan) { richInto(s.substring(i + 2, j), bold, code, link, depth + 1) }
+                    withStyle(StrikeSpan) { richInto(s.substring(i + 2, j), bold, code, link, depth + 1, dark) }
                     i = j + 2
                     continue
                 }
             }
             if (ch == '*' && i + 1 < s.length && !s[i + 1].isWhitespace() && s[i + 1] != '*') {
                 var found = -1
+                val eol = lineEnd(s, i)
                 var j = i + 1
                 while (j < s.length) {
                     j = s.indexOf('*', j)
@@ -280,18 +447,18 @@ private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: S
                     }
                     j++
                 }
-                if (found > i + 1) {
+                if (found > i + 1 && found < eol) {
                     flush()
-                    withStyle(ItalicSpan) { richInto(s.substring(i + 1, found), bold, code, link, depth + 1) }
+                    withStyle(ItalicSpan) { richInto(s.substring(i + 1, found), bold, code, link, depth + 1, dark) }
                     i = found + 1
                     continue
                 }
             }
             if (ch == '_' && i + 1 < s.length && !s[i + 1].isWhitespace() && s[i + 1] != '_' && (i == 0 || !s[i - 1].isLetterOrDigit())) {
                 val j = s.indexOf('_', i + 1)
-                if (j > i + 1 && !s[j - 1].isWhitespace() && (j + 1 >= s.length || !s[j + 1].isLetterOrDigit())) {
+                if (j > i + 1 && j < lineEnd(s, i) && !s[j - 1].isWhitespace() && (j + 1 >= s.length || !s[j + 1].isLetterOrDigit())) {
                     flush()
-                    withStyle(ItalicSpan) { richInto(s.substring(i + 1, j), bold, code, link, depth + 1) }
+                    withStyle(ItalicSpan) { richInto(s.substring(i + 1, j), bold, code, link, depth + 1, dark) }
                     i = j + 1
                     continue
                 }
@@ -304,7 +471,7 @@ private fun AnnotatedString.Builder.richInto(s: String, bold: SpanStyle, code: S
                         val url = s.substring(j + 2, k).trim()
                         if (okUrl(url)) {
                             flush()
-                            withLink(LinkAnnotation.Url(url, TextLinkStyles(link))) { richInto(s.substring(i + 1, j), bold, code, link, depth + 1) }
+                            withLink(LinkAnnotation.Url(url, TextLinkStyles(link))) { richInto(s.substring(i + 1, j), bold, code, link, depth + 1, dark) }
                             i = k + 1
                             continue
                         }
@@ -336,13 +503,10 @@ internal fun aiRich(
     bold: SpanStyle,
     code: SpanStyle = SpanStyle(fontFamily = FontFamily.Monospace),
     link: SpanStyle = SpanStyle(textDecoration = TextDecoration.Underline),
+    dark: Boolean = true,
 ): AnnotatedString = buildAnnotatedString {
-    val lines = text.split("\n")
-    for ((li, raw) in lines.withIndex()) {
-        val line = if (raw.startsWith("- ") || raw.startsWith("* ")) "• " + raw.substring(2) else raw
-        richInto(line, bold, code, link, 0)
-        if (li < lines.lastIndex) append("\n")
-    }
+    val fixed = text.split("\n").joinToString("\n") { raw -> if (raw.startsWith("- ") || raw.startsWith("* ")) "• " + raw.substring(2) else raw }
+    richInto(fixed, bold, code, link, 0, dark)
 }
 
 /** Copies text exactly as is (code must keep its ** and other symbols). */
@@ -372,17 +536,21 @@ private fun AiMarkdownText(text: String) {
     val boldSpan = SpanStyle(fontWeight = FontWeight.Bold)
     val codeSpan = SpanStyle(fontFamily = FontFamily.Monospace, background = cs.onSurface.copy(alpha = 0.14f))
     val linkSpan = SpanStyle(color = cs.primary, textDecoration = TextDecoration.Underline)
+    val dark = rememberDark()
     val blocks = remember(text) { mdBlocks(text) }
+    // ticks on the boxes of this reply, kept on the phone so they are still there tomorrow
+    val checks = remember(text) { mutableStateMapOf<String, Boolean>().apply { putAll(Store.checkStates()) } }
+    val textKey = remember(text) { text.hashCode() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (b in blocks) {
+        for ((bi, b) in blocks.withIndex()) {
             when (b) {
                 is MdBlock.Para -> Text(
-                    aiRich(b.text, boldSpan, codeSpan, linkSpan),
+                    aiRich(b.text, boldSpan, codeSpan, linkSpan, dark),
                     color = cs.onSurface,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 is MdBlock.Heading -> Text(
-                    aiRich(b.text, boldSpan, codeSpan, linkSpan),
+                    aiRich(b.text, boldSpan, codeSpan, linkSpan, dark),
                     color = cs.onSurface,
                     style = when (b.level) {
                         1 -> MaterialTheme.typography.headlineSmall
@@ -396,38 +564,74 @@ private fun AiMarkdownText(text: String) {
                     Modifier.fillMaxWidth().height(1.dp).background(cs.onSurface.copy(alpha = 0.25f)),
                 )
                 is MdBlock.Code -> AiCodeBlock(b.lang, b.code)
-                is MdBlock.Quote -> Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                    Box(
-                        Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp))
-                            .background(cs.primary.copy(alpha = 0.6f)),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        aiRich(b.text, boldSpan, codeSpan, linkSpan),
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                is MdBlock.Items -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (item in b.items) {
-                        Row(Modifier.fillMaxWidth().padding(start = (item.level * 18).dp)) {
-                            Text(
-                                item.marker,
-                                color = cs.onSurface,
-                                style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-                                modifier = Modifier.widthIn(min = 22.dp).padding(end = 6.dp),
+                is MdBlock.Quote -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (ql in b.lines) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                        for (n in 0 until ql.level) {
+                            Box(
+                                Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp))
+                                    .background(cs.primary.copy(alpha = (0.6f - 0.12f * n).coerceAtLeast(0.25f))),
                             )
-                            Text(
-                                aiRich(item.text, boldSpan, codeSpan, linkSpan),
-                                color = cs.onSurface,
-                                style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                                modifier = Modifier.weight(1f),
-                            )
+                            Spacer(Modifier.width(if (n == ql.level - 1) 10.dp else 6.dp))
                         }
+                        Text(
+                            aiRich(ql.text, boldSpan, codeSpan, linkSpan, dark),
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
-                is MdBlock.Table -> AiTable(b, boldSpan, codeSpan, linkSpan)
+                is MdBlock.Callout -> MdCallout(b.kind, dark, aiRich(b.text, boldSpan, codeSpan, linkSpan, dark))
+                is MdBlock.Badges -> MdBadges(b.items, dark)
+                is MdBlock.Remind -> MdRemind(b.at, b.title, dark)
+                is MdBlock.Image -> MdImage(b.alt, b.url)
+                is MdBlock.Items -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    var boxes = 0
+                    var ticked = 0
+                    for ((ii, item) in b.items.withIndex()) {
+                        if (item.check > 0) {
+                            val id = "$textKey:$bi:$ii"
+                            val on = checks[id] ?: (item.check == 2)
+                            boxes++
+                            if (on) ticked++
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = (item.level * 18).dp).clip(RoundedCornerShape(8.dp))
+                                    .clickable(role = Role.Checkbox) {
+                                        checks[id] = !on
+                                        Store.setCheck(id, !on)
+                                    }
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                MdCheckBox(on, dark)
+                                Text(
+                                    aiRich(item.text, boldSpan, codeSpan, linkSpan, dark),
+                                    color = cs.onSurface.copy(alpha = if (on) 0.55f else 1f),
+                                    textDecoration = if (on) TextDecoration.LineThrough else null,
+                                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth().padding(start = (item.level * 18).dp)) {
+                                Text(
+                                    item.marker,
+                                    color = cs.onSurface,
+                                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                    modifier = Modifier.widthIn(min = 22.dp).padding(end = 6.dp),
+                                )
+                                Text(
+                                    aiRich(item.text, boldSpan, codeSpan, linkSpan, dark),
+                                    color = cs.onSurface,
+                                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                    if (boxes > 0) MdProgress(ticked, boxes, dark)
+                }
+                is MdBlock.Table -> AiTable(b, boldSpan, codeSpan, linkSpan, dark)
             }
         }
     }
@@ -435,7 +639,7 @@ private fun AiMarkdownText(text: String) {
 
 /** A table: a grid that scrolls sideways when it is wider than the screen. Each column is as wide as its longest cell (within limits). */
 @Composable
-private fun AiTable(t: MdBlock.Table, bold: SpanStyle, code: SpanStyle, link: SpanStyle) {
+private fun AiTable(t: MdBlock.Table, bold: SpanStyle, code: SpanStyle, link: SpanStyle, dark: Boolean) {
     val cs = MaterialTheme.colorScheme
     val line = cs.onSurface.copy(alpha = 0.22f)
     val shape = RoundedCornerShape(10.dp)
@@ -451,8 +655,8 @@ private fun AiTable(t: MdBlock.Table, bold: SpanStyle, code: SpanStyle, link: Sp
         Modifier.fillMaxWidth().clip(shape).border(1.dp, line, shape).horizontalScroll(rememberScrollState()),
     ) {
         Column {
-            AiTableRow(t.header, widths, t.aligns, true, cs.onSurface.copy(alpha = 0.10f), line, bold, code, link)
-            for (r in t.rows) AiTableRow(r, widths, t.aligns, false, Color.Transparent, line, bold, code, link)
+            AiTableRow(t.header, widths, t.aligns, true, cs.onSurface.copy(alpha = 0.10f), line, bold, code, link, dark)
+            for (r in t.rows) AiTableRow(r, widths, t.aligns, false, Color.Transparent, line, bold, code, link, dark)
         }
     }
 }
@@ -468,6 +672,7 @@ private fun AiTableRow(
     bold: SpanStyle,
     code: SpanStyle,
     link: SpanStyle,
+    dark: Boolean,
 ) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.height(IntrinsicSize.Min)) {
@@ -484,7 +689,7 @@ private fun AiTableRow(
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
                 Text(
-                    aiRich(cell, bold, code, link),
+                    aiRich(cell, bold, code, link, dark),
                     color = cs.onSurface,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         textDirection = TextDirection.Content,

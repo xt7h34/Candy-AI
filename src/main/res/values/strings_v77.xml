@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="md_tip">نصيحة</string>
+    <string name="md_warn">انتبه</string>
+    <string name="md_note">ملاحظة</string>
+    <string name="md_danger">خطر</string>
+    <string name="md_remind_btn">ذكّرني</string>
+    <string name="md_remind_done">اتضبط</string>
+    <string name="md_remind_days">بعد %1$d يوم</string>
+    <string name="md_remind_today">النهاردة</string>
+    <string name="md_remind_past">فات</string>
+    <string name="md_remind_failed">ما قدرتش أضبط التذكير. تأكد إن السيرفر شغّال.</string>
+    <string name="md_progress">%1$d من %2$d</string>
+    <string name="md_image_loading">بحمّل الصورة…</string>
+    <string name="md_image_failed">ما قدرتش أحمّل الصورة</string>
+</resources>
