@@ -1,14 +1,20 @@
 package com.candyai
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,9 +23,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.Notes
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,9 +48,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -45,12 +67,16 @@ object LivePrefs {
         private set
     var calm by mutableStateOf(false)
         private set
+    var homeIcons by mutableStateOf(true)
+        private set
 
     fun load() {
         quick = Store.quickReplies
         calm = Store.calmCandy
+        homeIcons = Store.homeIcons
     }
 
+    fun updateHomeIcons(v: Boolean) { Store.homeIcons = v; homeIcons = v }
     fun updateQuick(v: Boolean) { Store.quickReplies = v; quick = v }
     fun updateCalm(v: Boolean) { Store.calmCandy = v; calm = v }
 }
@@ -179,38 +205,82 @@ fun QuickReplies(items: List<String>, onPick: (String) -> Unit) {
     }
 }
 
-private class HomeCard(val emoji: String, val title: Int, val prompt: Int)
-
-private val homePool = listOf(
-    HomeCard("✍️", R.string.home_1_t, R.string.home_1_p),
-    HomeCard("📚", R.string.home_2_t, R.string.home_2_p),
-    HomeCard("🧠", R.string.home_3_t, R.string.home_3_p),
-    HomeCard("📝", R.string.home_4_t, R.string.home_4_p),
-    HomeCard("💻", R.string.home_5_t, R.string.home_5_p),
-    HomeCard("🍳", R.string.home_6_t, R.string.home_6_p),
-    HomeCard("🌍", R.string.home_7_t, R.string.home_7_p),
-    HomeCard("🎨", R.string.home_8_t, R.string.home_8_p),
-    HomeCard("💬", R.string.home_9_t, R.string.home_9_p),
+private class HomeCard(
+    val emoji: String,
+    val icon: ImageVector,
+    val dark: Color,
+    val light: Color,
+    val title: Int,
+    val sub: Int,
+    val prompt: Int,
 )
 
-/** What an empty chat offers: four cards (picked differently each time) that fill the message box with a way to begin. */
+private val homePool = listOf(
+    HomeCard("✍️", Icons.Rounded.Edit, Color(0xFFFF8FB1), Color(0xFFB02F8A), R.string.home_1_t, R.string.home_1_s, R.string.home_1_p),
+    HomeCard("📚", Icons.Rounded.School, Color(0xFF8EE08A), Color(0xFF2E7D32), R.string.home_2_t, R.string.home_2_s, R.string.home_2_p),
+    HomeCard("🧠", Icons.Rounded.Lightbulb, Color(0xFFFFA86B), Color(0xFFB45309), R.string.home_3_t, R.string.home_3_s, R.string.home_3_p),
+    HomeCard("📝", Icons.Rounded.Notes, Color(0xFFA8B5FF), Color(0xFF4452C8), R.string.home_4_t, R.string.home_4_s, R.string.home_4_p),
+    HomeCard("💻", Icons.Rounded.Code, Color(0xFFFFD166), Color(0xFFA87500), R.string.home_5_t, R.string.home_5_s, R.string.home_5_p),
+    HomeCard("🍳", Icons.Rounded.Restaurant, Color(0xFFFF8A75), Color(0xFFC23B22), R.string.home_6_t, R.string.home_6_s, R.string.home_6_p),
+    HomeCard("🌍", Icons.Rounded.Translate, Color(0xFF7FB9E9), Color(0xFF2A74B8), R.string.home_7_t, R.string.home_7_s, R.string.home_7_p),
+    HomeCard("🎨", Icons.Rounded.Brush, Color(0xFF6FE0D6), Color(0xFF0E8A80), R.string.home_8_t, R.string.home_8_s, R.string.home_8_p),
+    HomeCard("💬", Icons.Rounded.ChatBubbleOutline, Color(0xFFBC96E6), Color(0xFFE0365F), R.string.home_9_t, R.string.home_9_s, R.string.home_9_p),
+)
+
+/**
+ * What an empty chat offers: four cards (picked differently each time) that fill the message box with a way to begin.
+ * Each has a tinted tile (a line icon, or an emoji if the person picked that in the settings), a title, a short line
+ * under it and a small arrow; the card is slightly see-through so the picture shows behind it.
+ */
 @Composable
 fun HomeSuggestions(onPick: (String) -> Unit) {
-    val cs = MaterialTheme.colorScheme
+    val c = LocalCandy.current
+    val dark = rememberDark()
     val cards = remember { homePool.shuffled().take(4) }
+    val icons = LivePrefs.homeIcons
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shape = RoundedCornerShape(22.dp)
+    val tileShape = RoundedCornerShape(14.dp)
+    val fill = if (dark) Color(0xB82A1237) else Color(0xD1FFFFFF)
+    val edge = if (dark) Color(0x4DBC96E6) else Color(0xFFEFE6C8)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (row in cards.chunked(2)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (card in row) {
                     val prompt = stringResource(card.prompt)
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = cs.surfaceContainerHigh,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onPick(prompt) },
+                    val tint = if (dark) card.dark else card.light
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 108.dp)
+                            .clip(shape)
+                            .background(fill)
+                            .border(1.dp, edge, shape)
+                            .clickable(role = Role.Button) { onPick(prompt) }
+                            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(card.emoji, style = MaterialTheme.typography.titleLarge)
-                            Text(stringResource(card.title), color = cs.onSurface, style = MaterialTheme.typography.titleSmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                            Box(
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(tileShape)
+                                    .background(tint.copy(alpha = 0.16f))
+                                    .border(1.dp, tint.copy(alpha = 0.30f), tileShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (icons) Icon(card.icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                                else Text(card.emoji, fontSize = 20.sp)
+                            }
+                            Icon(
+                                Icons.Rounded.NorthEast, null, tint = c.subtext,
+                                modifier = Modifier.padding(top = 2.dp).size(18.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f },
+                            )
+                        }
+                        Column {
+                            Text(stringResource(card.title), color = c.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(stringResource(card.sub), color = c.subtext, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

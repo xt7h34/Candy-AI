@@ -156,6 +156,14 @@ fun ChatSection() {
                 trailing = { Switch(checked = quick, onCheckedChange = null) },
             )
             SettingDivider()
+            val homeIcons = LivePrefs.homeIcons
+            SettingRow(stringResource(R.string.home_style_title), stringResource(R.string.home_style_hint)) {
+                Segmented {
+                    Choice(stringResource(R.string.home_style_icons), homeIcons) { LivePrefs.updateHomeIcons(true) }
+                    Choice(stringResource(R.string.home_style_emoji), !homeIcons) { LivePrefs.updateHomeIcons(false) }
+                }
+            }
+            SettingDivider()
             SettingRow(
                 stringResource(R.string.save_images_title),
                 stringResource(R.string.save_images_hint),

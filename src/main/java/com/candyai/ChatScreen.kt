@@ -35,10 +35,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -696,6 +703,8 @@ fun ChatScreen(
         if (stickToEnd) scrollToEnd(animate = false) else unseen = true
     }
 
+    // the empty home screen (nothing sent yet): its cards sit on one soft veil that spans the whole screen width
+    val homeEmpty = !loading && msgs.isEmpty() && error.isBlank() && failed == null && !sending
     CompositionLocalProvider(LocalOpenImage provides { a: AttRef -> viewImage = a }) {
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
@@ -710,6 +719,16 @@ fun ChatScreen(
         },
     ) {
         CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
+        if (homeEmpty) {
+            // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.58f).background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(0f to Color.Transparent, 0.2f to cs.background.copy(alpha = 0.9f), 1f to cs.background.copy(alpha = 0.9f)),
+                    ),
+                ),
+            )
+        }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             // the menu button and a small status chip (what Candy is doing); both stay small so Candy stays visible.
             // The menu sits on the same side as the drawer.
@@ -742,23 +761,33 @@ fun ChatScreen(
 
             // messages
             Box(Modifier.weight(1f).fillMaxWidth()) {
+            // once there are messages they take at most about half the screen (from the bottom), so Candy's face stays
+            // visible; older lines melt away under a soft fade at the top instead of being cut off
+            val listCap = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
+            val fadePx = with(LocalDensity.current) { 56.dp.toPx() }
+            val listModifier = if (homeEmpty) Modifier.fillMaxSize() else Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .heightIn(max = listCap)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fadePx),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = listModifier,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
             ) {
-                if (!loading && msgs.isEmpty() && error.isBlank() && failed == null && !sending) {
+                if (homeEmpty) {
                     item(key = "empty") {
                         Column(
-                            // no box around it: only a soft fade so the text stays readable over the picture
-                            Modifier.fillMaxWidth().padding(top = 36.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colorStops = arrayOf(0f to Color.Transparent, 0.22f to cs.background.copy(alpha = 0.9f), 1f to cs.background.copy(alpha = 0.9f)),
-                                    ),
-                                )
-                                .padding(16.dp),
+                            // no box around it: the veil behind the list keeps the text readable over the picture
+                            Modifier.fillMaxWidth().padding(top = 36.dp).padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

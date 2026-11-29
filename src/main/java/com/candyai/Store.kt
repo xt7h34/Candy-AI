@@ -149,6 +149,11 @@ object Store {
         get() = sp.getBoolean("quick_replies", true)
         set(v) { sp.edit().putBoolean("quick_replies", v).apply() }
 
+    /** The four cards on the empty chat screen: line icons (true) or emoji (false). */
+    var homeIcons: Boolean
+        get() = sp.getBoolean("home_icons", true)
+        set(v) { sp.edit().putBoolean("home_icons", v).apply() }
+
     /** Candy's character: "default", "friend", "teacher", "brief" or "formal" (see [Persona]). */
     var persona: String
         get() = sp.getString("persona", "default") ?: "default"

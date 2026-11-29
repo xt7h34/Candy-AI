@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_1_s">Emails &amp; essays</string>
+    <string name="home_2_s">Simple explanations</string>
+    <string name="home_3_s">Fresh ideas, fast</string>
+    <string name="home_4_s">Long text, short</string>
+    <string name="home_5_s">Write, fix, explain</string>
+    <string name="home_6_s">Use what you have</string>
+    <string name="home_7_s">Any language</string>
+    <string name="home_8_s">Any idea, drawn</string>
+    <string name="home_9_s">Talk about anything</string>
+    <string name="home_style_title">Home card style</string>
+    <string name="home_style_hint">The cards on the empty chat screen, before the first message.</string>
+    <string name="home_style_icons">Icons</string>
+    <string name="home_style_emoji">Emoji</string>
+</resources>
