@@ -111,7 +111,7 @@ fun FavoritesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
     val q = query.trim()
     val shown = if (q.isEmpty()) all else all.filter { it.text.contains(q, ignoreCase = true) }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.fav_title), onBack)
         if (all.isEmpty()) {
             EmptyState(
@@ -135,7 +135,7 @@ fun FavoritesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                 items(shown, key = { it.id }) { f ->
                     val open = openId == f.id
                     val shape = RoundedCornerShape(CandyDims.cardRadius)
-                    Surface(shape = shape, color = c.surface, border = BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth()) {
+                    GlassSurface(shape = shape, color = c.surface, border = BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             Column(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))

@@ -303,7 +303,7 @@ internal fun CandyStage(animated: Boolean, talkTick: Int, talkMs: Long, lastActi
 
     // the art is not mirrored for right-to-left languages, so its pieces line up
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(bg).clipToBounds()) {
+        BoxWithConstraints(Modifier.fillMaxSize().screenBg().clipToBounds()) {
             val side = maxWidth * 1.15f
             val left = (maxWidth / 2 - side * 0.56f).coerceIn(maxWidth - side, 0.dp)
             // placed exactly at x = left: requiredSize would re-centre the picture because it is wider than the screen

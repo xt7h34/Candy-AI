@@ -238,7 +238,7 @@ fun MemoryScreen(onBack: () -> Unit) {
         ) {
             item(key = "switch") {
                 val cardShape = RoundedCornerShape(CandyDims.cardRadius)
-                Surface(
+                GlassSurface(
                     shape = cardShape,
                     color = c.surface,
                     border = androidx.compose.foundation.BorderStroke(1.dp, c.border),
@@ -265,7 +265,7 @@ fun MemoryScreen(onBack: () -> Unit) {
                 }
             } else if (items.isNotEmpty()) {
                 item(key = "count") {
-                    Surface(shape = CircleShape, color = cs.surfaceContainerHigh) {
+                    GlassSurface(shape = CircleShape, color = cs.surfaceContainerHigh) {
                         Text(
                             stringResource(R.string.ai_mem_count, items.size, max),
                             style = MaterialTheme.typography.bodySmall,
@@ -276,7 +276,7 @@ fun MemoryScreen(onBack: () -> Unit) {
                 }
             }
             items(items, key = { it.id }) { m ->
-                Surface(
+                GlassSurface(
                     shape = RoundedCornerShape(16.dp),
                     color = cs.surfaceContainerHigh,
                     border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
@@ -295,7 +295,7 @@ fun MemoryScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(
+            GlassSurface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = cs.surfaceContainerHigh,
                 border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),

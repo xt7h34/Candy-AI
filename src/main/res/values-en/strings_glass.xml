@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_glass">Interface look</string>
+    <string name="settings_glass_hint">Solid (as now) or one of the glass styles. The whole app follows</string>
+    <string name="glass_solid">Solid (default)</string>
+    <string name="glass_frosted">Frosted</string>
+    <string name="glass_liquid">Liquid</string>
+    <string name="glass_tinted">Tinted</string>
+    <string name="glass_smoked">Smoked</string>
+    <string name="glass_aurora">Aurora</string>
+</resources>

@@ -142,7 +142,7 @@ fun JarsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0)
     LaunchedEffect(reload, reloadKey) {
         try { items = Api.jars(); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
     }
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.jars), onBack)
         val list = items
         when {
@@ -224,7 +224,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(j?.title ?: "", onBack) {
             if (j != null) {
                 IconButton(onClick = { if (file != null) copyRawText(ctx, file.content) }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.artifact_copy), tint = c.subtext) }
@@ -263,7 +263,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
             else -> {
                 if (viewV != 0 && viewV != j.current) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(14.dp)).background(c.surface).padding(horizontal = 12.dp, vertical = 4.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glassBg(RoundedCornerShape(14.dp), c.surface).padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.artifact_old_version, viewV), color = c.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -441,8 +441,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.JarDiffView(now: List
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (en in entries) {
             val on = en.path == cur.path
-            Surface(
-                shape = RoundedCornerShape(50), color = if (on) c.userBubble else c.surface,
+            GlassSurface(
+                glass = !on, shape = RoundedCornerShape(50), color = if (on) c.userBubble else c.surface,
                 border = BorderStroke(1.dp, c.border),
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { sel = en.path },
             ) {

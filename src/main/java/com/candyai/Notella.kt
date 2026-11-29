@@ -123,7 +123,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
 
     BackHandler { if (openId != null) openId = null else onBack() }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(
             title = open?.name ?: stringResource(R.string.notella),
             onBack = { if (openId != null) openId = null else onBack() },
@@ -152,7 +152,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                         item { Text(stringResource(R.string.notella_no_sources), color = c.subtext, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp)) }
                     }
                     items(sources, key = { it.id }) { src ->
-                        Surface(
+                        GlassSurface(
                             shape = RoundedCornerShape(12.dp), color = c.surface, border = BorderStroke(1.dp, c.border),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         ) {

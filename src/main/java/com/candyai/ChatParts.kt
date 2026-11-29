@@ -160,7 +160,7 @@ internal fun AiTypingBubble(label: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.Bottom) {
         AiAvatar(32.dp)
         Spacer(Modifier.size(8.dp))
-        Surface(
+        GlassSurface(
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 6.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -197,7 +197,7 @@ internal fun StatusChip(pose: StagePose) {
         StagePose.Sorry -> cs.error
         else -> candy.cta
     }
-    Surface(
+    GlassSurface(
         shape = CircleShape,
         color = cs.background.copy(alpha = 0.88f),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -270,8 +270,7 @@ internal fun AiBubble(m: AiMsg) {
                     Modifier
                         .widthIn(max = cap)
                         .clip(aiShape)
-                        .background(cs.surfaceContainerHigh)
-                        .border(1.dp, cs.outlineVariant, aiShape)
+                        .glassBg(aiShape, cs.surfaceContainerHigh, cs.outlineVariant)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -398,7 +397,7 @@ internal fun AiMemChips(m: AiMsg, onClick: () -> Unit) {
 @Composable
 internal fun AiDayChip(label: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        GlassSurface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
@@ -480,7 +479,7 @@ internal fun ErrorCard(message: String, onRetry: (() -> Unit)?, onDismiss: () ->
     val candy = LocalCandy.current
     val dark = cs.background.luminance() < 0.5f
     val accent = if (onRetry != null) cs.error else if (dark) Color(0xFFFFD166) else Color(0xFFC77700)
-    Surface(
+    GlassSurface(
         shape = RoundedCornerShape(14.dp),
         color = candy.surface,
         border = BorderStroke(1.dp, candy.border),

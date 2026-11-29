@@ -102,7 +102,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
     val open = projects?.firstOrNull { it.id == openId }
     BackHandler { if (openId != null) openId = null else onBack() }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(
             title = open?.name ?: stringResource(R.string.projects),
             onBack = { if (openId != null) openId = null else onBack() },
@@ -126,7 +126,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                 val mine = convs.filter { it.projectId == open.id }
                 Column(Modifier.fillMaxSize()) {
                     val instrShape = RoundedCornerShape(14.dp)
-                    Surface(
+                    GlassSurface(
                         shape = instrShape, color = c.surface, border = BorderStroke(1.dp, c.border),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(instrShape).clickable { editing = open },
                     ) {

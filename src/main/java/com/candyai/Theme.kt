@@ -291,6 +291,7 @@ object ThemeMode {
         UiScale.load()
         LivePrefs.load()
         CandyOutfits.load()
+        CandyGlass.load()
     }
 
     fun chooseFont(f: String) {

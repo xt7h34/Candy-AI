@@ -51,7 +51,7 @@ fun TourScreen(onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(pageCount = { tourPages.size })
     BackHandler { onDone() }
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
             if (pager.currentPage < tourPages.lastIndex) {
                 TextButton(onClick = onDone, modifier = Modifier.height(48.dp)) { Text(stringResource(R.string.tour_skip), color = c.subtext) }

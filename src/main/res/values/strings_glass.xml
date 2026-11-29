@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_glass">شكل الواجهة</string>
+    <string name="settings_glass_hint">سادة (زي دلوقتي) أو زجاجي بأشكال مختلفة. بيتطبق على التطبيق كله</string>
+    <string name="glass_solid">سادة (الحالي)</string>
+    <string name="glass_frosted">مثلّج</string>
+    <string name="glass_liquid">Liquid</string>
+    <string name="glass_tinted">ملوّن</string>
+    <string name="glass_smoked">مدخّن</string>
+    <string name="glass_aurora">أورورا</string>
+</resources>

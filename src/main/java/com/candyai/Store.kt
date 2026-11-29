@@ -132,6 +132,11 @@ object Store {
         get() = sp.getBoolean("outfit_seen", false)
         set(v) { sp.edit().putBoolean("outfit_seen", v).apply() }
 
+    /** How the surfaces of the app look: "solid" (default), "frosted", "liquid", "tinted", "smoked" or "aurora" (see CandyGlass). */
+    var glassStyle: String
+        get() = sp.getString("glass_style", "solid") ?: "solid"
+        set(v) { sp.edit().putString("glass_style", v).apply() }
+
     // ───────────── v0.73: personal settings ─────────────
 
     /** Text size: 0 small, 1 normal (default), 2 large, 3 extra large. See [UiScale]. */

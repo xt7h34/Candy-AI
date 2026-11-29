@@ -122,7 +122,7 @@ fun SugarNoteScreen(onBack: () -> Unit, startNew: Boolean = false) {
 
     BackHandler { onBack() }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.sugar), onBack) {
             AddAction(stringResource(R.string.sugar_new)) { creating = true }
         }

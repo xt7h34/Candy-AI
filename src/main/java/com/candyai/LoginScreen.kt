@@ -62,7 +62,7 @@ fun LoginScreen(onGuest: () -> Unit, onGoogle: () -> Unit, googleBusy: Boolean =
     }
 
     Box(
-        Modifier.fillMaxSize().background(c.bg).pointerInput(Unit) {
+        Modifier.fillMaxSize().screenBg().pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     // watch only (Initial pass, nothing is consumed), so the buttons still get their touches

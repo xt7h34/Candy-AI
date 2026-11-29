@@ -145,7 +145,7 @@ fun SettingsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             AppIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onClose, tint = c.text)
             Text(stringResource(R.string.settings), color = c.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 6.dp))
@@ -185,6 +185,11 @@ fun SettingsScreen(
                             PaletteChip(stringResource(R.string.palette_matcha), "matcha", dark, picked == "matcha") { ThemeMode.choosePalette("matcha") }
                             PaletteChip(stringResource(R.string.palette_sky), "sky", dark, picked == "sky") { ThemeMode.choosePalette("sky") }
                         }
+                    }
+                    SettingDivider()
+                    // interface look: solid (usual) or one of the glass styles; the whole app follows at once
+                    SettingRow(stringResource(R.string.settings_glass), stringResource(R.string.settings_glass_hint)) {
+                        GlassStylePicker()
                     }
                     SettingDivider()
                     // font: each choice is shown in its own font
@@ -369,7 +374,7 @@ internal fun SettingsSection(title: String, content: @Composable ColumnScope.() 
 @Composable
 internal fun SettingsRows(content: @Composable ColumnScope.() -> Unit) {
     val c = LocalCandy.current
-    Surface(
+    GlassSurface(
         shape = RoundedCornerShape(CandyDims.cardRadius),
         color = c.surface,
         border = BorderStroke(1.dp, c.border),
@@ -428,7 +433,7 @@ internal fun SettingRow(
 @Composable
 internal fun Segmented(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).glassBg(RoundedCornerShape(50), MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         content = content,
     )
@@ -564,7 +569,7 @@ private fun RowScope.FontChip(name: String, family: FontFamily, selected: Boolea
 private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalCandy.current
     val shape = RoundedCornerShape(18.dp)
-    Surface(
+    GlassSurface(
         shape = shape,
         color = c.surface,
         border = BorderStroke(1.dp, c.border),

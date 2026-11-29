@@ -740,7 +740,7 @@ fun ChatScreen(
             ) {
                 val menuButton: @Composable () -> Unit = {
                     Box(
-                        Modifier.size(48.dp).clip(CircleShape).background(cs.background.copy(alpha = 0.88f)),
+                        Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, cs.background.copy(alpha = 0.88f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         AppIconButton(Icons.Rounded.Menu, stringResource(R.string.menu), onMenu, tint = cs.onBackground)
@@ -925,7 +925,7 @@ fun ChatScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val inputBox: @Composable RowScope.() -> Unit = {
-                    Surface(
+                    GlassSurface(
                         shape = MaterialTheme.shapes.extraLarge,
                         color = cs.surfaceContainerHigh,
                         border = BorderStroke(1.dp, cs.outlineVariant),
@@ -969,9 +969,9 @@ fun ChatScreen(
                     // while she writes this button stops her; otherwise it sends, or records when the box is empty
                     val actionButton: @Composable () -> Unit = {
                     val active = sending || canSend
-                    Surface(
+                    GlassSurface(
                         shape = CircleShape,
-                        color = if (active) candy.cta else cs.surfaceContainerHigh,
+                        glass = !active, color = if (active) candy.cta else cs.surfaceContainerHigh,
                         modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = active) {
                             if (sending) stop() else if (showMic) onMicClick() else send()
                         },

@@ -282,7 +282,7 @@ fun ArtifactsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int
     LaunchedEffect(reload, reloadKey) {
         try { items = Api.artifacts(); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
     }
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.artifacts), onBack)
         val list = items
         when {
@@ -487,7 +487,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(a?.title ?: "", onBack) {
             if (a != null) {
                 if (a.type == "svg") {
@@ -543,7 +543,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
             else -> {
                 if (viewV != 0 && viewV != a.current) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(14.dp)).background(c.surface).padding(horizontal = 12.dp, vertical = 4.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glassBg(RoundedCornerShape(14.dp), c.surface).padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.artifact_old_version, viewV), color = c.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

@@ -222,7 +222,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
     CompositionLocalProvider(LocalOpenArtifact provides { aid: String -> viewArtifact = aid }, LocalOpenJar provides { jid: String -> viewJar = jid }) {
-    Box(Modifier.fillMaxSize().background(c.bg)) {
+    Box(Modifier.fillMaxSize().screenBg()) {
         // the drawer docks to the start edge of the layout direction around it, so that direction picks the side;
         // everything inside is put back to the app's own direction
         CompositionLocalProvider(LocalLayoutDirection provides if (side == "left") LayoutDirection.Ltr else LayoutDirection.Rtl) {
@@ -275,7 +275,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 },
             ) {
                 CompositionLocalProvider(LocalLayoutDirection provides appDir) {
-                    Box(Modifier.fillMaxSize().background(c.bg)) {
+                    Box(Modifier.fillMaxSize().screenBg()) {
                         key(chatKey) {
                             ChatScreen(
                                 startId = startId,
@@ -342,35 +342,35 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             JarsScreen(onBack = { jarsOpen = false }, onOpen = { viewJar = it }, reloadKey = jarsKey)
         }
         viewJar?.let { jid ->
-            Box(Modifier.fillMaxSize().background(c.bg)) {
+            Box(Modifier.fillMaxSize().screenBg()) {
                 JarViewer(jid, onBack = { viewJar = null }, onChanged = { jarsKey++ })
             }
         }
         viewArtifact?.let { aid ->
-            Box(Modifier.fillMaxSize().background(c.bg)) {
+            Box(Modifier.fillMaxSize().screenBg()) {
                 ArtifactViewer(aid, onBack = { viewArtifact = null }, onChanged = { artifactsKey++ })
             }
         }
         if (memoryOpen) {
             BackHandler { memoryOpen = false }
-            Box(Modifier.fillMaxSize().background(c.bg)) {
+            Box(Modifier.fillMaxSize().screenBg()) {
                 MemoryScreen(onBack = { memoryOpen = false })
             }
         }
         if (outfitOpen) {
             BackHandler { outfitOpen = false }
-            Box(Modifier.fillMaxSize().background(c.bg)) {
+            Box(Modifier.fillMaxSize().screenBg()) {
                 OutfitScreen(onBack = { outfitOpen = false })
             }
         }
         if (favsOpen) {
-            Box(Modifier.fillMaxSize().background(c.bg)) {
+            Box(Modifier.fillMaxSize().screenBg()) {
                 FavoritesScreen(onBack = { favsOpen = false }, onOpenChat = { openChat(it) })
             }
         }
         // the welcome tour: the first time, and again from the settings
         if (tourOpen) {
-            Box(Modifier.fillMaxSize().background(c.bg)) {
+            Box(Modifier.fillMaxSize().screenBg()) {
                 TourScreen(onDone = { tourOpen = false; Store.tourDone = true })
             }
         }

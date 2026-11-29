@@ -196,7 +196,7 @@ fun ListCard(
 ) {
     val c = LocalCandy.current
     val shape = RoundedCornerShape(CandyDims.cardRadius)
-    Surface(
+    GlassSurface(
         shape = shape,
         color = c.surface,
         border = BorderStroke(1.dp, c.border),
@@ -230,7 +230,7 @@ fun PillTabs(labels: List<String>, selected: Int, modifier: Modifier = Modifier,
     val c = LocalCandy.current
     Row(
         modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
+            .clip(RoundedCornerShape(50)).glassBg(RoundedCornerShape(50), MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         labels.forEachIndexed { i, label ->
@@ -251,9 +251,9 @@ fun ChipPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     val c = LocalCandy.current
     val shape = RoundedCornerShape(50)
     val base = MaterialTheme.typography.labelLarge
-    Surface(
+    GlassSurface(
         shape = shape,
-        color = if (selected) c.cta else c.surface,
+        glass = !selected, color = if (selected) c.cta else c.surface,
         border = BorderStroke(1.dp, c.border),
         modifier = modifier.clip(shape).clickable(role = Role.Tab, onClick = onClick),
     ) {

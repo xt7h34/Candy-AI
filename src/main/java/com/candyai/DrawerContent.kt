@@ -220,9 +220,9 @@ fun ConversationsDrawer(
                         val active = conv.id == activeId
                         val itemShape = RoundedCornerShape(14.dp)
                         Box(Modifier.padding(vertical = 2.dp)) {
-                            Surface(
+                            GlassSurface(
                                 shape = itemShape,
-                                color = if (active) c.surface else Color.Transparent,
+                                glass = active, color = if (active) c.surface else Color.Transparent,
                                 border = if (active) BorderStroke(1.dp, c.border) else null,
                                 modifier = Modifier.fillMaxWidth().clip(itemShape).combinedClickable(
                                     onClick = { onOpen(conv.id) },
@@ -322,7 +322,7 @@ fun ConversationsDrawer(
         ) {
             IconButton(
                 onClick = onSettings,
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(c.surface),
+                modifier = Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, c.surface),
             ) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings), tint = c.subtext) }
             Button(
                 onClick = onNew,
@@ -437,7 +437,7 @@ fun ConversationsDrawer(
 private fun DrawerTile(icon: Int?, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, emoji: String = "🫙") {
     val c = LocalCandy.current
     val shape = RoundedCornerShape(16.dp)
-    Surface(
+    GlassSurface(
         shape = shape,
         color = c.surface,
         border = BorderStroke(1.dp, c.border),
