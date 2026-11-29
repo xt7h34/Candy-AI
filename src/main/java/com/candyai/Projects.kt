@@ -251,7 +251,7 @@ private fun ProjectEditor(project: Project?, onDismiss: () -> Unit, onSave: (Str
                 Text(stringResource(R.string.project_color), color = c.subtext, style = MaterialTheme.typography.bodySmall)
                 ColorSwatches(ProjectColors.toList(), color, { color = it }, ring = c.cta)
                 OutlinedTextField(
-                    value = instr, onValueChange = { instr = it.take(4000) }, minLines = 3, maxLines = 6,
+                    value = instr, onValueChange = { instr = it.take(20000) }, minLines = 3, maxLines = 6,
                     label = { Text(stringResource(R.string.project_instructions), color = c.subtext) },
                     placeholder = { Text(stringResource(R.string.project_instructions_hint), color = c.subtext, fontSize = 13.sp) },
                     textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),

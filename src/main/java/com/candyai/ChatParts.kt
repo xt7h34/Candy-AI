@@ -9,6 +9,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -339,6 +341,8 @@ internal fun AiActionRow(
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onResend: (() -> Unit)?,
+    saved: Boolean = false,
+    onSave: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     Row(
@@ -354,6 +358,12 @@ internal fun AiActionRow(
         }
         AiActionIcon(painterResource(R.drawable.ic_copy), R.string.ai_act_copy, false, onClick = onCopy)
         AiActionIcon(painterResource(R.drawable.ic_like), R.string.ai_act_like, react == 1, onClick = onLike)
+        if (onSave != null) {
+            AiActionIcon(
+                rememberVectorPainter(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder),
+                if (saved) R.string.ai_act_unsave else R.string.ai_act_save, saved, size = 20.dp, onClick = onSave,
+            )
+        }
         AiActionIcon(painterResource(R.drawable.ic_share), R.string.ai_act_share, false, onClick = onShare)
         Box {
             // tinted while a dislike is set, so the state is not hidden inside the menu

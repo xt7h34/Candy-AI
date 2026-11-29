@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The longest a voice message can be: 5 minutes. */
-const val VOICE_MAX_MS = 5 * 60 * 1000L
+const val VOICE_MAX_MS = 60 * 60 * 1000L
 
 fun formatMs(ms: Long): String {
     val s = (ms / 1000).toInt().coerceAtLeast(0)
@@ -190,6 +190,11 @@ object VoicePlayer {
             positionMs = 0
             p.setOnCompletionListener { stop() }
             p.start()
+            // the reading speed picked in the settings (set after start: on some phones setting it earlier starts playback by itself)
+            val speed = Store.voiceSpeed
+            if (speed != 1f) {
+                try { p.playbackParams = p.playbackParams.setSpeed(speed) } catch (_: Exception) { }
+            }
             player = p
             current = file
             playingKey = key

@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -167,6 +169,23 @@ private fun candyTypography(f: FontFamily) = Typography(
     labelSmall = TextStyle(fontFamily = f, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold),
 )
 
+/** Text size picked in the settings: one multiplier on top of the phone's own font size, applied to every screen of the app at once. */
+object UiScale {
+    private val factors = floatArrayOf(0.88f, 1f, 1.18f, 1.38f)
+
+    var step by mutableStateOf(1)
+        private set
+
+    val factor: Float get() = factors[step.coerceIn(0, factors.lastIndex)]
+
+    fun load() { step = Store.fontStep }
+
+    fun set(s: Int) {
+        Store.fontStep = s
+        step = Store.fontStep
+    }
+}
+
 /** Light, dark, or follow the phone. One state for the whole process, so changing it redraws every screen at once, without restarting anything. */
 object ThemeMode {
     var mode by mutableStateOf("system")
@@ -179,6 +198,8 @@ object ThemeMode {
     fun load() {
         mode = Store.themeMode
         font = Store.fontChoice
+        UiScale.load()
+        LivePrefs.load()
         CandyOutfits.load()
     }
 
@@ -238,7 +259,9 @@ fun CandyTheme(dark: Boolean = rememberDark(), content: @Composable () -> Unit) 
     val ctx = LocalContext.current
     val family = remember(ThemeMode.font) { fontFamilyFor(ctx, ThemeMode.font) }
     val typography = remember(family) { candyTypography(family) }
-    CompositionLocalProvider(LocalCandy provides candy) {
+    val base = LocalDensity.current
+    val scaled = remember(base.density, base.fontScale, UiScale.step) { Density(base.density, base.fontScale * UiScale.factor) }
+    CompositionLocalProvider(LocalCandy provides candy, LocalDensity provides scaled) {
         MaterialTheme(
             colorScheme = scheme,
             shapes = CandyShapes,

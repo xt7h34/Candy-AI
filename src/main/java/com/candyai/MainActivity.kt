@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Store.init(applicationContext)
         ThemeMode.load()
+        Favs.load()
         // not after a restart (language change): the intent still carries the old request
         if (savedInstanceState == null) pendingConv = intent?.getStringExtra("open_conv")
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
@@ -165,6 +166,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var listKey by remember { mutableIntStateOf(0) }
     var memoryOpen by remember { mutableStateOf(false) }
     var outfitOpen by remember { mutableStateOf(false) }
+    var favsOpen by remember { mutableStateOf(false) }
+    var tourOpen by remember { mutableStateOf(!Store.tourDone) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var side by remember { mutableStateOf(Store.drawerSide) }
     var sendSide by remember { mutableStateOf(Store.sendSide) }
@@ -179,6 +182,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         viewArtifact = null
         jarsOpen = false
         viewJar = null
+        favsOpen = false
         startId = id
         activeId = id
         chatKey++
@@ -261,6 +265,10 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 settingsOpen = true
                                 scope.launch { drawerState.close() }
                             },
+                            onFavorites = {
+                                favsOpen = true
+                                scope.launch { drawerState.close() }
+                            },
                             onDeleted = { id -> if (id == activeId) openChat(null) },
                         )
                     }
@@ -302,6 +310,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 onClose = { settingsOpen = false },
                 onOpenMemory = { memoryOpen = true },
                 onOpenOutfits = { outfitOpen = true },
+                onOpenTour = { tourOpen = true },
                 onServerChanged = {
                     // another server means another account: start clean
                     listKey++
@@ -352,6 +361,17 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             BackHandler { outfitOpen = false }
             Box(Modifier.fillMaxSize().background(c.bg)) {
                 OutfitScreen(onBack = { outfitOpen = false })
+            }
+        }
+        if (favsOpen) {
+            Box(Modifier.fillMaxSize().background(c.bg)) {
+                FavoritesScreen(onBack = { favsOpen = false }, onOpenChat = { openChat(it) })
+            }
+        }
+        // the welcome tour: the first time, and again from the settings
+        if (tourOpen) {
+            Box(Modifier.fillMaxSize().background(c.bg)) {
+                TourScreen(onDone = { tourOpen = false; Store.tourDone = true })
             }
         }
     }

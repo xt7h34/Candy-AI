@@ -321,7 +321,7 @@ private fun NoteEditor(note: Note?, onDismiss: () -> Unit, onSave: (String, Int,
                 ) {
                     if (text.isEmpty()) Text(stringResource(R.string.sugar_hint), color = ink.copy(alpha = 0.5f), fontSize = 15.sp)
                     BasicTextField(
-                        value = text, onValueChange = { text = it.take(2000) },
+                        value = text, onValueChange = { text = it.take(20000) },
                         textStyle = TextStyle(textDirection = TextDirection.Content, color = ink, fontSize = 15.sp, lineHeight = 22.sp),
                         cursorBrush = SolidColor(ink),
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),

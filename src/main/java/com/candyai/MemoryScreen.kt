@@ -305,7 +305,7 @@ fun MemoryScreen(onBack: () -> Unit) {
                     if (draft.isEmpty()) Text(stringResource(R.string.ai_mem_add_hint), color = cs.onSurfaceVariant)
                     BasicTextField(
                         value = draft,
-                        onValueChange = { draft = it.take(120) },
+                        onValueChange = { draft = it.take(300) },
                         textStyle = LocalTextStyle.current.copy(color = cs.onSurface),
                         cursorBrush = SolidColor(cs.primary),
                         maxLines = 3,

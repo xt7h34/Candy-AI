@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
@@ -67,7 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import android.widget.Toast
 
 /**
  * The conversations drawer: the list (pinned first), long press on a conversation for pin / rename / delete,
@@ -89,6 +92,7 @@ fun ConversationsDrawer(
     onArtifacts: () -> Unit,
     onJars: () -> Unit,
     onDeleted: (String) -> Unit,
+    onFavorites: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -102,6 +106,29 @@ fun ConversationsDrawer(
     var deleting by remember { mutableStateOf<Conversation?>(null) }
     var moving by remember { mutableStateOf<Conversation?>(null) }
     var projectColors by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var exporting by remember { mutableStateOf<Conversation?>(null) }
+
+    // search: titles at once, then the text of messages (a moment after the person stops typing)
+    var query by remember { mutableStateOf("") }
+    var deepHits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
+    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val q = query.trim()
+    val titleHits = remember(convs, q) {
+        val all = convs
+        if (q.isEmpty() || all == null) emptyList() else ChatSearch.titleHits(all, q).map { SearchHit(it, null) }
+    }
+    LaunchedEffect(q, convs) {
+        deepHits = emptyList()
+        progress = null
+        val all = convs
+        if (q.length < 2 || all == null) return@LaunchedEffect
+        delay(450)
+        val skip = ChatSearch.titleHits(all, q).map { it.id }.toSet()
+        val found = ArrayList<SearchHit>()
+        ChatSearch.deep(all, q, skip, onHit = { found.add(it); deepHits = found.toList() }, onProgress = { d, t -> progress = if (d >= t) null else d to t })
+        progress = null
+    }
+    LaunchedEffect(isOpen) { if (!isOpen) query = "" }
 
     // the list is refreshed every time the drawer opens, and after every pin / rename / delete
     LaunchedEffect(isOpen, reloadKey, reload) {
@@ -146,9 +173,11 @@ fun ConversationsDrawer(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DrawerTile(R.drawable.ic_artifacts, stringResource(R.string.artifacts), onArtifacts, Modifier.weight(1f))
                 DrawerTile(null, stringResource(R.string.jars), onJars, Modifier.weight(1f))
-                Spacer(Modifier.weight(1f))
+                DrawerTile(null, stringResource(R.string.drawer_favs), onFavorites, Modifier.weight(1f), emoji = "🔖")
             }
         }
+
+        SearchField(query, { query = it }, stringResource(R.string.search_hint), Modifier.padding(horizontal = 10.dp).padding(bottom = 6.dp))
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val list = convs
@@ -162,6 +191,24 @@ fun ConversationsDrawer(
                     TextButton(onClick = { reload++ }) { Text(stringResource(R.string.retry), color = c.userBubble) }
                 }
                 list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = c.accent, strokeWidth = 3.dp)
+                q.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+                    if (titleHits.isEmpty() && deepHits.isEmpty() && progress == null) {
+                        item(key = "none") {
+                            Text(stringResource(R.string.search_none), color = c.subtext, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                    items(titleHits, key = { "t" + it.conv.id }) { h -> SearchResultRow(h) { onOpen(h.conv.id) } }
+                    items(deepHits, key = { "c" + it.conv.id }) { h -> SearchResultRow(h) { onOpen(h.conv.id) } }
+                    if (progress != null) {
+                        item(key = "looking") {
+                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(R.string.search_looking), color = c.subtext, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
                 list.isEmpty() -> Text(
                     stringResource(R.string.empty_list),
                     color = c.subtext,
@@ -234,6 +281,14 @@ fun ConversationsDrawer(
                                     onClick = {
                                         menuFor = null
                                         moving = conv
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.chat_export), color = c.text) },
+                                    leadingIcon = { Icon(Icons.Rounded.FileDownload, null, tint = c.subtext) },
+                                    onClick = {
+                                        menuFor = null
+                                        exporting = conv
                                     },
                                 )
                                 DropdownMenuItem(
@@ -346,6 +401,21 @@ fun ConversationsDrawer(
         )
     }
 
+    exporting?.let { conv ->
+        fun go(pdf: Boolean) {
+            exporting = null
+            scope.launch {
+                val ok = try {
+                    ExportKit.run(ctx, conv.title, Api.messages(conv.id), pdf)
+                } catch (_: Exception) {
+                    false
+                }
+                if (!ok) Toast.makeText(ctx, R.string.export_fail, Toast.LENGTH_SHORT).show()
+            }
+        }
+        ExportChoiceDialog(onText = { go(false) }, onPdf = { go(true) }, onDismiss = { exporting = null })
+    }
+
     moving?.let { conv ->
         MoveToProjectDialog(
             current = conv.projectId,
@@ -364,7 +434,7 @@ fun ConversationsDrawer(
 /** One tool in the drawer (projects, Notella...): a picture over a short name. [icon] null means the jar emoji. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DrawerTile(icon: Int?, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DrawerTile(icon: Int?, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, emoji: String = "🫙") {
     val c = LocalCandy.current
     val shape = RoundedCornerShape(16.dp)
     Surface(
@@ -381,7 +451,7 @@ private fun DrawerTile(icon: Int?, label: String, onClick: () -> Unit, modifier:
             if (icon != null) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), null, Modifier.size(30.dp))
             } else {
-                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Text("🫙", style = MaterialTheme.typography.titleLarge) }
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
             }
             Text(
                 label,

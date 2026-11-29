@@ -68,7 +68,7 @@
     <string name="attach_remove">إزالة</string>
     <string name="attach_fail">مقدرتش أقرا الملف ده. جرّب صورة أو ملف نصي (txt أو md أو csv أو json).</string>
     <string name="attach_image_limit">وصلت للحد اليومي للصور. جرّب بكرة.</string>
-    <string name="attach_max">أقصى حد 3 مرفقات في الرسالة.</string>
+    <string name="attach_max">وصلت لأقصى عدد مرفقات في الرسالة.</string>
     <string name="cts_title">Circle to Search</string>
     <string name="cts_settings_hint">ارسم دايرة حوالين أي حاجة على شاشتك واسأل كاندي عنها. بتشتغل لما تضغط ضغطة طويلة على الهوم أو الباور (حسب إعدادات موبايلك) وكاندي هي المساعد الرقمي.</string>
     <string name="cts_keep_title">لقطة الشاشة بعد الاستخدام</string>

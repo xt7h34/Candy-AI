@@ -92,6 +92,7 @@ fun SettingsScreen(
     onOpenMemory: () -> Unit,
     onOpenOutfits: () -> Unit,
     onServerChanged: () -> Unit,
+    onOpenTour: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -183,8 +184,16 @@ fun SettingsScreen(
                             FontChip("Cairo", fontFamilyFor(ctx, "cairo"), chosen == "cairo", cairoAvailable(ctx)) { ThemeMode.chooseFont("cairo") }
                         }
                     }
+                    SettingDivider()
+                    // text size: the whole app follows at once
+                    FontSizeRow()
                 }
             }
+
+            // ---- Candy's character, her voice, and the chat ----
+            PersonaSection()
+            VoiceSection()
+            ChatSection()
 
             // ---- Candy: memory, floating Candy, Circle to Search, agent, wake word ----
             SettingsSection(stringResource(R.string.settings_group_candy)) {
@@ -287,6 +296,8 @@ fun SettingsScreen(
                 AgentSettingsCard()
                 // wake word
                 WakeSettingsCard()
+                // when she falls asleep, and calm mode
+                SettingsRows { CandyMotionRows() }
             }
 
             // ---- layout: which side things are on, each with a small picture ----
@@ -308,6 +319,16 @@ fun SettingsScreen(
                 }
             }
 
+            // the welcome tour again
+            SettingsRows {
+                SettingRow(
+                    stringResource(R.string.tour_replay),
+                    stringResource(R.string.tour_replay_hint),
+                    onClick = onOpenTour,
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                )
+            }
+
             // app updates
             UpdateSection()
 
@@ -321,7 +342,7 @@ internal fun SettingsCardPublic(content: @Composable ColumnScope.() -> Unit) = S
 
 /** A small label, then what belongs under it. */
 @Composable
-private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(
             title,
@@ -394,7 +415,7 @@ internal fun SettingRow(
 
 /** One pill that holds a few choices side by side; the picked one is filled with the main colour. */
 @Composable
-private fun Segmented(content: @Composable RowScope.() -> Unit) {
+internal fun Segmented(content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -404,7 +425,7 @@ private fun Segmented(content: @Composable RowScope.() -> Unit) {
 
 /** One choice inside [Segmented]. [content] receives the text colour that fits the current state. */
 @Composable
-private fun RowScope.Segment(
+internal fun RowScope.Segment(
     selected: Boolean,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -428,7 +449,7 @@ private fun RowScope.Segment(
 }
 
 @Composable
-private fun SegText(text: String, color: androidx.compose.ui.graphics.Color, selected: Boolean) {
+internal fun SegText(text: String, color: androidx.compose.ui.graphics.Color, selected: Boolean) {
     Text(
         text,
         color = color,

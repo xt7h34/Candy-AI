@@ -6,10 +6,15 @@ import android.content.SharedPreferences
 /** Small local storage: server address, guest secret and the login token. */
 object Store {
     private lateinit var sp: SharedPreferences
+    private lateinit var app: Context
 
     fun init(ctx: Context) {
+        app = ctx.applicationContext ?: ctx
         sp = ctx.getSharedPreferences("candy", Context.MODE_PRIVATE)
     }
+
+    /** The application context (for small helpers that keep their own preference files). */
+    fun context(): Context = app
 
     var token: String?
         get() = sp.getString("token", null)
@@ -121,4 +126,78 @@ object Store {
     var outfitSeen: Boolean
         get() = sp.getBoolean("outfit_seen", false)
         set(v) { sp.edit().putBoolean("outfit_seen", v).apply() }
+
+    // ───────────── v0.73: personal settings ─────────────
+
+    /** Text size: 0 small, 1 normal (default), 2 large, 3 extra large. See [UiScale]. */
+    var fontStep: Int
+        get() = sp.getInt("font_step", 1).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("font_step", v.coerceIn(0, 3)).apply() }
+
+    /** How fast Candy's voice reads: 0.75, 1.0, 1.25 or 1.5. */
+    var voiceSpeed: Float
+        get() = sp.getFloat("voice_speed", 1f).let { if (it in 0.5f..2f) it else 1f }
+        set(v) { sp.edit().putFloat("voice_speed", v).apply() }
+
+    /** Read every reply of Candy out loud as soon as it is complete (uses the daily voice allowance). */
+    var autoRead: Boolean
+        get() = sp.getBoolean("auto_read", false)
+        set(v) { sp.edit().putBoolean("auto_read", v).apply() }
+
+    /** Quick reply chips under Candy's last answer. */
+    var quickReplies: Boolean
+        get() = sp.getBoolean("quick_replies", true)
+        set(v) { sp.edit().putBoolean("quick_replies", v).apply() }
+
+    /** Candy's character: "default", "friend", "teacher", "brief" or "formal" (see [Persona]). */
+    var persona: String
+        get() = sp.getString("persona", "default") ?: "default"
+        set(v) { sp.edit().putString("persona", v).apply() }
+
+    /** Free text instructions that apply to every conversation. */
+    var customInstructions: String
+        get() = sp.getString("custom_instr", "") ?: ""
+        set(v) { sp.edit().putString("custom_instr", v.take(3000)).apply() }
+
+    /** How much Candy talks: 0 little, 1 normal (default), 2 a lot. */
+    var talkLevel: Int
+        get() = sp.getInt("talk_level", 1).coerceIn(0, 2)
+        set(v) { sp.edit().putInt("talk_level", v.coerceIn(0, 2)).apply() }
+
+    /** Does Candy suggest things on her own: 0 only when asked, 1 normal (default), 2 she suggests a next step. */
+    var proactive: Int
+        get() = sp.getInt("proactive", 1).coerceIn(0, 2)
+        set(v) { sp.edit().putInt("proactive", v.coerceIn(0, 2)).apply() }
+
+    /** The way Candy writes: "auto" (default), "masri", "fusha" or "en". */
+    var dialect: String
+        get() = sp.getString("dialect", "auto") ?: "auto"
+        set(v) { sp.edit().putString("dialect", v).apply() }
+
+    /** The welcome tour has been seen. */
+    var tourDone: Boolean
+        get() = sp.getBoolean("tour_done", false)
+        set(v) { sp.edit().putBoolean("tour_done", v).apply() }
+
+    /** Pictures Candy draws are saved to the gallery as soon as they arrive. */
+    var autoSaveImages: Boolean
+        get() = sp.getBoolean("auto_save_images", false)
+        set(v) { sp.edit().putBoolean("auto_save_images", v).apply() }
+
+    /** Ids of pictures already saved to the gallery (so nothing is saved twice). */
+    fun imageSaved(id: Long): Boolean = (sp.getString("saved_imgs", "") ?: "").split(',').contains(id.toString())
+    fun markImageSaved(id: Long) {
+        val all = ((sp.getString("saved_imgs", "") ?: "").split(',').filter { it.isNotBlank() } + id.toString()).takeLast(200)
+        sp.edit().putString("saved_imgs", all.joinToString(",")).apply()
+    }
+
+    /** How long Candy stays awake on the chat screen: 0 short, 1 normal (default), 2 long, 3 she never falls asleep. */
+    var sleepAfter: Int
+        get() = sp.getInt("sleep_after", 1).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("sleep_after", v.coerceIn(0, 3)).apply() }
+
+    /** Calm Candy: no idle animations (blinking, yawning) on the chat screen. */
+    var calmCandy: Boolean
+        get() = sp.getBoolean("calm_candy", false)
+        set(v) { sp.edit().putBoolean("calm_candy", v).apply() }
 }

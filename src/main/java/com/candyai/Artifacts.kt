@@ -47,6 +47,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,6 +88,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 
@@ -237,15 +240,19 @@ internal fun artifactPage(type: String, content: String): String {
     return "<!doctype html><html><head><meta charset=\"utf-8\">$meta</head><body>$content</body></html>"
 }
 
+/** Lets the viewer reach the WebView that is on the screen (to turn an SVG drawing into a picture). */
+private class SandboxHolder { var view: WebView? = null }
+
 /** A WebView that runs the work with JavaScript but without any way out: no network, no files, no bridge, no popups. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun SandboxView(type: String, content: String, modifier: Modifier) {
+private fun SandboxView(type: String, content: String, modifier: Modifier, holder: SandboxHolder? = null) {
     val page = remember(type, content) { artifactPage(type, content) }
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
+                holder?.view = this
                 setBackgroundColor(AColor.WHITE)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = false
@@ -276,7 +283,7 @@ private fun SandboxView(type: String, content: String, modifier: Modifier) {
                 w.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
             }
         },
-        onRelease = { it.stopLoading(); it.destroy() },
+        onRelease = { if (holder?.view === it) holder?.view = null; it.stopLoading(); it.destroy() },
     )
 }
 
@@ -322,6 +329,30 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     var deleting by remember { mutableStateOf(false) }
     BackHandler { onBack() }
 
+    // an SVG drawing as a picture: saved to the gallery (1) or shared (2); it is taken from the preview that is on the screen
+    val holder = remember(id) { SandboxHolder() }
+    val saveToGallery = rememberGallerySaver()
+    var captureMode by remember { mutableIntStateOf(0) }
+    var captureTick by remember { mutableIntStateOf(0) }
+    var captureWait by remember { mutableIntStateOf(0) }
+    fun requestCapture(mode: Int) {
+        captureMode = mode
+        captureWait = if (tab != 0) 900 else 0
+        if (tab != 0) tab = 0
+        captureTick++
+    }
+    LaunchedEffect(captureTick) {
+        if (captureTick == 0) return@LaunchedEffect
+        if (captureWait > 0) delay(captureWait.toLong())
+        val web = holder.view
+        val bytes = if (web != null) ImageKit.captureSvg(web) else null
+        when {
+            bytes == null -> Toast.makeText(ctx, R.string.img_save_fail, Toast.LENGTH_SHORT).show()
+            captureMode == 1 -> saveToGallery(bytes)
+            else -> if (!ImageKit.share(ctx, bytes)) Toast.makeText(ctx, R.string.img_save_fail, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     LaunchedEffect(id, reload) {
         try { art = Api.artifact(id); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
     }
@@ -340,6 +371,9 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(a?.title ?: "", onBack) {
             if (a != null) {
+                if (a.type == "svg") {
+                    IconButton(onClick = { requestCapture(1) }) { Icon(Icons.Rounded.PhotoLibrary, stringResource(R.string.img_save), tint = c.subtext) }
+                }
                 IconButton(onClick = { copyRawText(ctx, content) }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.artifact_copy), tint = c.subtext) }
                 IconButton(onClick = { saver.launch("${a.title.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().ifBlank { "candy" }}.${extFor(a.type, a.lang)}") }) {
                     Icon(Icons.Rounded.Download, stringResource(R.string.artifact_save), tint = c.subtext)
@@ -355,6 +389,11 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, content).putExtra(Intent.EXTRA_SUBJECT, a.title)
                                 ctx.startActivity(Intent.createChooser(send, null))
                             },
+                        )
+                        if (a.type == "svg") DropdownMenuItem(
+                            text = { Text(stringResource(R.string.artifact_share_png)) },
+                            leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                            onClick = { menu = false; requestCapture(2) },
                         )
                         if (a.versions.size > 1) DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_versions)) },
@@ -409,7 +448,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
                     if (canPreview && tab == 0) {
-                        SandboxView(a.type, content, Modifier.fillMaxSize())
+                        SandboxView(a.type, content, Modifier.fillMaxSize(), holder)
                     } else {
                         // code always reads left to right, and scrolls both ways
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

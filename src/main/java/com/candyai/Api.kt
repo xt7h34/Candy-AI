@@ -348,7 +348,9 @@ object Api {
             o.optJSONArray("attachments")?.let { arr ->
                 for (k in 0 until arr.length()) arr.optJSONObject(k)?.let { atts.add(AttRef(it.optLong("id"), it.optString("kind"), it.optString("name"))) }
             }
-            AiMsg(o.getLong("id"), o.getString("role"), o.getString("content"), o.getLong("created_at"), a, r, o.optInt("react", 0), atts)
+            val role = o.getString("role")
+            val content = o.getString("content").let { c -> if (role == "user") Persona.strip(c) else c }
+            AiMsg(o.getLong("id"), role, content, o.getLong("created_at"), a, r, o.optInt("react", 0), atts)
         }
     }
 
@@ -356,6 +358,8 @@ object Api {
     suspend fun sendMessage(conversationId: String, text: String, files: List<Pending> = emptyList()): String {
         Store.recordSend()
         val body = JSONObject().put("text", text)
+        // Candy's character (settings): travels beside the message and goes into her instructions on the server
+        Persona.compile().takeIf { it.isNotEmpty() }?.let { body.put("style", it) }
         if (files.isNotEmpty()) {
             val arr = org.json.JSONArray()
             for (f in files) arr.put(JSONObject().put("kind", f.kind).put("mime", f.mime).put("name", f.name).put("data", f.b64))
@@ -372,7 +376,7 @@ object Api {
     }
 
     suspend fun regenerate(conversationId: String): String =
-        json("POST", "/conversations/$conversationId/regenerate", JSONObject()).getString("job_id")
+        json("POST", "/conversations/$conversationId/regenerate", JSONObject().also { b -> Persona.compile().takeIf { it.isNotEmpty() }?.let { b.put("style", it) } }).getString("job_id")
 
     /** Long-poll: the server holds the request up to ~20s until there is something new. */
     suspend fun poll(jobId: String, since: Int): PollResult {

@@ -545,7 +545,7 @@ fun SeeCapsule(
                         if (input.isEmpty()) Text(hint, color = cs.onSurfaceVariant, fontSize = 15.sp, maxLines = 1)
                         BasicTextField(
                             value = input,
-                            onValueChange = { input = it.take(1500) },
+                            onValueChange = { input = it.take(100_000) },
                             textStyle = LocalTextStyle.current.copy(color = cs.onSurface, fontSize = 15.sp),
                             cursorBrush = SolidColor(candy.cta),
                             maxLines = if (focused) 4 else 1,

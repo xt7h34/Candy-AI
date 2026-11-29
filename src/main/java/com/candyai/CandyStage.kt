@@ -285,15 +285,19 @@ internal fun CandyStage(animated: Boolean, talkTick: Int, talkMs: Long, lastActi
             delay(220)
             actEyes = null
         }
-        delay(25_000L)
+        // how soon she gets bored and falls asleep follows the setting: short, normal, long, or never
+        val sleepStep = Store.sleepAfter
+        if (sleepStep >= 3) return@LaunchedEffect
+        val k = when (sleepStep) { 0 -> 0.5f; 2 -> 2f; else -> 1f }
+        delay((25_000L * k).toLong())
         mood = Mood.Bored
-        delay(8_000L)
+        delay((8_000L * k).toLong())
         sigh()
-        delay(12_000L)
+        delay((12_000L * k).toLong())
         yawn()
-        delay(10_000L)
+        delay((10_000L * k).toLong())
         sigh()
-        delay(15_000L)
+        delay((15_000L * k).toLong())
         mood = Mood.Asleep
     }
 

@@ -62,9 +62,9 @@ class Pending(val kind: String, val mime: String, val name: String, val b64: Str
 class AttRef(val id: Long, val kind: String, val name: String, val thumb: ImageBitmap? = null)
 
 object AttachKit {
-    const val MAX_FILES = 3
+    const val MAX_FILES = 10
     private const val MAX_SIDE = 1280
-    private const val MAX_TEXT_BYTES = 80_000
+    private const val MAX_TEXT_BYTES = 2_000_000
 
     private fun displayName(ctx: Context, uri: Uri, fallback: String): String = try {
         ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
@@ -134,7 +134,7 @@ object AttachKit {
     }
 
     /** Reads a plain-text file (txt, md, csv, json, code...). Anything binary (PDF, Word...) is refused. */
-    private const val MAX_DOC_BYTES = 25_000_000
+    private const val MAX_DOC_BYTES = 50_000_000
 
     /** Any file (PDF, Word, Excel, PowerPoint, text...): it goes as it is and the server pulls the text out of it. */
     suspend fun fromDocument(ctx: Context, uri: Uri): Pending? = withContext(Dispatchers.IO) {
@@ -279,8 +279,16 @@ fun AttachView(a: AttRef, large: Boolean = false) {
         val bmp by produceState<ImageBitmap?>(a.thumb, a.id) {
             if (value == null) value = AttCache.load(a.id)
         }
-        Box(Modifier.size(if (large) 250.dp else 150.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHighest)) {
+        // where the screen can show pictures full screen, a tap opens one; Candy's own pictures also get a save button
+        val open = LocalOpenImage.current
+        Box(
+            Modifier.size(if (large) 250.dp else 150.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHighest)
+                .then(if (open != null && bmp != null) Modifier.clickable { open(a) } else Modifier),
+        ) {
             bmp?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            if (large && open != null && a.id > 0 && bmp != null) {
+                ImageSaveBadge(a, Modifier.align(Alignment.BottomEnd).padding(6.dp))
+            }
         }
     }
 }

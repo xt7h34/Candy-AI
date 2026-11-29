@@ -81,6 +81,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -171,6 +172,9 @@ fun ChatScreen(
     var agentActions by remember { mutableStateOf<List<AgentAction>>(emptyList()) }
     var research by remember { mutableStateOf<List<String>>(emptyList()) }
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
+    var editing by remember { mutableStateOf(false) }                      // the message box holds an old message being reworded
+    val altPick = remember { mutableStateMapOf<Long, Int>() }              // which version of a re-answered reply is on the screen
+    var viewImage by remember { mutableStateOf<AttRef?>(null) }            // a picture shown full screen
     var jobId by remember { mutableStateOf<String?>(null) }
     var talkTick by remember { mutableStateOf(0) }
     var talkMs by remember { mutableStateOf(0L) }
@@ -190,10 +194,10 @@ fun ChatScreen(
     val amps = remember { mutableStateListOf<Float>() }
     val listState = rememberLazyListState()
     val reduceMotion = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    val animated = !reduceMotion
+    val animated = !reduceMotion && !LivePrefs.calm
 
     fun showError(e: Throwable) {
-        showError(e)
+        error = errorMessage(ctx, e)
         // a limit that resets tomorrow cannot be fixed by trying again, so it gets no "try again" button
         errorCanRetry = !(e is ApiException && (e.code == "daily_limit" || e.code == "image_limit" || e.code == "voice_limit"))
     }
@@ -217,6 +221,19 @@ fun ChatScreen(
 
     fun refreshVoice() {
         scope.launch { try { voice = Api.voiceStatus() } catch (_: Exception) { } }
+    }
+
+    // pictures Candy drew go to the gallery by themselves when the person asked for that in the settings
+    fun autoSavePictures(list: List<AttRef>) {
+        if (!Store.autoSaveImages || !ImageKit.canSaveSilently(ctx)) return
+        scope.launch {
+            for (a in list) {
+                if (a.kind != "image" || a.id <= 0 || Store.imageSaved(a.id)) continue
+                try {
+                    if (ImageKit.saveToGallery(ctx, Api.attachmentBytes(a.id))) Store.markImageSaved(a.id)
+                } catch (_: Exception) { }
+            }
+        }
     }
 
     fun reload() {
@@ -287,6 +304,7 @@ fun ChatScreen(
                     needReload = true   // nothing arrived: show what the server kept
                 }
                 if (p.status == "error") error = ctx.getString(R.string.err_reply)
+                if (p.atts.isNotEmpty()) autoSavePictures(p.atts)
                 if (p.actions.isNotEmpty()) agentActions = p.actions
                 if (p.notes.isNotEmpty()) {
                     val ids = p.notes
@@ -343,6 +361,7 @@ fun ChatScreen(
         sending = true
         error = ""
         failed = null
+        editing = false
         stickToEnd = true
         input = ""
         val files = pending.toList()
@@ -360,7 +379,9 @@ fun ChatScreen(
                     ),
                 )
                 follow(job)
-                if (speakReply) {
+                // read out loud: always after a voice message, and after every reply when "read replies" is on (while voice is available)
+                val autoRead = Store.autoRead && voice.ttsOn && (voice.ttsLimit == 0 || voice.ttsLeft > 0)
+                if (speakReply || autoRead) {
                     val last = msgs.lastOrNull()
                     if (last != null && !last.mine && last.n > 0) speak(last.n)
                 }
@@ -403,13 +424,22 @@ fun ChatScreen(
         if (sending || last.mine || last.n <= 0) return
         sending = true
         error = ""
+        // the answer that is about to be replaced is kept on the phone, so the person can flip back to it
+        val replacedAt = msgs.lastIndex
+        val question = msgs.getOrNull(replacedAt - 1)?.takeIf { it.mine }?.text ?: ""
         msgs.removeAt(msgs.lastIndex)
         scope.launch {
             var started = false
             try {
                 val job = Api.regenerate(cid)
                 started = true
+                if (question.isNotEmpty()) Alts.add(cid, replacedAt, question, last.text)
                 follow(job)
+                val autoRead = Store.autoRead && voice.ttsOn && (voice.ttsLimit == 0 || voice.ttsLeft > 0)
+                if (autoRead) {
+                    val fresh = msgs.lastOrNull()
+                    if (fresh != null && !fresh.mine && fresh.n > 0) speak(fresh.n)
+                }
             } catch (e: Exception) {
                 showError(e)
                 if (!started) msgs.add(last)
@@ -441,6 +471,15 @@ fun ChatScreen(
         if (list.isEmpty()) return
         scope.launch {
             if (!shareAiConversation(ctx, list, snapColors)) showNote(R.string.ai_share_fail)
+        }
+    }
+
+    // the conversation as a PDF or a text file (only messages the server already saved, plus the person's own)
+    fun exportChat(pdf: Boolean) {
+        val list = msgs.filter { it.mine || it.n > 0 }
+        if (list.isEmpty()) return
+        scope.launch {
+            if (!ExportKit.run(ctx, ctx.getString(R.string.export_default_title), list, pdf)) showNote(R.string.export_fail)
         }
     }
 
@@ -657,6 +696,7 @@ fun ChatScreen(
         if (stickToEnd) scrollToEnd(animate = false) else unseen = true
     }
 
+    CompositionLocalProvider(LocalOpenImage provides { a: AttRef -> viewImage = a }) {
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
             // watches every touch without consuming it; once a second is enough to keep her awake
@@ -736,16 +776,7 @@ fun ChatScreen(
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(6.dp))
-                            for (id in listOf(R.string.ai_sugg_1, R.string.ai_sugg_2, R.string.ai_sugg_3)) {
-                                val s = stringResource(id)
-                                Surface(
-                                    shape = CircleShape,
-                                    color = cs.surfaceContainerHigh,
-                                    modifier = Modifier.clip(CircleShape).clickable { input = s },
-                                ) {
-                                    Text(s, color = cs.onSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
+                            HomeSuggestions { input = it }
                             Spacer(Modifier.height(4.dp))
                             Muted(stringResource(R.string.ai_disclaimer))
                         }
@@ -753,24 +784,50 @@ fun ChatScreen(
                 }
                 itemsIndexed(msgs, key = { _, m -> m.n }) { i, m ->
                     val newDay = i == 0 || !sameDay(msgs[i - 1].at, m.at)
+                    // older versions of this answer (kept when she answered the same question again)
+                    val question = if (!m.mine && i > 0 && msgs[i - 1].mine) msgs[i - 1].text else ""
+                    val altsVersion = Alts.version
+                    val alts = remember(convId, i, question, altsVersion, m.n) {
+                        val cid = convId
+                        if (cid != null && question.isNotEmpty()) Alts.get(cid, i, question) else emptyList()
+                    }
+                    val picked = (altPick[m.n] ?: alts.size).coerceIn(0, alts.size)
+                    val oldVersion = picked < alts.size
+                    val shown = if (oldVersion) m.withText(alts[picked]) else m
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (newDay) AiDayChip(aiDayLabel(ctx, m.at))
-                        AiBubble(m)
+                        AiBubble(shown)
+                        if (m.mine && !sending && m.text.isNotBlank()) {
+                            UserMsgActions(
+                                onCopy = { copyRawText(ctx, m.text) },
+                                onEdit = { input = m.text; editing = true },
+                            )
+                        }
+                        if (alts.isNotEmpty()) {
+                            AltSwitcher(picked, alts.size + 1, { altPick[m.n] = picked - 1 }, { altPick[m.n] = picked + 1 })
+                        }
                         if (m.memAdded.isNotEmpty() || m.memRemoved.isNotEmpty()) AiMemChips(m, onOpenMemory)
                         if (!m.mine && m.n > 0 && !(sending && i == msgs.lastIndex)) {
                             AiActionRow(
-                                voice = true,
+                                voice = !oldVersion,
                                 playing = VoicePlayer.playingKey == "ai#${m.n}",
                                 loading = voiceBusy == m.n,
                                 onVoice = { speak(m.n) },
                                 react = m.react,
                                 onLike = { react(m.n, if (m.react == 1) 0 else 1) },
                                 onDislike = { react(m.n, if (m.react == -1) 0 else -1) },
-                                onCopy = { copyAiText(ctx, m.text) },
-                                onShare = { shareFor = m },
+                                onCopy = { copyAiText(ctx, shown.text) },
+                                onShare = { shareFor = shown },
                                 // answering again only makes sense for the last reply
                                 onResend = if (!sending && i == msgs.lastIndex) ({ regenerate() }) else null,
+                                saved = Favs.isSaved(m.n),
+                                onSave = if (oldVersion) null else ({
+                                    if (Favs.isSaved(m.n)) Favs.removeMsg(m.n) else Favs.add(m.text, convId, m.n)
+                                }),
                             )
+                            if (i == msgs.lastIndex && !sending && LivePrefs.quick) {
+                                QuickReplies(quickRepliesFor(ctx, m.text, m.atts.any { it.kind == "image" })) { sendText(it, false) }
+                            }
                         }
                     }
                 }
@@ -831,6 +888,7 @@ fun ChatScreen(
                 val canSend = !listening && (showMic || input.isNotBlank() || pending.isNotEmpty())
                 // which side the send / voice button sits on (picked in the settings)
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+                if (editing) EditBanner { editing = false; input = "" }
                 if (pending.isNotEmpty()) PendingStrip(pending) { pending.remove(it) }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -869,7 +927,7 @@ fun ChatScreen(
                                 }
                                 BasicTextField(
                                     value = input,
-                                    onValueChange = { input = it.take(1500) },
+                                    onValueChange = { input = it.take(100_000) },
                                     textStyle = LocalTextStyle.current.copy(color = cs.onSurface),
                                     cursorBrush = SolidColor(cs.primary),
                                     maxLines = 5,
@@ -910,6 +968,8 @@ fun ChatScreen(
             }
         }
     }
+    viewImage?.let { a -> ImageViewerOverlay(a) { viewImage = null } }
+    }
 
     reminderAsk?.let { a -> NoteReminderFlow(a, onFinished = { reminderAsk = null }) }
     if (agentActions.isNotEmpty()) ActionConfirm(agentActions) { agentActions = emptyList() }
@@ -929,6 +989,14 @@ fun ChatScreen(
                     AiShareChoice(stringResource(R.string.ai_share_all)) {
                         shareFor = null
                         shareChat()
+                    }
+                    AiShareChoice(stringResource(R.string.export_pdf)) {
+                        shareFor = null
+                        exportChat(true)
+                    }
+                    AiShareChoice(stringResource(R.string.export_text)) {
+                        shareFor = null
+                        exportChat(false)
                     }
                 }
             },
