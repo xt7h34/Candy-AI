@@ -102,9 +102,7 @@ private fun timeText(at: Long): String =
 
 @Composable
 private fun JarIcon(size: Int) {
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape(12.dp)).background(JarColor), contentAlignment = Alignment.Center) {
-        Text("🫙", fontSize = (size * 0.5f).sp)
-    }
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_jar), null, Modifier.size(size.dp))
 }
 
 /** The card Candy's reply shows instead of the project. */

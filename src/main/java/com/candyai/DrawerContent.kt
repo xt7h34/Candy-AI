@@ -172,7 +172,7 @@ fun ConversationsDrawer(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DrawerTile(R.drawable.ic_artifacts, stringResource(R.string.artifacts), onArtifacts, Modifier.weight(1f))
-                DrawerTile(null, stringResource(R.string.jars), onJars, Modifier.weight(1f))
+                DrawerTile(R.drawable.ic_jar, stringResource(R.string.jars), onJars, Modifier.weight(1f))
                 DrawerTile(null, stringResource(R.string.drawer_favs), onFavorites, Modifier.weight(1f), emoji = "🔖")
             }
         }

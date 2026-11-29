@@ -250,7 +250,7 @@
     <string name="agent_do">Do it</string>
     <string name="agent_skip">No</string>
     <string name="agent_failed">I could not do that on your phone.</string>
-    <string name="agent_alarm">⏰ Set an alarm for %1$s</string>
+    <string name="agent_alarm">Set an alarm for %1$s</string>
     <string name="agent_timer">⏳ Start a %1$s timer</string>
     <string name="agent_calendar">📅 Add \"%1$s\" to your calendar (%2$s)</string>
     <string name="agent_call">📞 Open the dialer with %1$s</string>

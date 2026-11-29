@@ -6,10 +6,15 @@ import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.mutableStateOf
@@ -354,10 +359,17 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
             title = { Text(stringResource(R.string.agent_ask_title), color = c.text) },
             text = {
                 Column {
-                    Text(
-                        AgentActions.describe(ctx, ready), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                        style = TextStyle(textDirection = TextDirection.Content),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // the alarm card shows the little clock picture instead of the ⏰ emoji
+                        if (ready.type == "alarm") {
+                            Image(painterResource(R.drawable.ic_alarm), null, Modifier.size(28.dp))
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            AgentActions.describe(ctx, ready), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            style = TextStyle(textDirection = TextDirection.Content),
+                        )
+                    }
                     Row(
                         Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).clickable { dontAsk = !dontAsk },
                         verticalAlignment = Alignment.CenterVertically,

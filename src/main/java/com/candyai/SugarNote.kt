@@ -256,7 +256,7 @@ private fun NoteCard(n: Note, number: Int, onClick: () -> Unit) {
                 }
                 if (n.remindAt > System.currentTimeMillis()) {
                     Spacer(Modifier.height(8.dp))
-                    NoteChip("🔔 " + formatWhen(n.remindAt), ink)
+                    NoteChip(formatWhen(n.remindAt), ink, bell = true)
                 }
                 if (HomeGeo.isWaiting(androidx.compose.ui.platform.LocalContext.current, n.id)) {
                     Spacer(Modifier.height(6.dp))
@@ -283,9 +283,15 @@ private fun NoteCard(n: Note, number: Int, onClick: () -> Unit) {
 
 /** A small pill for a reminder, big enough to read (it used to be 11sp text). */
 @Composable
-private fun NoteChip(text: String, ink: Color) {
+private fun NoteChip(text: String, ink: Color, bell: Boolean = false) {
     Surface(shape = CircleShape, color = ink.copy(alpha = 0.1f)) {
-        Text(text, color = ink.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (bell) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_bell), null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(text, color = ink.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 
@@ -334,7 +340,7 @@ private fun NoteEditor(note: Note?, onDismiss: () -> Unit, onSave: (String, Int,
                     Text(stringResource(R.string.sugar_pin), color = ink, style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🔔", fontSize = 15.sp)
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_bell), null, Modifier.size(24.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(remindAt?.let { formatWhen(it) } ?: stringResource(R.string.sugar_reminder), color = ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp)) {
