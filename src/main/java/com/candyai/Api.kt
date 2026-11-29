@@ -79,7 +79,7 @@ class MemState(val items: List<MemItem>, val on: Boolean, val max: Int)
 
 private fun attRefs(arr: org.json.JSONArray?): List<AttRef> {
     val out = ArrayList<AttRef>()
-    if (arr != null) for (k in 0 until arr.length()) arr.optJSONObject(k)?.let { out.add(AttRef(it.optLong("id"), it.optString("kind"), it.optString("name"))) }
+    if (arr != null) for (k in 0 until arr.length()) arr.optJSONObject(k)?.let { out.add(AttRef(it.optLong("id"), it.optString("kind"), it.optString("name"), null, it.optString("status"))) }
     return out
 }
 
@@ -346,7 +346,7 @@ object Api {
             val (a, r) = memLists(o.optJSONObject("mem"))
             val atts = ArrayList<AttRef>()
             o.optJSONArray("attachments")?.let { arr ->
-                for (k in 0 until arr.length()) arr.optJSONObject(k)?.let { atts.add(AttRef(it.optLong("id"), it.optString("kind"), it.optString("name"))) }
+                for (k in 0 until arr.length()) arr.optJSONObject(k)?.let { atts.add(AttRef(it.optLong("id"), it.optString("kind"), it.optString("name"), null, it.optString("status"))) }
             }
             val role = o.getString("role")
             val content = o.getString("content").let { c -> if (role == "user") Persona.strip(c) else c }
@@ -371,6 +371,19 @@ object Api {
     /** A picture or file attached to a message, as raw bytes. */
     suspend fun attachmentBytes(id: Long): ByteArray = authed {
         val r = raw("GET", "/attachments/$id", readTimeoutMs = 30000)
+        if (r.status !in 200..299) parse(r)
+        r.bytes
+    }
+
+    /** State of a video Candy is making: pending, running, done or failed. */
+    suspend fun videoStatus(id: Long): Pair<String, String?> {
+        val j = json("GET", "/videos/$id")
+        return j.optString("status") to (if (j.isNull("error")) null else j.optString("error"))
+    }
+
+    /** A finished video, as raw bytes. */
+    suspend fun videoBytes(id: Long): ByteArray = authed {
+        val r = raw("GET", "/videos/$id/file", readTimeoutMs = 120000)
         if (r.status !in 200..299) parse(r)
         r.bytes
     }

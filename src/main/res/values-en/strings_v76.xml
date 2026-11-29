@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_wait">Candy is making the video… it can take a few minutes</string>
+    <string name="video_failed">I could not make the video. Ask again</string>
+    <string name="video_offline">Could not reach the server. Tap to try again</string>
+    <string name="video_saved">Saved to the gallery (Movies/Candy)</string>
+    <string name="video_save_fail">Could not save the video</string>
+</resources>

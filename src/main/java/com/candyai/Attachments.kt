@@ -59,7 +59,7 @@ import kotlin.math.max
 class Pending(val kind: String, val mime: String, val name: String, val b64: String, val thumb: ImageBitmap?)
 
 /** An attachment of a message already in the chat. [thumb] is set for what was just sent from this phone; otherwise it is loaded from the server by [id]. */
-class AttRef(val id: Long, val kind: String, val name: String, val thumb: ImageBitmap? = null)
+class AttRef(val id: Long, val kind: String, val name: String, val thumb: ImageBitmap? = null, val status: String = "")
 
 object AttachKit {
     const val MAX_FILES = 10
@@ -265,6 +265,8 @@ fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {
 /** An attachment inside a message bubble: the picture, or the name of the file. */
 @Composable
 fun AttachView(a: AttRef, large: Boolean = false) {
+    // a video Candy made: a card that waits for it, then plays it
+    if (a.kind == "video") { VideoCard(a); return }
     val cs = MaterialTheme.colorScheme
     if (a.kind != "image") {
         Row(
