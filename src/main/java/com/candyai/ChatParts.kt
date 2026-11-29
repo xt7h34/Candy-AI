@@ -508,9 +508,9 @@ internal fun ErrorCard(message: String, onRetry: (() -> Unit)?, onDismiss: () ->
 @Composable
 internal fun NoteSnack(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val bg = if (dark) Color(0xFFF3EAFB) else Color(0xFF2B1B20)
-    val fg = if (dark) Color(0xFF210B2C) else Color.White
-    val act = if (dark) Color(0xFFC93A5E) else Color(0xFFFFD166)
+    val bg = LocalCandy.current.text
+    val fg = LocalCandy.current.bg
+    val act = paletteColors(ThemeMode.palette, !dark).cta
     Surface(shape = RoundedCornerShape(12.dp), color = bg, shadowElevation = 6.dp, modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
         Row(Modifier.heightIn(min = 48.dp).padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text, color = fg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 8.dp))

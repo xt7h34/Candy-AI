@@ -75,10 +75,10 @@ fun AskCard(
 ) {
     val c = LocalCandy.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val card = if (dark) Color(0xFF3A1F4D) else Color.White
-    val ink = if (dark) Color(0xFFF3EAFB) else CardInk
-    val muted = if (dark) Color(0xFFC9B6DB) else Color(0xFF6B5B5F)
-    val track = if (dark) Color(0xFF5A3573) else Color(0xFFE6E1E4)
+    val card = LocalCandy.current.card
+    val ink = LocalCandy.current.text
+    val muted = LocalCandy.current.subtext
+    val track = LocalCandy.current.track
     var picked by remember { mutableIntStateOf(-1) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
@@ -148,10 +148,10 @@ fun AskCard(
 fun DoneSheet(title: String, body: String, buttonLabel: String = stringResource(R.string.sugar_done_btn), onDone: () -> Unit) {
     val c = LocalCandy.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val card = if (dark) Color(0xFF3A1F4D) else Color.White
-    val ink = if (dark) Color(0xFFF3EAFB) else CardInk
-    val muted = if (dark) Color(0xFFC9B6DB) else Color(0xFF6B5B5F)
-    val track = if (dark) Color(0xFF5A3573) else Color(0xFFE6E1E4)
+    val card = LocalCandy.current.card
+    val ink = LocalCandy.current.text
+    val muted = LocalCandy.current.subtext
+    val track = LocalCandy.current.track
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDone), contentAlignment = Alignment.BottomCenter) {
             Column(

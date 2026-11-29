@@ -224,8 +224,8 @@ private fun NoteCard(n: Note, number: Int, onClick: () -> Unit) {
     val outer = RoundedCornerShape(22.dp)
     // in the dark theme the paper is dark too (white cards glared); the note colour only tints it
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val paper = if (dark) Color(0xFF3A1F4D) else Color.White
-    val ink = if (dark) Color(0xFFF3EAFB) else NoteInk
+    val paper = if (dark) LocalCandy.current.card else LocalCandy.current.card
+    val ink = if (dark) LocalCandy.current.text else NoteInk
     val pin = pinColor(n.color)
     val title = n.text.substringBefore('\n').trim()
     val body = n.text.substringAfter('\n', "").trim()
@@ -308,8 +308,8 @@ private fun NoteEditor(note: Note?, onDismiss: () -> Unit, onSave: (String, Int,
     var setup by remember { mutableStateOf(false) }
     // in the dark theme the dialog is dark too; the note colour then only tints the writing area
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val paper = if (dark) Color(0xFF3A1F4D) else noteColor(color)
-    val ink = if (dark) Color(0xFFF3EAFB) else NoteInk
+    val paper = if (dark) LocalCandy.current.card else noteColor(color)
+    val ink = if (dark) LocalCandy.current.text else NoteInk
     if (setup) HomeSetupDialog(onDismiss = { setup = false }, onSaved = { setup = false; leave = true })
     if (picking) DateTimePicker(remindAt, onPicked = { remindAt = it; picking = false }, onDismiss = { picking = false })
 

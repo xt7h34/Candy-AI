@@ -241,8 +241,8 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(22.dp)
     val tileShape = RoundedCornerShape(14.dp)
-    val fill = if (dark) Color(0xB82A1237) else Color(0xD1FFFFFF)
-    val edge = if (dark) Color(0x4DBC96E6) else Color(0xFFEFE6C8)
+    val fill = if (dark) LocalCandy.current.surface.copy(alpha = 0.72f) else Color(0xD1FFFFFF)
+    val edge = if (dark) LocalCandy.current.userBubble.copy(alpha = 0.3f) else LocalCandy.current.border
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (row in cards.chunked(2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

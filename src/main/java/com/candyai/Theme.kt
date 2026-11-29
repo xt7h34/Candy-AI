@@ -44,6 +44,10 @@ class CandyColors(
     /** Fill of the main buttons (send, new chat, continue). Always readable with [onCta] on top. */
     val cta: Color,
     val onCta: Color,
+    /** Raised cards, dialogs and pickers; the track of sliders; a soft fill for small shapes. */
+    val card: Color = surface,
+    val track: Color = border,
+    val soft: Color = surface,
 )
 
 val LightCandy = CandyColors(
@@ -58,6 +62,7 @@ val LightCandy = CandyColors(
     border = Color(0xFFEFE6C8),
     cta = Color(0xFFC93A5E),         // white on this pink passes 4.5:1 (white on the bright pink did not)
     onCta = Color.White,
+    card = Color.White, track = Color(0xFFE6E1E4), soft = Color(0xFFF4F0F2),
 )
 
 val DarkCandy = CandyColors(
@@ -72,6 +77,7 @@ val DarkCandy = CandyColors(
     border = Color(0xFF5A3573),
     cta = Color(0xFFFFD166),
     onCta = Color(0xFF210B2C),
+    card = Color(0xFF3A1F4D), track = Color(0xFF5A3573), soft = Color(0xFF5A3573),
 )
 
 val LocalCandy = compositionLocalOf { LightCandy }
@@ -112,21 +118,25 @@ private val MatchaLight = CandyColors(
     bg = Color(0xFFF3EAD5), surface = Color(0xFFE4E4C4), text = Color(0xFF2F1F18), subtext = Color(0xFF5E5240),
     accent = Color(0xFF567228), onAccent = Color(0xFFF3EAD5), userBubble = Color(0xFF3F4624), onUserBubble = Color(0xFFF3EAD5),
     border = Color(0xFFC5CBA3), cta = Color(0xFF3F4624), onCta = Color(0xFFF3EAD5),
+    card = Color(0xFFFBF6E8), track = Color(0xFFDDD9BC), soft = Color(0xFFE9E7D0),
 )
 private val MatchaDark = CandyColors(
     bg = Color(0xFF2F1F18), surface = Color(0xFF3F4624), text = Color(0xFFF3EAD5), subtext = Color(0xFFC5CBA3),
     accent = Color(0xFFC5CBA3), onAccent = Color(0xFF2F1F18), userBubble = Color(0xFFC5CBA3), onUserBubble = Color(0xFF2F1F18),
     border = Color(0xFF5A6338), cta = Color(0xFFC5CBA3), onCta = Color(0xFF2F1F18),
+    card = Color(0xFF4A5229), track = Color(0xFF5A6338), soft = Color(0xFF566030),
 )
 private val SkyLight = CandyColors(
     bg = Color(0xFFF7F5FD), surface = Color(0xFFFBF1C4), text = Color(0xFF1E2A3A), subtext = Color(0xFF55627A),
     accent = Color(0xFF2F6F9C), onAccent = Color.White, userBubble = Color(0xFF2F6F9C), onUserBubble = Color.White,
     border = Color(0xFFDCD6F0), cta = Color(0xFF2F6F9C), onCta = Color.White,
+    card = Color.White, track = Color(0xFFE3DFF2), soft = Color(0xFFEFECF8),
 )
 private val SkyDark = CandyColors(
     bg = Color(0xFF0F1B2E), surface = Color(0xFF182A44), text = Color(0xFFEAF2FA), subtext = Color(0xFFA9BCD6),
     accent = Color(0xFF7FB8D9), onAccent = Color(0xFF0F1B2E), userBubble = Color(0xFFB9AEDD), onUserBubble = Color(0xFF0F1B2E),
     border = Color(0xFF2C4468), cta = Color(0xFF7FB8D9), onCta = Color(0xFF0F1B2E),
+    card = Color(0xFF22385A), track = Color(0xFF2C4468), soft = Color(0xFF2C4468),
 )
 
 /** Builds a full Material scheme out of the simple colours, so a new palette needs only one [CandyColors] per side. */
@@ -165,7 +175,7 @@ private val SkyDarkScheme by lazy { SkyDark.toScheme(true) }
 /** The palette ids the user can pick in the settings. "candy" is the default. */
 val PALETTE_IDS = listOf("candy", "matcha", "sky")
 
-private fun paletteColors(id: String, dark: Boolean): CandyColors = when (id) {
+internal fun paletteColors(id: String, dark: Boolean): CandyColors = when (id) {
     "matcha" -> if (dark) MatchaDark else MatchaLight
     "sky" -> if (dark) SkyDark else SkyLight
     else -> if (dark) DarkCandy else LightCandy
@@ -319,6 +329,7 @@ private fun CandyColors.glide() = CandyColors(
     accent = accent.glide(), onAccent = onAccent.glide(), userBubble = userBubble.glide(),
     onUserBubble = onUserBubble.glide(), border = border.glide(),
     cta = cta.glide(), onCta = onCta.glide(),
+    card = card.glide(), track = track.glide(), soft = soft.glide(),
 )
 
 @Composable

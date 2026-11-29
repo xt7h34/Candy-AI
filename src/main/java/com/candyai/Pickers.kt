@@ -79,11 +79,11 @@ fun DateTimePicker(initial: Long?, onPicked: (Long) -> Unit, onDismiss: () -> Un
     val c = LocalCandy.current
     // the card, text and soft shapes follow the theme (the picker was always white)
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val card = if (dark) Color(0xFF3A1F4D) else Color.White
-    val ink = if (dark) Color(0xFFF3EAFB) else PickInk
-    val muted = if (dark) Color(0xFFC9B6DB) else Color(0xFF6B5B5F)
-    val soft = if (dark) Color(0xFF5A3573) else PickSoft
-    val track = if (dark) Color(0xFF5A3573) else Color(0xFFE6E1E4)
+    val card = LocalCandy.current.card
+    val ink = LocalCandy.current.text
+    val muted = LocalCandy.current.subtext
+    val soft = LocalCandy.current.soft
+    val track = LocalCandy.current.track
     val zone = remember { ZoneId.systemDefault() }
     val locale = remember { Locale.getDefault() }
     val start = remember {
