@@ -75,6 +75,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -134,20 +136,20 @@ private fun launchArtifact(ctx: Context, id: String) {
 @Composable
 private fun typeName(type: String): String = stringResource(
     when (type) {
-        "html" -> R.string.artifact_type_html
+        "html", "widget" -> R.string.artifact_type_html
         "svg" -> R.string.artifact_type_svg
         else -> R.string.artifact_type_code
     }
 )
 
 private fun typeGlyph(type: String) = when (type) {
-    "html" -> "</>"
+    "html", "widget" -> "</>"
     "svg" -> "◇"
     else -> "{ }"
 }
 
 private fun typeColor(type: String) = when (type) {
-    "html" -> Color(0xFF5B8DEF)
+    "html", "widget" -> Color(0xFF5B8DEF)
     "svg" -> Color(0xFFF7567C)
     else -> Color(0xFF4CC38A)
 }
@@ -155,6 +157,95 @@ private fun typeColor(type: String) = when (type) {
 /** The card Candy's reply shows instead of the work itself. */
 @Composable
 internal fun ArtifactCard(id: String, type: String, title: String) {
+    if (type == "widget") {
+        InlineWidget(id, title)
+        return
+    }
+    ArtifactChip(id, type, title)
+}
+
+/** Widgets already fetched in this session (id -> content and the time it was fetched), so scrolling the chat doesn't reload them. */
+private object WidgetCache {
+    val map = HashMap<String, Pair<String, Long>>()
+}
+
+private fun widgetHex(c: Color): String = "#" + (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
+
+/** The colors of the app as CSS variables, so a widget follows the light / dark theme of the chat. */
+internal fun widgetHead(c: CandyColors): String {
+    val dark = c.bg.luminance() < 0.5f
+    val blue = if (dark) "#6EA8FF" else "#2F6FE4"
+    val green = if (dark) "#4CC38A" else "#1C8F5A"
+    val amber = if (dark) "#F2B84B" else "#B7791F"
+    val red = if (dark) "#FF6B6B" else "#D64545"
+    val pink = if (dark) "#F7567C" else "#C93A5E"
+    val css = ":root{color-scheme:" + (if (dark) "dark" else "light") +
+        ";--bg:" + widgetHex(c.bg) + ";--fg:" + widgetHex(c.text) + ";--muted:" + widgetHex(c.subtext) +
+        ";--card:" + widgetHex(c.surface) + ";--line:" + widgetHex(c.border) + ";--accent:" + widgetHex(c.accent) +
+        ";--blue:" + blue + ";--green:" + green + ";--amber:" + amber + ";--red:" + red + ";--pink:" + pink + "}" +
+        "*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--fg);font-family:sans-serif;line-height:1.5}"
+    return "<style>" + css + "</style>"
+}
+
+/** A small visual (<artifact type="widget">) drawn inside the reply itself; tapping the caption opens it full screen. */
+@Composable
+internal fun InlineWidget(id: String, title: String) {
+    val c = LocalCandy.current
+    val ctx = LocalContext.current
+    val open = LocalOpenArtifact.current
+    var content by remember(id) {
+        mutableStateOf<String?>(WidgetCache.map[id]?.takeIf { System.currentTimeMillis() - it.second < 120_000L }?.first)
+    }
+    var failed by remember(id) { mutableStateOf(false) }
+    var heightDp by remember(id) { mutableIntStateOf(48) }
+    LaunchedEffect(id) {
+        if (content == null) {
+            try {
+                val a = Api.artifact(id)
+                WidgetCache.map[id] = Pair(a.content, System.currentTimeMillis())
+                content = a.content
+            } catch (e: Exception) {
+                failed = true
+            }
+        }
+    }
+    if (failed) {
+        ArtifactChip(id, "widget", title)
+        return
+    }
+    val head = remember(c) { widgetHead(c) }
+    val body = content
+    Column(Modifier.fillMaxWidth()) {
+        if (body == null) {
+            Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(22.dp), color = c.accent, strokeWidth = 2.dp)
+            }
+        } else {
+            SandboxView(
+                type = "widget",
+                content = body,
+                modifier = Modifier.fillMaxWidth().height(heightDp.coerceIn(40, 1800).dp),
+                transparent = true,
+                extraHead = head,
+                onHeight = { h -> if (h != heightDp) heightDp = h },
+            )
+        }
+        Text(
+            title + " · " + stringResource(R.string.artifact_tap),
+            color = c.subtext,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { if (open != null) open(id) else launchArtifact(ctx, id) }
+                .padding(vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun ArtifactChip(id: String, type: String, title: String) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val open = LocalOpenArtifact.current
@@ -228,8 +319,8 @@ fun ArtifactsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int
 private val Csp = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; media-src data: blob:"
 
 /** Wraps the work in a page with no network access (CSP) and a phone viewport. */
-internal fun artifactPage(type: String, content: String): String {
-    val meta = "<meta http-equiv=\"Content-Security-Policy\" content=\"$Csp\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+internal fun artifactPage(type: String, content: String, extraHead: String = ""): String {
+    val meta = "<meta http-equiv=\"Content-Security-Policy\" content=\"$Csp\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" + extraHead
     if (type == "svg") {
         return "<!doctype html><html><head><meta charset=\"utf-8\">$meta<style>html,body{margin:0;height:100%;background:#fff}body{display:flex;align-items:center;justify-content:center}svg{max-width:100%;max-height:100vh;height:auto}</style></head><body>$content</body></html>"
     }
@@ -246,14 +337,27 @@ private class SandboxHolder { var view: WebView? = null }
 /** A WebView that runs the work with JavaScript but without any way out: no network, no files, no bridge, no popups. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun SandboxView(type: String, content: String, modifier: Modifier, holder: SandboxHolder? = null) {
-    val page = remember(type, content) { artifactPage(type, content) }
+private fun SandboxView(
+    type: String,
+    content: String,
+    modifier: Modifier,
+    holder: SandboxHolder? = null,
+    transparent: Boolean = false,
+    extraHead: String = "",
+    onHeight: ((Int) -> Unit)? = null,
+) {
+    val page = remember(type, content, extraHead) { artifactPage(type, content, extraHead) }
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
                 holder?.view = this
-                setBackgroundColor(AColor.WHITE)
+                setBackgroundColor(if (transparent) AColor.TRANSPARENT else AColor.WHITE)
+                if (transparent) {
+                    isVerticalScrollBarEnabled = false
+                    isHorizontalScrollBarEnabled = false
+                    overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                }
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = false
                 settings.allowFileAccess = false
@@ -268,6 +372,21 @@ private fun SandboxView(type: String, content: String, modifier: Modifier, holde
                 settings.allowUniversalAccessFromFileURLs = false
                 try { settings.blockNetworkLoads = true } catch (_: Exception) { }
                 webViewClient = object : WebViewClient() {
+                    // inline widgets: ask the page how tall it is, a few times because it may still be laying out
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        val cb = onHeight ?: return
+                        val measure = Runnable {
+                            view.evaluateJavascript("(function(){var b=document.body;if(!b)return 0;return Math.ceil(Math.max(b.scrollHeight,b.getBoundingClientRect().height))})()") { r ->
+                                val h = r?.trim('"')?.toDoubleOrNull()?.toInt() ?: 0
+                                if (h > 0) cb(h)
+                            }
+                        }
+                        view.post(measure)
+                        view.postDelayed(measure, 250)
+                        view.postDelayed(measure, 800)
+                        view.postDelayed(measure, 2000)
+                    }
+
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                         val u = request.url.scheme ?: ""
@@ -288,7 +407,7 @@ private fun SandboxView(type: String, content: String, modifier: Modifier, holde
 }
 
 private fun extFor(type: String, lang: String): String = when (type) {
-    "html" -> "html"
+    "html", "widget" -> "html"
     "svg" -> "svg"
     else -> when (lang.lowercase()) {
         "python", "py" -> "py"
@@ -442,7 +561,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                         }) { Text(stringResource(R.string.artifact_restore)) }
                     }
                 }
-                val canPreview = a.type == "html" || a.type == "svg"
+                val canPreview = a.type == "html" || a.type == "widget" || a.type == "svg"
                 if (canPreview) {
                     PillTabs(listOf(stringResource(R.string.artifact_preview), stringResource(R.string.artifact_code)), tab) { tab = it }
                 }
