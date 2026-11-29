@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -104,6 +105,80 @@ private val DarkScheme = darkColorScheme(
     outline = Color(0xFF8F7BA6), outlineVariant = Color(0xFF5A3573),
     error = Color(0xFFFFB4AB),
 )
+
+
+// ---- Extra palettes: Matcha and Sky. Each one has a light and a dark side, like the default Candy. ----
+private val MatchaLight = CandyColors(
+    bg = Color(0xFFF3EAD5), surface = Color(0xFFE4E4C4), text = Color(0xFF2F1F18), subtext = Color(0xFF5E5240),
+    accent = Color(0xFF567228), onAccent = Color(0xFFF3EAD5), userBubble = Color(0xFF3F4624), onUserBubble = Color(0xFFF3EAD5),
+    border = Color(0xFFC5CBA3), cta = Color(0xFF3F4624), onCta = Color(0xFFF3EAD5),
+)
+private val MatchaDark = CandyColors(
+    bg = Color(0xFF2F1F18), surface = Color(0xFF3F4624), text = Color(0xFFF3EAD5), subtext = Color(0xFFC5CBA3),
+    accent = Color(0xFFC5CBA3), onAccent = Color(0xFF2F1F18), userBubble = Color(0xFFC5CBA3), onUserBubble = Color(0xFF2F1F18),
+    border = Color(0xFF5A6338), cta = Color(0xFFC5CBA3), onCta = Color(0xFF2F1F18),
+)
+private val SkyLight = CandyColors(
+    bg = Color(0xFFF7F5FD), surface = Color(0xFFFBF1C4), text = Color(0xFF1E2A3A), subtext = Color(0xFF55627A),
+    accent = Color(0xFF2F6F9C), onAccent = Color.White, userBubble = Color(0xFF2F6F9C), onUserBubble = Color.White,
+    border = Color(0xFFDCD6F0), cta = Color(0xFF2F6F9C), onCta = Color.White,
+)
+private val SkyDark = CandyColors(
+    bg = Color(0xFF0F1B2E), surface = Color(0xFF182A44), text = Color(0xFFEAF2FA), subtext = Color(0xFFA9BCD6),
+    accent = Color(0xFF7FB8D9), onAccent = Color(0xFF0F1B2E), userBubble = Color(0xFFB9AEDD), onUserBubble = Color(0xFF0F1B2E),
+    border = Color(0xFF2C4468), cta = Color(0xFF7FB8D9), onCta = Color(0xFF0F1B2E),
+)
+
+/** Builds a full Material scheme out of the simple colours, so a new palette needs only one [CandyColors] per side. */
+private fun CandyColors.toScheme(dark: Boolean): ColorScheme {
+    val lowest = lerp(bg, surface, 0.0f)
+    val low = lerp(bg, surface, 0.4f)
+    val mid = lerp(bg, surface, 0.7f)
+    val high = surface
+    val highest = lerp(surface, border, 0.5f)
+    return if (dark) darkColorScheme(
+        primary = cta, onPrimary = onCta, primaryContainer = border, onPrimaryContainer = text,
+        secondary = accent, onSecondary = onAccent, secondaryContainer = border, onSecondaryContainer = text,
+        tertiary = accent, onTertiary = onAccent,
+        background = bg, onBackground = text, surface = bg, onSurface = text,
+        surfaceVariant = surface, onSurfaceVariant = subtext,
+        surfaceContainerLowest = lowest, surfaceContainerLow = low, surfaceContainer = mid,
+        surfaceContainerHigh = high, surfaceContainerHighest = highest,
+        outline = subtext, outlineVariant = border, error = Color(0xFFFFB4AB),
+    ) else lightColorScheme(
+        primary = cta, onPrimary = onCta, primaryContainer = border, onPrimaryContainer = text,
+        secondary = accent, onSecondary = onAccent, secondaryContainer = border, onSecondaryContainer = text,
+        tertiary = accent, onTertiary = onAccent,
+        background = bg, onBackground = text, surface = bg, onSurface = text,
+        surfaceVariant = surface, onSurfaceVariant = subtext,
+        surfaceContainerLowest = Color.White, surfaceContainerLow = low, surfaceContainer = mid,
+        surfaceContainerHigh = high, surfaceContainerHighest = highest,
+        outline = subtext, outlineVariant = border, error = Color(0xFFB3261E),
+    )
+}
+
+private val MatchaLightScheme by lazy { MatchaLight.toScheme(false) }
+private val MatchaDarkScheme by lazy { MatchaDark.toScheme(true) }
+private val SkyLightScheme by lazy { SkyLight.toScheme(false) }
+private val SkyDarkScheme by lazy { SkyDark.toScheme(true) }
+
+/** The palette ids the user can pick in the settings. "candy" is the default. */
+val PALETTE_IDS = listOf("candy", "matcha", "sky")
+
+private fun paletteColors(id: String, dark: Boolean): CandyColors = when (id) {
+    "matcha" -> if (dark) MatchaDark else MatchaLight
+    "sky" -> if (dark) SkyDark else SkyLight
+    else -> if (dark) DarkCandy else LightCandy
+}
+
+private fun paletteScheme(id: String, dark: Boolean): ColorScheme = when (id) {
+    "matcha" -> if (dark) MatchaDarkScheme else MatchaLightScheme
+    "sky" -> if (dark) SkyDarkScheme else SkyLightScheme
+    else -> if (dark) DarkScheme else LightScheme
+}
+
+/** The three dots shown on a palette chip in the settings: background, card, accent. */
+internal fun paletteSwatch(id: String, dark: Boolean): List<Color> = paletteColors(id, dark).let { listOf(it.bg, it.surface, it.accent) }
 
 private val CandyShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -191,6 +266,10 @@ object ThemeMode {
     var mode by mutableStateOf("system")
         private set
 
+    /** "candy" (default), "matcha" or "sky". Colours only; light/dark is still [mode]. */
+    var palette by mutableStateOf("candy")
+        private set
+
     /** "amman" or "cairo". Lives here too so every window (chat, overlay, Circle to Search...) reads it through the same ThemeMode.load(). */
     var font by mutableStateOf("amman")
         private set
@@ -198,6 +277,7 @@ object ThemeMode {
     fun load() {
         mode = Store.themeMode
         font = Store.fontChoice
+        palette = Store.paletteChoice
         UiScale.load()
         LivePrefs.load()
         CandyOutfits.load()
@@ -206,6 +286,11 @@ object ThemeMode {
     fun chooseFont(f: String) {
         Store.fontChoice = f
         font = Store.fontChoice
+    }
+
+    fun choosePalette(p: String) {
+        Store.paletteChoice = p
+        palette = Store.paletteChoice
     }
 
     fun set(m: String) {
@@ -254,8 +339,8 @@ private fun ColorScheme.glide() = copy(
 
 @Composable
 fun CandyTheme(dark: Boolean = rememberDark(), content: @Composable () -> Unit) {
-    val candy = (if (dark) DarkCandy else LightCandy).glide()
-    val scheme = (if (dark) DarkScheme else LightScheme).glide()
+    val candy = paletteColors(ThemeMode.palette, dark).glide()
+    val scheme = paletteScheme(ThemeMode.palette, dark).glide()
     val ctx = LocalContext.current
     val family = remember(ThemeMode.font) { fontFamilyFor(ctx, ThemeMode.font) }
     val typography = remember(family) { candyTypography(family) }

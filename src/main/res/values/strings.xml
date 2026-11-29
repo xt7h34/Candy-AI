@@ -54,6 +54,11 @@
     <string name="theme_system">تلقائي</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">غامق</string>
+    <string name="settings_palette">ألوان التطبيق</string>
+    <string name="settings_palette_hint">كل ثيم له نسخة فاتحة وغامقة</string>
+    <string name="palette_candy">كاندي</string>
+    <string name="palette_matcha">ماتشا</string>
+    <string name="palette_sky">سكاي</string>
     <string name="login_title">أهلًا بيك</string>
     <string name="login_subtitle">كاندي مستنياك. اختار تكمّل إزاي</string>
     <string name="login_guest">المتابعة كضيف</string>

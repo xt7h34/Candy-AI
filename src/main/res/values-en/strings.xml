@@ -52,6 +52,11 @@
     <string name="theme_system">Auto</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_palette">Colors</string>
+    <string name="settings_palette_hint">Each theme has a light and a dark side</string>
+    <string name="palette_candy">Candy</string>
+    <string name="palette_matcha">Matcha</string>
+    <string name="palette_sky">Sky</string>
     <string name="login_title">Welcome</string>
     <string name="login_subtitle">Candy is waiting. Choose how to continue</string>
     <string name="login_guest">Continue as guest</string>

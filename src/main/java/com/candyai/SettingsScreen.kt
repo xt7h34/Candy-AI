@@ -176,6 +176,17 @@ fun SettingsScreen(
                         }
                     }
                     SettingDivider()
+                    // colour palette: each one has its own light and dark side
+                    SettingRow(stringResource(R.string.settings_palette), stringResource(R.string.settings_palette_hint)) {
+                        val picked = ThemeMode.palette
+                        val dark = rememberDark()
+                        Segmented {
+                            PaletteChip(stringResource(R.string.palette_candy), "candy", dark, picked == "candy") { ThemeMode.choosePalette("candy") }
+                            PaletteChip(stringResource(R.string.palette_matcha), "matcha", dark, picked == "matcha") { ThemeMode.choosePalette("matcha") }
+                            PaletteChip(stringResource(R.string.palette_sky), "sky", dark, picked == "sky") { ThemeMode.choosePalette("sky") }
+                        }
+                    }
+                    SettingDivider()
                     // font: each choice is shown in its own font
                     SettingRow(stringResource(R.string.settings_font), stringResource(R.string.settings_font_hint)) {
                         val chosen = ThemeMode.font
@@ -520,6 +531,21 @@ internal fun SettingRadio(text: String, selected: Boolean, onClick: () -> Unit) 
         )
         Spacer(Modifier.width(12.dp))
         Text(text, color = c.text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** A palette choice: three little dots of its colours and its name. */
+@Composable
+private fun RowScope.PaletteChip(name: String, id: String, dark: Boolean, selected: Boolean, onClick: () -> Unit) {
+    Segment(selected, onClick) { fg ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                paletteSwatch(id, dark).forEach { col ->
+                    Box(Modifier.size(14.dp).clip(CircleShape).background(col).border(1.dp, fg.copy(alpha = 0.35f), CircleShape))
+                }
+            }
+            SegText(name, fg, selected)
+        }
     }
 }
 
