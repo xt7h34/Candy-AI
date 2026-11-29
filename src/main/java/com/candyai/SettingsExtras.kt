@@ -152,7 +152,7 @@ fun ChatSection() {
             SettingRow(
                 stringResource(R.string.quick_title),
                 stringResource(R.string.quick_hint),
-                onClick = { quick = !quick; LivePrefs.setQuick(quick) },
+                onClick = { quick = !quick; LivePrefs.updateQuick(quick) },
                 trailing = { Switch(checked = quick, onCheckedChange = null) },
             )
             SettingDivider()
@@ -183,7 +183,7 @@ fun CandyMotionRows() {
     SettingRow(
         stringResource(R.string.calm_title),
         stringResource(R.string.calm_hint),
-        onClick = { LivePrefs.setCalm(!calm) },
+        onClick = { LivePrefs.updateCalm(!calm) },
         trailing = { Switch(checked = calm, onCheckedChange = null) },
     )
 }

@@ -51,8 +51,8 @@ object LivePrefs {
         calm = Store.calmCandy
     }
 
-    fun setQuick(v: Boolean) { Store.quickReplies = v; quick = v }
-    fun setCalm(v: Boolean) { Store.calmCandy = v; calm = v }
+    fun updateQuick(v: Boolean) { Store.quickReplies = v; quick = v }
+    fun updateCalm(v: Boolean) { Store.calmCandy = v; calm = v }
 }
 
 /**
