@@ -733,16 +733,17 @@ fun ChatScreen(
         // what the rest of the glass looks through: the soft background with her on it
         Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
             CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
-        }
-        if (homeEmpty) {
-            // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.58f).background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(0f to Color.Transparent, 0.2f to cs.background.copy(alpha = 0.9f), 1f to cs.background.copy(alpha = 0.9f)),
+            if (homeEmpty) {
+                // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides.
+                // It is part of what the glass looks through, so the home cards blur this veil too and do not show a different picture.
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.58f).background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(0f to Color.Transparent, 0.2f to cs.background.copy(alpha = 0.9f), 1f to cs.background.copy(alpha = 0.9f)),
+                        ),
                     ),
-                ),
-            )
+                )
+            }
         }
         // The living capsule. It floats over the chat, so growing never pushes the messages, and it sits beside the menu button.
         run {

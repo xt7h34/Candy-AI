@@ -120,13 +120,13 @@ private fun baseGlassLook(style: GlassStyle, dark: Boolean): GlassLook {
         // clear and bright: little tint, a light edge that is strong where the light hits and faint on the other side
         GlassStyle.Liquid -> GlassLook(
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.09f), white.copy(alpha = 0.02f)) else listOf(white.copy(alpha = 0.40f), white.copy(alpha = 0.16f)),
+                if (dark) listOf(white.copy(alpha = 0.13f), white.copy(alpha = 0.04f)) else listOf(white.copy(alpha = 0.34f), white.copy(alpha = 0.14f)),
             ),
             Brush.linearGradient(
                 if (dark) listOf(white.copy(alpha = 0.85f), white.copy(alpha = 0.05f), white.copy(alpha = 0.05f), white.copy(alpha = 0.55f))
                 else listOf(white, Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.05f), white),
             ),
-            1.2.dp, 4f, true, 1.7f,
+            1.2.dp, 11f, true, 1.8f,
         )
         GlassStyle.Tinted -> GlassLook(
             Brush.linearGradient(

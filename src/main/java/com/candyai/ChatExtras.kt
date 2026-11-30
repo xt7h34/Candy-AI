@@ -257,14 +257,23 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
                 for (card in row) {
                     val prompt = stringResource(card.prompt)
                     val tint = if (dark) card.dark else card.light
+                    // Solid: the usual see-through card. Glass: the real glass of the chosen style (blur and, for Liquid, the bent edge)
+                    val cardLook: Modifier = if (CandyGlass.current == GlassStyle.Solid) {
+                        Modifier.clip(shape).background(fill).border(1.dp, edge, shape)
+                    } else {
+                        Modifier.glassFill(shape)
+                    }
+                    val tileLook: Modifier = if (CandyGlass.current == GlassStyle.Solid) {
+                        Modifier.clip(tileShape).background(tint.copy(alpha = 0.16f)).border(1.dp, tint.copy(alpha = 0.30f), tileShape)
+                    } else {
+                        Modifier.glassFill(tileShape, heavy = false).background(tint.copy(alpha = 0.20f))
+                    }
                     Column(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .heightIn(min = 108.dp)
-                            .clip(shape)
-                            .background(fill)
-                            .border(1.dp, edge, shape)
+                            .then(cardLook)
                             .clickable(role = Role.Button) { onPick(prompt) }
                             .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
@@ -273,9 +282,7 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
                             Box(
                                 Modifier
                                     .size(40.dp)
-                                    .clip(tileShape)
-                                    .background(tint.copy(alpha = 0.16f))
-                                    .border(1.dp, tint.copy(alpha = 0.30f), tileShape),
+                                    .then(tileLook),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (icons) Icon(card.icon, null, tint = tint, modifier = Modifier.size(22.dp))

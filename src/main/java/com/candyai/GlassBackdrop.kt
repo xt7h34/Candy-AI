@@ -88,6 +88,8 @@ uniform float band;
 uniform float amount;
 uniform float sat;
 uniform float2 lightDir;
+uniform float zoom;
+uniform float disp;
 
 float sdBox(float2 p, float2 b, float r) {
     float2 q = abs(p) - (b - r);
@@ -100,6 +102,7 @@ half4 main(float2 fragCoord) {
     float d = sdBox(p, hb, radius);
     float inside = -d;
     float t = clamp(1.0 - inside / band, 0.0, 1.0);
+
     float2 ex = float2(1.0, 0.0);
     float2 ey = float2(0.0, 1.0);
     float2 n = float2(
@@ -111,14 +114,36 @@ half4 main(float2 fragCoord) {
     } else {
         n = float2(0.0, 0.0);
     }
-    float bend = t * t * amount;
-    half4 c = content.eval(fragCoord + n * bend);
+
+    // the thick lip: strong bend on the edge that fades smoothly inwards, plus a slight magnifying of the middle
+    float bend = pow(t, 1.7) * amount;
+    float2 base = fragCoord - p * zoom;
+    float2 off = n * bend;
+
+    // the three colours bend a little differently at the edge (a thin rainbow fringe, like real glass)
+    half4 c0 = content.eval(base + off);
+    half cr = content.eval(base + off * (1.0 + disp)).r;
+    half cb = content.eval(base + off * (1.0 - disp)).b;
+    half4 c = half4(cr, c0.g, cb, c0.a);
+
+    // richer colours and a little lift, like light going through glass
     half g = dot(c.rgb, half3(0.299, 0.587, 0.114));
     c.rgb = mix(half3(g), c.rgb, half(sat));
+    c.rgb = c.rgb * half(1.05) + half3(0.035) * c.a;
+
+    // light on the lip: sharp where the light hits, a weak bounce on the opposite side, a soft glow under it
     float rim = pow(t, 3.0);
+    float thin = pow(t, 9.0);
     float facing = dot(n, lightDir);
-    c.rgb = c.rgb + half3(max(facing, 0.0) * rim * 0.40);
-    c.rgb = c.rgb - half3(max(-facing, 0.0) * rim * 0.10);
+    float hi = max(facing, 0.0);
+    float lo = max(-facing, 0.0);
+    float spec = hi * hi * thin * 0.95 + hi * rim * 0.32 + lo * lo * thin * 0.32 + rim * 0.05;
+    c.rgb = c.rgb + half3(spec) * c.a;
+    // a soft shade just inside the bevel gives the feeling of thickness
+    float shade = smoothstep(0.35, 0.8, t) * (1.0 - thin) * 0.06;
+    c.rgb = c.rgb - half3(shade) * c.a;
+
+    c.rgb = clamp(c.rgb, half3(0.0), half3(c.a));
     return c;
 }
 """
@@ -145,6 +170,8 @@ private fun lensEffect(
     shader.setFloatUniform("amount", amount)
     shader.setFloatUniform("sat", sat)
     shader.setFloatUniform("lightDir", -0.7071f, -0.7071f)
+    shader.setFloatUniform("zoom", 0.035f)
+    shader.setFloatUniform("disp", 0.22f)
     val bend = AndroidRenderEffect.createRuntimeShaderEffect(shader, "content")
     val all = if (blur > 0.5f) {
         AndroidRenderEffect.createChainEffect(bend, AndroidRenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP))
@@ -174,9 +201,9 @@ internal fun Modifier.backdropGlass(backdrop: GlassBackdrop, shape: Shape, look:
             val h = size.height.roundToInt()
             if (w > 0 && h > 0 && backdrop.ready) {
                 val blurPx = look.blurDp.dp.toPx()
-                val bandPx = min(16.dp.toPx(), min(w, h) / 2f)
-                val amountPx = bandPx * 1.15f
-                val pad = if (shader != null) ceil(amountPx).toInt() + 2 else ceil(blurPx).toInt() + 2
+                val bandPx = min(26.dp.toPx(), min(w, h) / 2f)
+                val amountPx = bandPx * 1.5f
+                val pad = if (shader != null) ceil(amountPx * 1.3f + blurPx * 2f).toInt() + 2 else ceil(blurPx * 2f).toInt() + 2
                 val rel = pos - backdrop.origin
                 layer.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
                     translate(pad - rel.x, pad - rel.y) { drawLayer(backdrop.layer) }
