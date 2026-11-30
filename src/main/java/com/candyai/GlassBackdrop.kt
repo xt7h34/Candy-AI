@@ -151,6 +151,17 @@ half4 main(float2 fragCoord) {
 @RequiresApi(33)
 private fun makeLensShader(): RuntimeShader = RuntimeShader(LENS_AGSL)
 
+/** Test build: does the bending shader compile on this phone? */
+internal fun lensShaderStatus(): String {
+    if (Build.VERSION.SDK_INT < 33) return "n/a (below 33)"
+    return try {
+        makeLensShader()
+        "compiled OK"
+    } catch (t: Throwable) {
+        "FAILED: " + t.javaClass.simpleName + " " + (t.message ?: "").take(200)
+    }
+}
+
 @RequiresApi(33)
 private fun lensEffect(
     shader: RuntimeShader,
