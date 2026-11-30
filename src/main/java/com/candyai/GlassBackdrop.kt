@@ -173,7 +173,7 @@ internal fun Modifier.backdropGlass(backdrop: GlassBackdrop, shape: Shape, look:
             val w = size.width.roundToInt()
             val h = size.height.roundToInt()
             if (w > 0 && h > 0 && backdrop.ready) {
-                val blurPx = look.blurDp.toPx()
+                val blurPx = look.blurDp.dp.toPx()
                 val bandPx = min(16.dp.toPx(), min(w, h) / 2f)
                 val amountPx = bandPx * 1.15f
                 val pad = if (shader != null) ceil(amountPx).toInt() + 2 else ceil(blurPx).toInt() + 2
