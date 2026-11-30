@@ -31,6 +31,14 @@ data class JarItem(val id: String, val title: String, val files: Int, val update
 data class JarFile(val path: String, val content: String)
 data class JarFull(val id: String, val title: String, val current: Int, val files: List<JarFile>, val versions: List<Pair<Int, Long>>)
 data class ArtifactFull(val id: String, val title: String, val type: String, val lang: String, val current: Int, val content: String, val versions: List<Pair<Int, Long>>)
+/** The signed-in person: [kind] is "guest" or "google"; [gender] is "m", "f", "n" (prefers not to say) or empty (never asked). */
+data class Profile(
+    val id: String, val kind: String, val name: String, val username: String, val gender: String, val avatar: Int, val email: String,
+    val canUsername: Boolean, val usernameNextChangeAt: Long, val needsProfile: Boolean,
+)
+
+data class DeviceItem(val id: Long, val label: String, val lastSeenAt: Long, val current: Boolean)
+
 data class Project(val id: String, val name: String, val color: Int, val instructions: String, val count: Int, val updatedAt: Long)
 
 /** One message. [n] is the server id; a negative [n] means it was just sent and has no id yet. */
@@ -139,14 +147,20 @@ object Api {
 
     private suspend fun login() {
         val secret = Store.guestSecret ?: newSecret().also { Store.guestSecret = it }
-        val r = parse(raw("POST", "/auth/guest", JSONObject().put("secret", secret), auth = false))
+        val r = parse(raw("POST", "/auth/guest", JSONObject().put("secret", secret).put("device", deviceLabel()), auth = false))
         Store.token = r.getString("token")
     }
 
+    /** The phone's model, so the devices list in "My account" can tell the phones apart. */
+    private fun deviceLabel(): String = android.os.Build.MODEL ?: ""
+
     /** Sign in with a Google ID token. The current (guest) token is sent too, so the server can attach the account to it and keep the chats. */
     suspend fun googleLogin(idToken: String) {
-        val r = parse(raw("POST", "/auth/google", JSONObject().put("id_token", idToken)))
+        val r = parse(raw("POST", "/auth/google", JSONObject().put("id_token", idToken).put("device", deviceLabel())))
         Store.token = r.getString("token")
+        // from now on this account is entered through Google only: the old guest secret is of no use
+        Store.googleLinked = true
+        Store.guestSecret = null
     }
 
     /** Runs a request with the saved token; logs in first if there is none, and once more if the server says 401. */
@@ -155,12 +169,68 @@ object Api {
         return try {
             block()
         } catch (e: ApiException) {
-            if (e.status == 401) { login(); block() } else throw e
+            if (e.status == 401) {
+                // a Google account is only entered through Google: the server ended this session, so back to the login screen
+                if (Store.googleLinked) { Session.expire(); throw e }
+                login(); block()
+            } else throw e
         }
     }
 
     private suspend fun json(method: String, path: String, body: JSONObject? = null, readTimeoutMs: Int = 15000): JSONObject =
         authed { parse(raw(method, path, body, readTimeoutMs = readTimeoutMs)) }
+
+    // ───── the account ─────
+    private fun profileOf(o: JSONObject) = Profile(
+        o.getString("id"), o.optString("kind", "guest"), o.optString("name"), o.optString("username"), o.optString("gender"),
+        o.optInt("avatar", 0), o.optString("email"), o.optBoolean("can_username", false),
+        o.optLong("username_next_change_at", 0L), o.optBoolean("needs_profile", false),
+    )
+
+    /** Who is signed in. Also keeps [Store] in line (Google or guest, and the small cached copy Settings shows). */
+    suspend fun me(): Profile {
+        val p = profileOf(json("GET", "/me"))
+        Store.googleLinked = p.kind == "google"
+        Store.cacheProfile(p)
+        return p
+    }
+
+    /** Changes only what is given. A username needs a Google account. */
+    suspend fun updateMe(name: String? = null, gender: String? = null, avatar: Int? = null, username: String? = null): Profile {
+        val b = JSONObject()
+        if (name != null) b.put("name", name)
+        if (gender != null) b.put("gender", gender)
+        if (avatar != null) b.put("avatar", avatar)
+        if (username != null) b.put("username", username)
+        val p = profileOf(json("POST", "/me", b))
+        Store.cacheProfile(p)
+        return p
+    }
+
+    /** null when the username is free to take, otherwise why not: "taken" or "invalid". */
+    suspend fun usernameFree(u: String): String? {
+        val o = json("GET", "/me/username?u=" + java.net.URLEncoder.encode(u, "UTF-8"))
+        return if (o.optBoolean("available")) null else o.optString("reason", "invalid")
+    }
+
+    suspend fun devices(): List<DeviceItem> {
+        val arr = json("GET", "/devices").getJSONArray("devices")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            DeviceItem(o.getLong("id"), o.optString("label"), o.optLong("last_seen_at"), o.optBoolean("current"))
+        }
+    }
+
+    suspend fun revokeDevice(id: Long) { json("DELETE", "/devices/$id") }
+
+    suspend fun revokeOtherDevices() { json("POST", "/devices/revoke-others", JSONObject()) }
+
+    /** Ends this phone's session on the server (if the server cannot be reached the phone still signs out). */
+    suspend fun logout() {
+        try { json("POST", "/auth/logout", JSONObject()) } catch (_: Exception) { }
+    }
+
+    suspend fun deleteAccount() { json("DELETE", "/account") }
 
     // ───── conversations ─────
     suspend fun conversations(): List<Conversation> {
@@ -462,6 +532,12 @@ object Api {
 }
 
 fun errorMessage(ctx: Context, e: Throwable): String = when {
+    e is ApiException && e.code == "username_taken" -> ctx.getString(R.string.acc_err_taken)
+    e is ApiException && e.code == "username_invalid" -> ctx.getString(R.string.acc_err_invalid)
+    e is ApiException && e.code == "username_cooldown" -> ctx.getString(R.string.acc_err_cooldown)
+    e is ApiException && e.code == "username_needs_account" -> ctx.getString(R.string.acc_err_needs_google)
+    e is ApiException && e.code == "bad_name" -> ctx.getString(R.string.acc_err_name)
+    e is ApiException && e.code == "slow_down" -> ctx.getString(R.string.acc_err_slow)
     e is ApiException && e.code == "daily_limit" -> ctx.getString(R.string.err_daily_limit)
     e is ApiException && e.code == "reply_in_progress" -> ctx.getString(R.string.err_busy)
     e is ApiException && e.code == "voice_limit" -> ctx.getString(R.string.ai_voice_limit)

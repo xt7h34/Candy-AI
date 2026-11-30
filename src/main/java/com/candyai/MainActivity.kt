@@ -72,8 +72,16 @@ class MainActivity : ComponentActivity() {
                     // asks GitHub for a newer release (about once a day) and offers to install it
                     UpdatePrompt()
                     var loggedIn by remember { mutableStateOf(Store.loginDone) }
+                    // signed out, or the server ended the session: back to the login screen
+                    LaunchedEffect(Session.ended) {
+                        if (Session.ended) {
+                            loggedIn = false
+                            Session.ended = false
+                        }
+                    }
                     if (loggedIn) {
                         CandyApp(pendingConv, { pendingConv = null }, pendingSugar, { pendingSugar = null }, pendingArtifact, { pendingArtifact = null }, pendingJar) { pendingJar = null }
+                        ProfileGate()
                     } else {
                         val scope = rememberCoroutineScope()
                         var googleBusy by remember { mutableStateOf(false) }
@@ -166,6 +174,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var listKey by remember { mutableIntStateOf(0) }
     var memoryOpen by remember { mutableStateOf(false) }
     var outfitOpen by remember { mutableStateOf(false) }
+    var accountOpen by remember { mutableStateOf(false) }
     var favsOpen by remember { mutableStateOf(false) }
     var tourOpen by remember { mutableStateOf(!Store.tourDone) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -315,6 +324,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 onOpenMemory = { memoryOpen = true },
                 onOpenOutfits = { outfitOpen = true },
                 onOpenTour = { tourOpen = true },
+                onOpenAccount = { accountOpen = true },
                 onServerChanged = {
                     // another server means another account: start clean
                     listKey++
@@ -365,6 +375,12 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             BackHandler { outfitOpen = false }
             Box(Modifier.fillMaxSize().screenBg()) {
                 OutfitScreen(onBack = { outfitOpen = false })
+            }
+        }
+        if (accountOpen) {
+            BackHandler { accountOpen = false }
+            Box(Modifier.fillMaxSize().screenBg()) {
+                AccountScreen(onBack = { accountOpen = false })
             }
         }
         if (favsOpen) {

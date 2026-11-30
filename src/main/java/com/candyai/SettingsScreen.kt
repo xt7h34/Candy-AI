@@ -93,6 +93,7 @@ fun SettingsScreen(
     onOpenOutfits: () -> Unit,
     onServerChanged: () -> Unit,
     onOpenTour: () -> Unit = {},
+    onOpenAccount: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -155,6 +156,25 @@ fun SettingsScreen(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = CandyDims.screenPad, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
+            // ---- the account: who is signed in ----
+            SettingsSection(stringResource(R.string.acc_title)) {
+                SettingsRows {
+                    SettingRow(
+                        title = Store.profileName.ifBlank {
+                            ctx.getString(if (Store.profileKind == "google") R.string.acc_kind_google else R.string.acc_kind_guest)
+                        },
+                        hint = when {
+                            Store.profileUsername.isNotBlank() -> "@" + Store.profileUsername
+                            Store.profileEmail.isNotBlank() -> Store.profileEmail
+                            else -> ctx.getString(R.string.acc_hint)
+                        },
+                        onClick = onOpenAccount,
+                        leading = { AvatarCircle(Store.profileAvatar, 40.dp) },
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                    )
+                }
+            }
+
             // ---- look: language, theme, font ----
             SettingsSection(stringResource(R.string.settings_group_look)) {
                 SettingsRows {

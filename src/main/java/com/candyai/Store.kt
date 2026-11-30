@@ -258,4 +258,38 @@ object Store {
         val all = ((sp.getString("capsule_soon", "") ?: "").split(',').filter { it.isNotBlank() } + id).takeLast(50)
         sp.edit().putString("capsule_soon", all.joinToString(",")).apply()
     }
+
+    // ───────────── v0.82: the account ─────────────
+    /** This phone is signed in with Google. A "401" then means the server ended the session (signed out elsewhere, or the account was deleted), not "make a new guest". */
+    var googleLinked: Boolean
+        get() = sp.getBoolean("google_linked", false)
+        set(v) { sp.edit().putBoolean("google_linked", v).apply() }
+
+    /** The name / gender screen has been shown once (saved or skipped), so it does not open by itself again. */
+    var profileAsked: Boolean
+        get() = sp.getBoolean("profile_asked", false)
+        set(v) { sp.edit().putBoolean("profile_asked", v).apply() }
+
+    /** The last profile the server sent, so Settings can show it at once. */
+    val profileName: String get() = sp.getString("p_name", "") ?: ""
+    val profileUsername: String get() = sp.getString("p_user", "") ?: ""
+    val profileGender: String get() = sp.getString("p_gender", "") ?: ""
+    val profileAvatar: Int get() = sp.getInt("p_avatar", 0)
+    val profileKind: String get() = sp.getString("p_kind", "guest") ?: "guest"
+    val profileEmail: String get() = sp.getString("p_email", "") ?: ""
+
+    fun cacheProfile(p: Profile) {
+        sp.edit()
+            .putString("p_name", p.name).putString("p_user", p.username).putString("p_gender", p.gender)
+            .putInt("p_avatar", p.avatar).putString("p_kind", p.kind).putString("p_email", p.email)
+            .apply()
+    }
+
+    /** Forgets the person on this phone (signed out, deleted the account, or the server ended the session). The look of the app and other settings stay. */
+    fun clearSession() {
+        sp.edit()
+            .remove("token").remove("guest_secret").remove("login_done").remove("google_linked").remove("profile_asked")
+            .remove("p_name").remove("p_user").remove("p_gender").remove("p_avatar").remove("p_kind").remove("p_email")
+            .apply()
+    }
 }
