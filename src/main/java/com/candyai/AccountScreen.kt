@@ -193,7 +193,7 @@ private fun ProfileForm(draft: ProfileDraft, original: Profile, canUsername: Boo
             value = draft.name, onValueChange = { draft.name = it.take(40) }, singleLine = true,
             isError = !draft.nameValid(),
             label = { Text(stringResource(R.string.acc_name), color = c.subtext) },
-            textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+            textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
         )
         if (!draft.nameValid()) {
             Text(stringResource(R.string.acc_err_name), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -219,7 +219,7 @@ private fun ProfileForm(draft: ProfileDraft, original: Profile, canUsername: Boo
                 label = { Text(stringResource(R.string.acc_username), color = c.subtext) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Ascii),
                 textStyle = fieldStyle.copy(textDirection = TextDirection.Ltr),
-                colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+                colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
             )
             val status: Pair<String, Boolean>? = when {
                 locked -> stringResource(
@@ -326,7 +326,7 @@ private fun AccountBody(p: Profile, onProfile: (Profile) -> Unit) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     ProfileForm(draft, p, google)
                     saveError?.let { ErrorText(it) }
-                    Button(
+                    GlassButton(
                         enabled = !saving && draft.canSave(p, google),
                         onClick = {
                             scope.launch {
@@ -361,7 +361,7 @@ private fun AccountBody(p: Profile, onProfile: (Profile) -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.acc_link_body), color = c.subtext, style = MaterialTheme.typography.bodyMedium)
                         linkError?.let { ErrorText(it) }
-                        Button(
+                        GlassButton(
                             enabled = !linkBusy,
                             onClick = {
                                 scope.launch {
@@ -476,7 +476,7 @@ private fun AccountBody(p: Profile, onProfile: (Profile) -> Unit) {
                         placeholder = { Text(word, color = c.subtext) },
                         textStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 15.sp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.cta, unfocusedBorderColor = c.border, cursorColor = c.cta),
-                        shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp), modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
                     )
                     deleteError?.let { ErrorText(it) }
                 }
@@ -558,7 +558,7 @@ private fun ProfileSetupScreen(p: Profile, onDone: () -> Unit) {
             Column(Modifier.padding(16.dp)) { ProfileForm(draft, p, google) }
         }
         error?.let { ErrorText(it) }
-        Button(
+        GlassButton(
             enabled = !saving && draft.name.isNotBlank() && draft.gender.isNotEmpty() && draft.canSave(p, google),
             onClick = {
                 scope.launch {

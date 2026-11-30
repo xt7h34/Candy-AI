@@ -167,7 +167,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                             }
                         }
                     }
-                    Button(
+                    GlassButton(
                         onClick = { onNewChat(open.id) },
                         modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
@@ -248,7 +248,7 @@ private fun ProjectEditor(project: Project?, onDismiss: () -> Unit, onSave: (Str
                 OutlinedTextField(
                     value = name, onValueChange = { name = it.take(40) }, singleLine = true,
                     label = { Text(stringResource(R.string.project_name), color = c.subtext) },
-                    textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+                    textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
                 )
                 Text(stringResource(R.string.project_color), color = c.subtext, style = MaterialTheme.typography.bodySmall)
                 ColorSwatches(ProjectColors.toList(), color, { color = it }, ring = c.cta)
@@ -256,7 +256,7 @@ private fun ProjectEditor(project: Project?, onDismiss: () -> Unit, onSave: (Str
                     value = instr, onValueChange = { instr = it.take(20000) }, minLines = 3, maxLines = 6,
                     label = { Text(stringResource(R.string.project_instructions), color = c.subtext) },
                     placeholder = { Text(stringResource(R.string.project_instructions_hint), color = c.subtext, fontSize = 13.sp) },
-                    textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+                    textStyle = fieldStyle, colors = fieldColors, shape = RoundedCornerShape(14.dp), modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
                 )
                 if (onDelete != null) {
                     TextButton(onClick = { confirmDelete = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
@@ -264,7 +264,7 @@ private fun ProjectEditor(project: Project?, onDismiss: () -> Unit, onSave: (Str
             }
         },
         confirmButton = {
-            Button(
+            GlassButton(
                 enabled = name.isNotBlank(),
                 onClick = { onSave(name.trim(), color, instr.trim()) },
                 colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),

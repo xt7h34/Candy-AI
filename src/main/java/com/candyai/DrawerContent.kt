@@ -343,7 +343,7 @@ fun ConversationsDrawer(
                 onClick = { openShared = true },
                 modifier = Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, c.surface),
             ) { Icon(Icons.Rounded.FileDownload, stringResource(R.string.share_open_title), tint = c.subtext) }
-            Button(
+            GlassButton(
                 onClick = onNew,
                 modifier = Modifier.weight(1f).height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
@@ -365,6 +365,7 @@ fun ConversationsDrawer(
             title = { Text(stringResource(R.string.chat_rename_title)) },
             text = {
                 OutlinedTextField(
+                    modifier = Modifier.glassDialog(OutlinedTextFieldDefaults.shape),
                     value = text,
                     onValueChange = { text = it.take(60) },
                     singleLine = true,

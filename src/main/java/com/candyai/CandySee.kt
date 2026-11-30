@@ -507,7 +507,7 @@ fun SeeCapsule(
                     val active = chat.sending || chat.recording || (!chat.listening && (showMic || input.isNotBlank() || chat.pending.isNotEmpty()))
                     GlassSurface(
                         shape = CircleShape,
-                        glass = !active, color = if (active) candy.cta else cs.surfaceContainerHighest,
+                        accent = active, color = if (active) candy.cta else cs.surfaceContainerHighest,
                         modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = active) {
                             if (chat.sending) chat.stop() else if (chat.recording || showMic) onMic() else submit()
                         },

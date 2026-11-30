@@ -168,7 +168,7 @@ fun OpenSharedDialog(onDismiss: () -> Unit) {
                     placeholder = { Text(stringResource(R.string.share_open_hint), color = c.subtext, fontSize = 13.sp) },
                     textStyle = TextStyle(textDirection = TextDirection.Ltr, color = c.text, fontSize = 15.sp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.cta, unfocusedBorderColor = c.border, cursorColor = c.cta),
-                    shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp), modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
                 )
                 if (bad) ErrorText(stringResource(R.string.share_open_bad))
                 TextButton(onClick = {

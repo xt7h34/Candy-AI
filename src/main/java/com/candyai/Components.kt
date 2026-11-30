@@ -143,7 +143,7 @@ fun ScreenHeader(
 fun AddAction(desc: String, onClick: () -> Unit) {
     val c = LocalCandy.current
     Box(
-        Modifier.size(CandyDims.tap).clip(CircleShape).background(c.cta).clickable(role = Role.Button, onClick = onClick),
+        Modifier.size(CandyDims.tap).clip(CircleShape).glassAccent(CircleShape, c.cta).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.Add, contentDescription = desc, tint = c.onCta)
@@ -171,7 +171,7 @@ fun EmptyState(
         ) { icon() }
         Text(message, color = c.subtext, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         if (actionLabel != null && onAction != null) {
-            Button(
+            GlassButton(
                 onClick = onAction,
                 colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
                 modifier = Modifier.height(48.dp),
@@ -237,7 +237,7 @@ fun PillTabs(labels: List<String>, selected: Int, modifier: Modifier = Modifier,
             val on = i == selected
             Box(
                 Modifier.heightIn(min = CandyDims.tap).clip(RoundedCornerShape(50))
-                    .background(if (on) c.cta else Color.Transparent)
+                    .then(if (on) Modifier.glassAccent(RoundedCornerShape(50), c.cta) else Modifier)
                     .clickable(role = Role.Tab) { onSelect(i) }.padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(label, color = if (on) c.onCta else c.text, style = MaterialTheme.typography.labelLarge) }
@@ -253,7 +253,7 @@ fun ChipPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     val base = MaterialTheme.typography.labelLarge
     GlassSurface(
         shape = shape,
-        glass = !selected, color = if (selected) c.cta else c.surface,
+        accent = selected, color = if (selected) c.cta else c.surface,
         border = BorderStroke(1.dp, c.border),
         modifier = modifier.clip(shape).clickable(role = Role.Tab, onClick = onClick),
     ) {

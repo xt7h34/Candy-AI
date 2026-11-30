@@ -138,7 +138,7 @@ fun OutfitScreen(onBack: () -> Unit) {
                 Box(
                     Modifier.fillMaxWidth().height(52.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(if (canApply) c.cta else c.border)
+                        .then(if (canApply) Modifier.glassAccent(RoundedCornerShape(18.dp), c.cta) else Modifier.glassBg(RoundedCornerShape(18.dp), c.border))
                         .then(if (canApply) Modifier.clickable { CandyOutfits.choose(preview) } else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {

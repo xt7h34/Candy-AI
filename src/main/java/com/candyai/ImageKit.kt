@@ -289,7 +289,7 @@ fun ImageViewerOverlay(att: AttRef, onClose: () -> Unit) {
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Button(
+                GlassButton(
                     onClick = { bytesThen { save(it) } },
                     colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
                     modifier = Modifier.weight(1f).height(52.dp),

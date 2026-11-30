@@ -401,7 +401,7 @@ internal fun AiAvatar(size: Dp) {
 
 @Composable
 internal fun AiBadge() {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+    GlassSurface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, accent = true) {
         Text(
             stringResource(R.string.ai_badge),
             style = MaterialTheme.typography.labelSmall,

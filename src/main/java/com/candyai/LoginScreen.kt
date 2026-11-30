@@ -91,7 +91,7 @@ fun LoginScreen(onGuest: () -> Unit, onGoogle: () -> Unit, googleBusy: Boolean =
             Text(stringResource(R.string.login_subtitle), color = c.subtext, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
 
-            Button(
+            GlassButton(
                 onClick = onGuest,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(28.dp),

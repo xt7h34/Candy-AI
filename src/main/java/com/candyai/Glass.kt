@@ -9,11 +9,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -96,7 +100,7 @@ internal class GlassLook(
     val sat: Float,
 )
 
-private fun glassLook(style: GlassStyle, dark: Boolean): GlassLook {
+private fun baseGlassLook(style: GlassStyle, dark: Boolean): GlassLook {
     val white = Color.White
     return when (style) {
         GlassStyle.Solid -> {
@@ -158,19 +162,52 @@ private fun glassLook(style: GlassStyle, dark: Boolean): GlassLook {
     }
 }
 
+/** The look with a colour in it (a main button, the user's bubble, a picked chip): the same glass, but tinted strongly by [accent]. */
+private fun glassLook(style: GlassStyle, dark: Boolean, accent: Color?): GlassLook {
+    val base = baseGlassLook(style, dark)
+    if (accent == null || style == GlassStyle.Solid) return base
+    val bright = accent.luminance() > 0.45f
+    val lift = if (dark) 0f else 0.06f
+    val pair: Pair<Float, Float> = if (bright) {
+        0.86f to 0.70f
+    } else when (style) {
+        GlassStyle.Frosted -> 0.62f to 0.42f
+        GlassStyle.Liquid -> 0.52f to 0.30f
+        GlassStyle.Tinted -> 0.74f to 0.54f
+        GlassStyle.Smoked -> 0.64f to 0.48f
+        else -> 0.58f to 0.40f
+    }
+    val fill = Brush.linearGradient(
+        listOf(accent.copy(alpha = (pair.first + lift).coerceAtMost(0.92f)), accent.copy(alpha = (pair.second + lift).coerceAtMost(0.92f))),
+    )
+    val rim = if (style == GlassStyle.Liquid || style == GlassStyle.Aurora) {
+        base.rim
+    } else {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.14f)))
+    }
+    return GlassLook(fill, rim, base.rimWidth, base.blurDp, base.lens, base.sat)
+}
+
 /**
  * The see-through look of [style] (the current one by default) on [shape].
  * With [heavy] and a backdrop behind the screen (Android 12+), it is the real thing: the picture behind is blurred (and bent at the edge for Liquid).
  * Otherwise it is the flat version: a tint and a light edge over whatever is behind. [heavy] is for the few things worth the work: the chat bar, buttons, chips.
  */
 @Composable
-fun Modifier.glassFill(shape: Shape, style: GlassStyle = CandyGlass.current, dark: Boolean = glassDark(), heavy: Boolean = true): Modifier {
-    val look = glassLook(style, dark)
+fun Modifier.glassFill(shape: Shape, style: GlassStyle = CandyGlass.current, dark: Boolean = glassDark(), heavy: Boolean = true, accent: Color? = null): Modifier {
+    val look = glassLook(style, dark, accent)
     val backdrop = LocalGlassBackdrop.current
     if (heavy && backdrop != null && style != GlassStyle.Solid && Build.VERSION.SDK_INT >= 31) {
         return this.backdropGlass(backdrop, shape, look)
     }
     return this.clip(shape).background(look.fill, shape).border(look.rimWidth, look.rim, shape)
+}
+
+/** A coloured panel (a picked tab, the user's bubble): the flat colour in Solid, the glass look tinted by [color] otherwise. */
+@Composable
+fun Modifier.glassAccent(shape: Shape, color: Color): Modifier {
+    if (CandyGlass.current == GlassStyle.Solid) return this.background(color, shape)
+    return this.glassFill(shape, accent = color)
 }
 
 /**
@@ -189,7 +226,7 @@ fun Modifier.glassBg(shape: Shape, solid: Color, solidBorder: Color? = null, hea
 /**
  * Stands in for a `Surface(shape, color, border, modifier)` that is a panel, card or chip.
  * Solid: exactly that Surface. Glass: the same Surface, see-through, with the glass fill and edge.
- * [glass] = false keeps a coloured one (a picked chip, an active button) flat in every style; [heavy] = false gives the flat see-through version instead of the real blur.
+ * [accent] = true is a coloured one (a picked chip, an active button): glass tinted by [color]. [glass] = false keeps it flat in every style; [heavy] = false gives the flat see-through version instead of the real blur.
  */
 @Composable
 fun GlassSurface(
@@ -200,14 +237,63 @@ fun GlassSurface(
     glass: Boolean = true,
     heavy: Boolean = true,
     shadowElevation: Dp = 0.dp,
+    accent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (!glass || CandyGlass.current == GlassStyle.Solid) {
         Surface(shape = shape, color = color, border = border, shadowElevation = shadowElevation, modifier = modifier, content = content)
     } else {
-        Surface(shape = shape, color = Color.Transparent, modifier = modifier.glassFill(shape, heavy = heavy), content = content)
+        Surface(shape = shape, color = Color.Transparent, modifier = modifier.glassFill(shape, heavy = heavy, accent = if (accent) color else null), content = content)
     }
 }
+
+/** `Button` that follows the look: in glass the main buttons are glass tinted with the button colour (disabled ones are plain glass). */
+@Composable
+fun GlassButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = ButtonDefaults.shape,
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    content: @Composable RowScope.() -> Unit,
+) {
+    if (CandyGlass.current == GlassStyle.Solid) {
+        Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, content = content)
+    } else {
+        val c = LocalCandy.current
+        Button(
+            onClick = onClick,
+            modifier = modifier.glassFill(shape, accent = if (enabled) c.cta else null),
+            enabled = enabled,
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = c.onCta,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = c.subtext,
+            ),
+            content = content,
+        )
+    }
+}
+
+/** The colours for glass: the text on a coloured glass panel is white unless the colour is a light one (gold), where it stays dark. */
+fun CandyColors.forGlass(): CandyColors = CandyColors(
+    bg = bg,
+    surface = surface,
+    text = text,
+    subtext = subtext,
+    accent = accent,
+    onAccent = onAccent,
+    userBubble = userBubble,
+    onUserBubble = Color.White,
+    border = border,
+    cta = cta,
+    onCta = if (cta.luminance() > 0.45f) onCta else Color.White,
+    card = card,
+    track = track,
+    soft = soft,
+)
 
 /** A container colour that steps aside in glass (the panel is then drawn by [glassDialog]); the colour itself in Solid. */
 fun glassContainer(solid: Color): Color = if (CandyGlass.current == GlassStyle.Solid) solid else Color.Transparent

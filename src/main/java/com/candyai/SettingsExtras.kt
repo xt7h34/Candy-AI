@@ -103,7 +103,7 @@ fun PersonaSection() {
                         unfocusedBorderColor = c.border,
                         cursorColor = c.accent,
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = (Modifier.fillMaxWidth()).glassDialog(OutlinedTextFieldDefaults.shape),
                 )
             }
         }

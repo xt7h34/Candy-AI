@@ -85,7 +85,7 @@ fun HomeSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.home_desc), color = c.subtext, style = MaterialTheme.typography.bodyMedium)
-                Button(
+                GlassButton(
                     onClick = { start() },
                     enabled = !busy,
                     colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
@@ -121,7 +121,7 @@ fun HomeSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(
+            GlassButton(
                 enabled = home != null,
                 onClick = {
                     if (home != null) HomeGeo.setRadius(ctx, radius.toInt())

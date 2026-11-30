@@ -202,7 +202,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                         }
                     }
                 }
-                Button(
+                GlassButton(
                     onClick = { onNewChat(open.id) },
                     modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
@@ -272,12 +272,12 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                     OutlinedTextField(
                         value = name, onValueChange = { name = it.take(80) }, singleLine = true,
                         label = { Text(stringResource(R.string.notella_paste_name), color = c.subtext) },
-                        textStyle = fieldStyle, colors = fieldColors, modifier = Modifier.fillMaxWidth(),
+                        textStyle = fieldStyle, colors = fieldColors, modifier = (Modifier.fillMaxWidth()).glassDialog(OutlinedTextFieldDefaults.shape),
                     )
                     OutlinedTextField(
                         value = body, onValueChange = { body = it }, minLines = 5, maxLines = 10,
                         placeholder = { Text(stringResource(R.string.notella_paste_body), color = c.subtext, fontSize = 13.sp) },
-                        textStyle = fieldStyle, colors = fieldColors, modifier = Modifier.fillMaxWidth(),
+                        textStyle = fieldStyle, colors = fieldColors, modifier = (Modifier.fillMaxWidth()).glassDialog(OutlinedTextFieldDefaults.shape),
                     )
                 }
             },
@@ -325,14 +325,14 @@ private fun NotebookEditor(notebook: Notebook?, onDismiss: () -> Unit, onSave: (
                     textStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 15.sp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.cta, unfocusedBorderColor = c.border, cursorColor = c.cta),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = (Modifier.fillMaxWidth()).glassDialog(RoundedCornerShape(14.dp)),
                 )
                 ColorSwatches(ProjectColors.toList(), color, { color = it }, ring = c.cta)
                 if (onDelete != null) TextButton(onClick = { confirmDelete = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            Button(
+            GlassButton(
                 enabled = name.isNotBlank(),
                 onClick = { onSave(name.trim(), color) },
                 colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),

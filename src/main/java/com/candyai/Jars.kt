@@ -1,6 +1,7 @@
 package com.candyai
 
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
@@ -270,7 +271,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                     ) {
                         Text(stringResource(R.string.artifact_old_version, viewV), color = c.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         TextButton(onClick = { viewV = 0; oldFiles = null }, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.artifact_back_current), color = c.subtext, style = MaterialTheme.typography.labelLarge) }
-                        Button(
+                        GlassButton(
                             colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
                             modifier = Modifier.heightIn(min = 44.dp),
                             onClick = {
@@ -350,7 +351,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { renaming = false },
             title = { Text(stringResource(R.string.artifact_rename)) },
-            text = { OutlinedTextField(value = name, onValueChange = { name = it.take(60) }, singleLine = true) },
+            text = { OutlinedTextField(modifier = Modifier.glassDialog(OutlinedTextFieldDefaults.shape), value = name, onValueChange = { name = it.take(60) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     renaming = false
@@ -450,7 +451,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.JarDiffView(now: List
         for (en in entries) {
             val on = en.path == cur.path
             GlassSurface(
-                glass = !on, shape = RoundedCornerShape(50), color = if (on) c.userBubble else c.surface,
+                accent = on, shape = RoundedCornerShape(50), color = if (on) c.userBubble else c.surface,
                 border = BorderStroke(1.dp, c.border),
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { sel = en.path },
             ) {

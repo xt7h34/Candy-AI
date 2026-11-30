@@ -185,7 +185,7 @@ fun DateTimePicker(initial: Long?, onPicked: (Long) -> Unit, onDismiss: () -> Un
                                         val sel = d == date
                                         Box(
                                             Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                                                .background(if (sel) c.cta else Color.Transparent)
+                                                .then(if (sel) Modifier.glassAccent(RoundedCornerShape(12.dp), c.cta) else Modifier)
                                                 .clickable(enabled = !past) { date = d },
                                             contentAlignment = Alignment.Center,
                                         ) {
@@ -216,7 +216,7 @@ fun DateTimePicker(initial: Long?, onPicked: (Long) -> Unit, onDismiss: () -> Un
                         Text(stringResource(if (step == 0) R.string.sugar_back else R.string.picker_back), color = ink, fontSize = 15.sp)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Button(
+                    GlassButton(
                         enabled = step == 0 || valid,
                         onClick = { if (step == 0) step = 1 else onPicked(moment()) },
                         shape = RoundedCornerShape(50),
@@ -233,7 +233,7 @@ fun DateTimePicker(initial: Long?, onPicked: (Long) -> Unit, onDismiss: () -> Un
 private fun AmPm(label: String, selected: Boolean, soft: Color, muted: Color, onClick: () -> Unit) {
     val c = LocalCandy.current
     Box(
-        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) c.cta else soft).clickable(onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).then(if (selected) Modifier.glassAccent(RoundedCornerShape(10.dp), c.cta) else Modifier.glassBg(RoundedCornerShape(10.dp), soft)).clickable(onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (selected) c.onCta else muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
 }

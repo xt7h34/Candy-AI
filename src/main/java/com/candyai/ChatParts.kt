@@ -258,7 +258,7 @@ internal fun AiBubble(m: AiMsg) {
                     Modifier
                         .widthIn(max = cap)
                         .clip(mineShape)
-                        .background(candy.userBubble)
+                        .glassAccent(mineShape, candy.userBubble)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
@@ -465,7 +465,7 @@ internal fun FailedBubble(text: String, reason: String, onResend: () -> Unit, on
                 Text(stringResource(R.string.msg_not_sent) + " · " + reason, color = cs.error, style = MaterialTheme.typography.labelMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                GlassButton(
                     onClick = onResend,
                     colors = ButtonDefaults.buttonColors(containerColor = candy.cta, contentColor = candy.onCta),
                     modifier = Modifier.heightIn(min = 44.dp),
@@ -500,7 +500,7 @@ internal fun ErrorCard(message: String, onRetry: (() -> Unit)?, onDismiss: () ->
                 Text(message, color = candy.text, style = MaterialTheme.typography.bodyMedium)
                 if (onRetry != null) {
                     Spacer(Modifier.height(8.dp))
-                    Button(
+                    GlassButton(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(containerColor = candy.cta, contentColor = candy.onCta),
                         modifier = Modifier.heightIn(min = 44.dp),
@@ -533,8 +533,9 @@ internal fun NoteSnack(text: String, onDismiss: () -> Unit, modifier: Modifier =
 @Composable
 internal fun JumpChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val candy = LocalCandy.current
-    Surface(
+    GlassSurface(
         shape = CircleShape,
+        accent = true,
         color = candy.cta,
         shadowElevation = 6.dp,
         modifier = modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick),

@@ -2,6 +2,7 @@ package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.AlertDialogDefaults
 import android.annotation.SuppressLint
@@ -550,7 +551,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                     ) {
                         Text(stringResource(R.string.artifact_old_version, viewV), color = c.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         TextButton(onClick = { viewV = 0; oldContent = null }, modifier = Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.artifact_back_current), color = c.subtext, style = MaterialTheme.typography.labelLarge) }
-                        Button(
+                        GlassButton(
                             colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
                             modifier = Modifier.heightIn(min = 44.dp),
                             onClick = {
@@ -618,7 +619,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { renaming = false },
             title = { Text(stringResource(R.string.artifact_rename)) },
-            text = { OutlinedTextField(value = name, onValueChange = { name = it.take(60) }, singleLine = true) },
+            text = { OutlinedTextField(modifier = Modifier.glassDialog(OutlinedTextFieldDefaults.shape), value = name, onValueChange = { name = it.take(60) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     renaming = false

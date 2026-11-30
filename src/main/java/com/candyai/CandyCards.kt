@@ -130,7 +130,7 @@ fun AskCard(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onBack) { Text(backLabel, color = ink, fontSize = 15.sp) }
                     Spacer(Modifier.width(8.dp))
-                    Button(
+                    GlassButton(
                         enabled = picked >= 0,
                         onClick = { onNext(picked) },
                         shape = RoundedCornerShape(50),
@@ -167,7 +167,7 @@ fun DoneSheet(title: String, body: String, buttonLabel: String = stringResource(
                 Spacer(Modifier.height(8.dp))
                 Text(body, color = muted, fontSize = 14.sp, lineHeight = 20.sp, style = TextStyle(textDirection = TextDirection.Content, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
                 Spacer(Modifier.height(26.dp))
-                Button(
+                GlassButton(
                     onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
                 ) { Text(buttonLabel, fontSize = 15.sp) }

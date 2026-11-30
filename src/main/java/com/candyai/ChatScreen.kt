@@ -110,6 +110,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -710,6 +711,10 @@ fun ChatScreen(
     // the empty home screen (nothing sent yet): its cards sit on one soft veil that spans the whole screen width
     val homeEmpty = !loading && msgs.isEmpty() && error.isBlank() && failed == null && !sending
     val chatBackdrop = rememberGlassBackdrop()
+    val composerBackdrop = rememberGlassBackdrop()
+    // the height of the message bar, so the messages can pass behind it and still stop above it when you are at the end
+    var composerH by remember { mutableStateOf(0) }
+    val composerDp = with(LocalDensity.current) { composerH.toDp() }
     CompositionLocalProvider(LocalOpenImage provides { a: AttRef -> viewImage = a }, LocalGlassBackdrop provides chatBackdrop) {
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
@@ -723,7 +728,9 @@ fun ChatScreen(
             }
         },
     ) {
-        // what the glass looks through: the soft background with her on it
+        // what the message bar looks through: everything on the screen except the bar itself, so the messages pass behind it
+        Box(Modifier.fillMaxSize().glassSource(composerBackdrop)) {
+        // what the rest of the glass looks through: the soft background with her on it
         Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
             CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
         }
@@ -755,7 +762,8 @@ fun ChatScreen(
                 )
             }
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize()) {
             // the menu button (it sits on the same side as the drawer); the living capsule floats over the chat beside it
             val menuAtStart = menuOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
             Row(
@@ -780,7 +788,7 @@ fun ChatScreen(
             val listModifier = if (homeEmpty) Modifier.fillMaxSize() else Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .heightIn(max = listCap)
+                .heightIn(max = listCap + composerDp)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -792,7 +800,7 @@ fun ChatScreen(
             LazyColumn(
                 state = listState,
                 modifier = listModifier,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + composerDp),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
             ) {
                 if (homeEmpty) {
@@ -896,14 +904,20 @@ fun ChatScreen(
             if (!stickToEnd && unseen) {
                 JumpChip(
                     stringResource(R.string.chat_new_reply),
-                    Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = if (note.isNotBlank()) 64.dp else 8.dp),
+                    Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = (if (note.isNotBlank()) 64.dp else 8.dp) + composerDp),
                 ) { scope.launch { scrollToEnd(animate = true) } }
             }
             if (note.isNotBlank()) {
-                NoteSnack(note, { note = "" }, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 8.dp))
+                NoteSnack(note, { note = "" }, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + composerDp))
             }
             }
-
+        }
+        }
+        }
+        // the message bar floats over the bottom of the screen: the messages pass behind it, and it looks through them
+        CompositionLocalProvider(LocalGlassBackdrop provides composerBackdrop) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
+        Column(Modifier.fillMaxWidth().onSizeChanged { composerH = it.height }) {
             // the message box, or the bar while you record
             if (recording) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -984,7 +998,7 @@ fun ChatScreen(
                     val active = sending || canSend
                     GlassSurface(
                         shape = CircleShape,
-                        glass = !active, color = if (active) candy.cta else cs.surfaceContainerHigh,
+                        accent = active, color = if (active) candy.cta else cs.surfaceContainerHigh,
                         modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = active) {
                             if (sending) stop() else if (showMic) onMicClick() else send()
                         },
@@ -1008,6 +1022,8 @@ fun ChatScreen(
                     }
                 }
             }
+        }
+        }
         }
     }
     viewImage?.let { a -> ImageViewerOverlay(a) { viewImage = null } }

@@ -523,7 +523,7 @@ internal fun SettingButton(text: String, onClick: () -> Unit, primary: Boolean =
     val width = if (full) Modifier.fillMaxWidth() else Modifier
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         if (primary) {
-            androidx.compose.material3.Button(
+            GlassButton(
                 onClick = onClick,
                 enabled = enabled,
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),

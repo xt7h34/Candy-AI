@@ -358,7 +358,7 @@ fun CandyTheme(dark: Boolean = rememberDark(), content: @Composable () -> Unit) 
     val typography = remember(family) { candyTypography(family) }
     val base = LocalDensity.current
     val scaled = remember(base.density, base.fontScale, UiScale.step) { Density(base.density, base.fontScale * UiScale.factor) }
-    CompositionLocalProvider(LocalCandy provides candy, LocalDensity provides scaled) {
+    CompositionLocalProvider(LocalCandy provides (if (CandyGlass.current == GlassStyle.Solid) candy else candy.forGlass()), LocalDensity provides scaled) {
         MaterialTheme(
             colorScheme = scheme,
             shapes = CandyShapes,

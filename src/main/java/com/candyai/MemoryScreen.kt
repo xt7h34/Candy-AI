@@ -317,7 +317,7 @@ fun MemoryScreen(onBack: () -> Unit) {
             val canAdd = draft.isNotBlank()
             GlassSurface(
                 shape = CircleShape,
-                glass = !canAdd, color = if (canAdd) c.cta else cs.surfaceContainerHigh,
+                accent = canAdd, color = if (canAdd) c.cta else cs.surfaceContainerHigh,
                 modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = canAdd) { add() },
             ) {
                 Box(contentAlignment = Alignment.Center) {

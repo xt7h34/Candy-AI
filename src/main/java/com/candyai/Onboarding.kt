@@ -84,7 +84,7 @@ fun TourScreen(onDone: () -> Unit) {
             }
         }
         val last = pager.currentPage == tourPages.lastIndex
-        Button(
+        GlassButton(
             onClick = { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
             colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 20.dp).height(56.dp),
