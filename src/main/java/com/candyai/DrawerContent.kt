@@ -152,9 +152,9 @@ fun ConversationsDrawer(
     else RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
 
     ModalDrawerSheet(
-        modifier = Modifier.clip(shape).screenBg(),
+        modifier = Modifier.clip(shape),
         drawerShape = shape,
-        drawerContainerColor = glassContainer(c.bg),
+        drawerContainerColor = c.bg,
         drawerContentColor = c.text,
         drawerTonalElevation = 0.dp,
     ) {

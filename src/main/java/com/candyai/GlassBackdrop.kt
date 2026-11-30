@@ -151,6 +151,16 @@ half4 main(float2 fragCoord) {
 @RequiresApi(33)
 private fun makeLensShader(): RuntimeShader = RuntimeShader(LENS_AGSL)
 
+/** Test build: the bending effect built by hand, for the test panels (null when it cannot be made). */
+internal fun diagLens(w: Int, h: Int, pad: Int, radius: Float, band: Float, amount: Float, blur: Float): RenderEffect? {
+    if (Build.VERSION.SDK_INT < 33) return null
+    return try {
+        lensEffect(makeLensShader(), w, h, pad, radius, band, amount, blur, 1.8f)
+    } catch (t: Throwable) {
+        null
+    }
+}
+
 /** Test build: does the bending shader compile on this phone? */
 internal fun lensShaderStatus(): String {
     if (Build.VERSION.SDK_INT < 33) return "n/a (below 33)"
