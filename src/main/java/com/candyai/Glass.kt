@@ -300,7 +300,13 @@ fun glassContainer(solid: Color): Color = if (CandyGlass.current == GlassStyle.S
 
 /** The glass panel for a dialog or a menu (they bring their own shape); nothing in Solid. */
 @Composable
-fun Modifier.glassDialog(shape: Shape): Modifier = if (CandyGlass.current == GlassStyle.Solid) this else this.glassFill(shape)
+fun Modifier.glassDialog(shape: Shape): Modifier =
+    if (CandyGlass.current == GlassStyle.Solid) {
+        this
+    } else {
+        // dialogs and menus open in their own window, which the screen's backdrop cannot follow: the flat see-through look over a calm tint, so the text stays readable
+        this.clip(shape).background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f), shape).glassFill(shape, heavy = false)
+    }
 
 /** Menus are the small square corners in Solid and softly rounded in glass. */
 fun glassMenuShape(): Shape = if (CandyGlass.current == GlassStyle.Solid) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp)

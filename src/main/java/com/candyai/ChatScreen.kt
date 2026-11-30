@@ -745,7 +745,6 @@ fun ChatScreen(
                 )
             }
         }
-        GlassDiag() // TEST BUILD: remove after the test
         // The living capsule. It floats over the chat, so growing never pushes the messages, and it sits beside the menu button.
         run {
             val capAtStart = menuOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)

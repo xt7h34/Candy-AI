@@ -237,7 +237,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     CompositionLocalProvider(LocalOpenArtifact provides { aid: String -> viewArtifact = aid }, LocalOpenJar provides { jid: String -> viewJar = jid }, LocalGlassBackdrop provides rootBackdrop) {
     Box(Modifier.fillMaxSize().screenBg()) {
         // what the glass of every screen looks through: the soft background
-        Box(Modifier.fillMaxSize().glassSource(rootBackdrop).screenBg())
+        Box(Modifier.fillMaxSize().glassSource(rootBackdrop, withBg = false).screenBg())
         // the drawer docks to the start edge of the layout direction around it, so that direction picks the side;
         // everything inside is put back to the app's own direction
         CompositionLocalProvider(LocalLayoutDirection provides if (side == "left") LayoutDirection.Ltr else LayoutDirection.Rtl) {
