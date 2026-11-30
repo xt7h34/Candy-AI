@@ -194,4 +194,22 @@ fun CandyMotionRows() {
         onClick = { LivePrefs.updateCalm(!calm) },
         trailing = { Switch(checked = calm, onCheckedChange = null) },
     )
+    SettingDivider()
+    // the capsule: may she start the conversation, and how much of her is shown
+    val care = LivePrefs.capsuleCare
+    val look = LivePrefs.capsuleLook
+    SettingRow(
+        stringResource(R.string.capsule_care_title),
+        stringResource(R.string.capsule_care_hint),
+        onClick = { LivePrefs.updateCapsuleCare(!care) },
+        trailing = { Switch(checked = care, onCheckedChange = null) },
+    )
+    SettingDivider()
+    SettingRow(stringResource(R.string.capsule_look_title), stringResource(R.string.capsule_look_hint)) {
+        Segmented {
+            Choice(stringResource(R.string.capsule_look_full), look == 0) { LivePrefs.updateCapsuleLook(0) }
+            Choice(stringResource(R.string.capsule_look_dot), look == 1) { LivePrefs.updateCapsuleLook(1) }
+            Choice(stringResource(R.string.capsule_look_hidden), look == 2) { LivePrefs.updateCapsuleLook(2) }
+        }
+    }
 }

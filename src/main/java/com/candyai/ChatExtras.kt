@@ -69,16 +69,24 @@ object LivePrefs {
         private set
     var homeIcons by mutableStateOf(true)
         private set
+    var capsuleCare by mutableStateOf(true)
+        private set
+    var capsuleLook by mutableStateOf(0)
+        private set
 
     fun load() {
         quick = Store.quickReplies
         calm = Store.calmCandy
         homeIcons = Store.homeIcons
+        capsuleCare = Store.capsuleCare
+        capsuleLook = Store.capsuleLook
     }
 
     fun updateHomeIcons(v: Boolean) { Store.homeIcons = v; homeIcons = v }
     fun updateQuick(v: Boolean) { Store.quickReplies = v; quick = v }
     fun updateCalm(v: Boolean) { Store.calmCandy = v; calm = v }
+    fun updateCapsuleCare(v: Boolean) { Store.capsuleCare = v; capsuleCare = v }
+    fun updateCapsuleLook(v: Int) { Store.capsuleLook = v; capsuleLook = v }
 }
 
 /**

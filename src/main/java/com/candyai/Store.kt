@@ -236,4 +236,26 @@ object Store {
     var calmCandy: Boolean
         get() = sp.getBoolean("calm_candy", false)
         set(v) { sp.edit().putBoolean("calm_candy", v).apply() }
+
+    /** The capsule may greet you, ask how you are and warn about a close reminder on its own (see [CapsuleBrain]). */
+    var capsuleCare: Boolean
+        get() = sp.getBoolean("capsule_care", true)
+        set(v) { sp.edit().putBoolean("capsule_care", v).apply() }
+
+    /** How the capsule looks: 0 full (default), 1 just a dot, 2 hidden. */
+    var capsuleLook: Int
+        get() = sp.getInt("capsule_look", 0).coerceIn(0, 2)
+        set(v) { sp.edit().putInt("capsule_look", v.coerceIn(0, 2)).apply() }
+
+    /** The day (yyyy-MM-dd) the capsule already started a conversation on its own: once a day at most. */
+    var capsuleDay: String
+        get() = sp.getString("capsule_day", "") ?: ""
+        set(v) { sp.edit().putString("capsule_day", v).apply() }
+
+    /** Reminders the capsule already warned about, so each one is announced once. */
+    fun capsuleSoonShown(id: String): Boolean = (sp.getString("capsule_soon", "") ?: "").split(',').contains(id)
+    fun markCapsuleSoon(id: String) {
+        val all = ((sp.getString("capsule_soon", "") ?: "").split(',').filter { it.isNotBlank() } + id).takeLast(50)
+        sp.edit().putString("capsule_soon", all.joinToString(",")).apply()
+    }
 }

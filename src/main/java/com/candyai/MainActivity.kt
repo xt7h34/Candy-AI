@@ -286,6 +286,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 onMenu = { scope.launch { drawerState.open() } },
                                 onConversation = { activeId = it },
                                 onOpenMemory = { memoryOpen = true },
+                                onOpenNotes = { sugarNew = false; sugarOpen = true },
                             )
                         }
                     }

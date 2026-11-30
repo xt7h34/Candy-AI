@@ -1,0 +1,433 @@
+package com.candyai
+
+import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import java.text.DateFormat
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Calendar
+import java.util.Date
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+
+/**
+ * The living capsule at the top of the chat. It is one small shape that grows and shrinks in place (no sheet, no menu):
+ * a quiet label while Candy is idle, a wave while she listens, a spinner while she thinks, and now and then a small
+ * card where she says good morning, asks how you are, or warns you about a reminder that is close.
+ */
+internal sealed interface Cap {
+    data object Idle : Cap
+    data object Listening : Cap
+    data object Thinking : Cap
+    data object Searching : Cap
+    data object Success : Cap
+    data object Sorry : Cap
+    data class Alert(val left: Int, val limit: Int) : Cap
+
+    /** A greeting, a question or a reminder, with the buttons under it. Compared by identity: every one is a new card. */
+    class Say(val title: String, val line: String?, val chips: List<CapChip>, val millis: Int) : Cap
+
+    /** What Candy answers after you tap one of the buttons. */
+    class Reply(val text: String) : Cap
+}
+
+internal class CapChip(val label: String, val primary: Boolean, val action: CapAction)
+
+internal sealed interface CapAction {
+    data object Dismiss : CapAction
+    data object OpenNotes : CapAction
+    class Answer(val reply: String) : CapAction
+}
+
+/**
+ * Decides what Candy says on her own. The rules keep her from being a nuisance: at most one thing a day (a reminder that is
+ * close is the only extra, and each reminder only once), never at night, and only when the person has not switched it off.
+ * Her style follows the character in the settings: playful for "friend", calm for the others.
+ */
+internal object CapsuleBrain {
+    private const val SOON_MS = 60 * 60 * 1000L
+
+    private fun lively() = Store.persona == "friend"
+
+    private fun say(ctx: Context, calm: Int, playful: Int, vararg args: Any): String =
+        ctx.getString(if (lively()) playful else calm, *args)
+
+    private fun sameDay(a: Long, b: Long): Boolean {
+        val x = Calendar.getInstance().apply { timeInMillis = a }
+        val y = Calendar.getInstance().apply { timeInMillis = b }
+        return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR)
+    }
+
+    private fun ok(ctx: Context) = CapChip(ctx.getString(R.string.capsule_ok), false, CapAction.Dismiss)
+
+    private fun answers(ctx: Context, items: List<Triple<Int, Int, Int>>): List<CapChip> =
+        items.mapIndexed { i, (label, calm, playful) ->
+            CapChip(ctx.getString(label), i == 0, CapAction.Answer(say(ctx, calm, playful)))
+        }
+
+    fun next(ctx: Context): Cap.Say? {
+        if (!Store.capsuleCare || LivePrefs.capsuleLook != 0) return null
+        val now = System.currentTimeMillis()
+        val reminders = Reminders.upcoming(ctx)
+
+        // a reminder that is about to ring: always worth a word, but each one only once
+        reminders.firstOrNull { it.second - now <= SOON_MS && !Store.capsuleSoonShown(it.first) }?.let { r ->
+            Store.markCapsuleSoon(r.first)
+            val mins = ((r.second - now + 59_999) / 60_000).toInt().coerceAtLeast(1)
+            return Cap.Say(
+                r.third.ifBlank { ctx.getString(R.string.capsule_a_reminder) },
+                ctx.getString(R.string.capsule_in_minutes, mins),
+                listOf(CapChip(ctx.getString(R.string.capsule_open_notes), true, CapAction.OpenNotes), ok(ctx)),
+                10_000,
+            )
+        }
+
+        val day = LocalDate.now().toString()
+        if (Store.capsuleDay == day) return null
+        val hour = LocalTime.now().hour
+        if (hour < 5) return null // not in the middle of the night
+        Store.capsuleDay = day
+        return when {
+            hour < 12 -> morning(ctx, now, reminders)
+            hour < 17 -> Cap.Say(
+                say(ctx, R.string.capsule_lunch_q_calm, R.string.capsule_lunch_q_playful), null,
+                answers(ctx, listOf(
+                    Triple(R.string.capsule_a_yes, R.string.capsule_lunch_r1_calm, R.string.capsule_lunch_r1_playful),
+                    Triple(R.string.capsule_a_notyet, R.string.capsule_lunch_r2_calm, R.string.capsule_lunch_r2_playful),
+                )),
+                12_000,
+            )
+            else -> Cap.Say(
+                say(ctx, R.string.capsule_eve_q_calm, R.string.capsule_eve_q_playful), null,
+                answers(ctx, listOf(
+                    Triple(R.string.capsule_a_nice, R.string.capsule_eve_r1_calm, R.string.capsule_eve_r1_playful),
+                    Triple(R.string.capsule_a_so, R.string.capsule_eve_r2_calm, R.string.capsule_eve_r2_playful),
+                    Triple(R.string.capsule_a_bad, R.string.capsule_eve_r3_calm, R.string.capsule_eve_r3_playful),
+                )),
+                12_000,
+            )
+        }
+    }
+
+    private fun morning(ctx: Context, now: Long, reminders: List<Triple<String, Long, String>>): Cap.Say {
+        val hi = say(ctx, R.string.capsule_hi_calm, R.string.capsule_hi_playful)
+        val today = reminders.firstOrNull { sameDay(it.second, now) }
+        if (today != null) {
+            val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(today.second))
+            val what = today.third.ifBlank { ctx.getString(R.string.capsule_a_reminder) }
+            return Cap.Say(
+                hi,
+                say(ctx, R.string.capsule_today_calm, R.string.capsule_today_playful, what, time),
+                listOf(CapChip(ctx.getString(R.string.capsule_open_notes), true, CapAction.OpenNotes), ok(ctx)),
+                10_000,
+            )
+        }
+        // nothing planned for today: a light question instead
+        return Cap.Say(
+            hi,
+            say(ctx, R.string.capsule_sleep_q_calm, R.string.capsule_sleep_q_playful),
+            answers(ctx, listOf(
+                Triple(R.string.capsule_a_good, R.string.capsule_sleep_r1_calm, R.string.capsule_sleep_r1_playful),
+                Triple(R.string.capsule_a_notgreat, R.string.capsule_sleep_r2_calm, R.string.capsule_sleep_r2_playful),
+                Triple(R.string.capsule_a_tired, R.string.capsule_sleep_r3_calm, R.string.capsule_sleep_r3_playful),
+            )),
+            12_000,
+        )
+    }
+}
+
+@Composable
+internal fun CandyCapsule(
+    pose: StagePose,
+    voiceLeft: Int?,
+    voiceLimit: Int,
+    busy: Boolean,
+    onOpenNotes: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val look = LivePrefs.capsuleLook
+    if (look == 2) return
+    val ctx = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    var card by remember { mutableStateOf<Cap?>(null) } // a greeting / question / reminder, or the answer to it
+    val busyNow by rememberUpdatedState(busy)
+    val poseNow by rememberUpdatedState(pose)
+
+    // one chance each time the chat opens: after a moment, and only when nothing else is going on
+    LaunchedEffect(look) {
+        if (look != 0) return@LaunchedEffect
+        delay(1500)
+        if (!busyNow && poseNow == StagePose.Idle && card == null) card = CapsuleBrain.next(ctx)
+    }
+    // typing, recording or sending: the card steps aside
+    LaunchedEffect(busy) { if (busy) card = null }
+    LaunchedEffect(card) {
+        val c = card
+        val ms = when (c) {
+            is Cap.Say -> c.millis.toLong()
+            is Cap.Reply -> 3800L
+            else -> return@LaunchedEffect
+        }
+        delay(ms)
+        if (card === c) card = null
+    }
+
+    // what to show, most important first
+    val cap: Cap = when {
+        pose == StagePose.Sorry -> Cap.Sorry
+        pose == StagePose.Listening -> Cap.Listening
+        pose == StagePose.Thinking -> Cap.Thinking
+        pose == StagePose.Searching -> Cap.Searching
+        pose == StagePose.Success -> Cap.Success
+        card != null -> card!!
+        voiceLeft != null -> Cap.Alert(voiceLeft, voiceLimit)
+        else -> Cap.Idle
+    }
+
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(cap is Cap.Sorry) {
+        if (cap is Cap.Sorry) for (x in listOf(-10f, 10f, -6f, 6f, 0f)) shake.animateTo(x, tween(70))
+    }
+
+    if (look == 1) {
+        CapDot(cap, modifier)
+        return
+    }
+
+    val amber = if (cs.background.luminance() < 0.5f) Color(0xFF4A3A10) else Color(0xFFFFF1D6)
+    val container by animateColorAsState(if (cap is Cap.Alert) amber else cs.background.copy(alpha = 0.9f), label = "capsuleColor")
+    GlassSurface(
+        shape = RoundedCornerShape(24.dp),
+        color = container,
+        modifier = modifier
+            .offset { IntOffset(shake.value.roundToInt(), 0) }
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .pointerInput(cap) {
+                // a card can be sent away with a sideways swipe
+                if (cap is Cap.Say || cap is Cap.Reply) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = { if (abs(total) > 120f) card = null },
+                    ) { _, dx -> total += dx }
+                }
+            },
+    ) {
+        AnimatedContent(
+            targetState = cap,
+            transitionSpec = {
+                (fadeIn(tween(220, delayMillis = 70)) + scaleIn(tween(220, delayMillis = 70), initialScale = 0.94f)) togetherWith
+                    fadeOut(tween(110)) using
+                    SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow) }
+            },
+            label = "capsule",
+        ) { c ->
+            CapBody(c) { action ->
+                when (action) {
+                    CapAction.Dismiss -> card = null
+                    CapAction.OpenNotes -> { card = null; onOpenNotes() }
+                    is CapAction.Answer -> card = Cap.Reply(action.reply)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun dotColor(cap: Cap): Color = when (cap) {
+    Cap.Idle, Cap.Success -> Color(0xFF2E9E5B)
+    Cap.Sorry -> MaterialTheme.colorScheme.error
+    is Cap.Alert -> Color(0xFFC77700)
+    else -> LocalCandy.current.cta
+}
+
+/** The "dot" look: just a small light that shows how Candy is doing. */
+@Composable
+private fun CapDot(cap: Cap, modifier: Modifier) {
+    GlassSurface(shape = CircleShape, color = MaterialTheme.colorScheme.background.copy(alpha = 0.9f), modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        Box(Modifier.padding(14.dp).size(10.dp).clip(CircleShape).background(dotColor(cap)))
+    }
+}
+
+@Composable
+private fun CapBody(c: Cap, onAction: (CapAction) -> Unit) {
+    when (c) {
+        is Cap.Say -> SayBody(c, onAction)
+        is Cap.Reply -> Row(
+            Modifier.widthIn(min = 220.dp, max = 330.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AiAvatar(34.dp)
+            Text(c.text, color = LocalCandy.current.text, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        else -> CompactBody(c)
+    }
+}
+
+/** The small shapes: avatar, a mark that says what is going on, and a few words. */
+@Composable
+private fun CompactBody(c: Cap) {
+    val candy = LocalCandy.current
+    val cs = MaterialTheme.colorScheme
+    val text = when (c) {
+        Cap.Idle -> stringResource(R.string.ai_status_idle)
+        Cap.Listening -> stringResource(R.string.ai_status_listen)
+        Cap.Thinking -> stringResource(R.string.ai_status_think)
+        Cap.Searching -> stringResource(R.string.ai_status_search)
+        Cap.Success -> stringResource(R.string.ai_status_done)
+        Cap.Sorry -> stringResource(R.string.ai_status_sorry)
+        is Cap.Alert -> stringResource(R.string.ai_voice_left, c.left, c.limit)
+        else -> ""
+    }
+    Row(
+        Modifier.height(40.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BreathingAvatar(c == Cap.Idle)
+        when (c) {
+            Cap.Idle -> Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor(c)))
+            Cap.Listening -> WaveBars(candy.cta)
+            Cap.Thinking, Cap.Searching -> CircularProgressIndicator(Modifier.size(18.dp), color = candy.cta, strokeWidth = 2.5.dp)
+            Cap.Success -> PopCheck()
+            else -> Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor(c)))
+        }
+        Text(
+            text,
+            color = if (c == Cap.Sorry) cs.error else cs.onBackground,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The grown shape: a greeting, a question or a reminder, the buttons, and a thin line that runs out when it will close itself. */
+@Composable
+private fun SayBody(c: Cap.Say, onAction: (CapAction) -> Unit) {
+    val candy = LocalCandy.current
+    val progress = remember(c) { Animatable(1f) }
+    LaunchedEffect(c) { progress.animateTo(0f, tween(c.millis, easing = LinearEasing)) }
+    Column(Modifier.widthIn(min = 264.dp, max = 340.dp)) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                AiAvatar(40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(c.title, color = candy.text, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (c.line != null) Text(c.line, color = candy.subtext, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (ch in c.chips) ChipPill(ch.label, ch.primary, { onAction(ch.action) })
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(candy.border)) {
+            Box(Modifier.fillMaxWidth(progress.value).fillMaxHeight().background(candy.cta))
+        }
+    }
+}
+
+/** Her face breathes slowly while she waits. Still when she is in calm mode or the phone has animations off. */
+@Composable
+private fun BreathingAvatar(active: Boolean) {
+    val animatorsOn = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
+    val animate = active && !LivePrefs.calm && animatorsOn
+    val t = rememberInfiniteTransition(label = "breathe")
+    val s by t.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "breatheScale",
+    )
+    Box(Modifier.graphicsLayer { if (animate) { scaleX = s; scaleY = s } }) { AiAvatar(26.dp) }
+}
+
+@Composable
+private fun WaveBars(color: Color) {
+    val animate = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
+    val t = rememberInfiniteTransition(label = "wave")
+    Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOf(8, 16, 11, 18, 9).forEachIndexed { i, h ->
+            val s by t.animateFloat(
+                initialValue = 1f,
+                targetValue = 0.35f,
+                animationSpec = infiniteRepeatable(tween(520 + i * 70, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "bar$i",
+            )
+            Box(Modifier.width(4.dp).height(h.dp).graphicsLayer { scaleY = if (animate) s else 1f }.clip(RoundedCornerShape(2.dp)).background(color))
+        }
+    }
+}
+
+/** A green tick that pops in. */
+@Composable
+private fun PopCheck() {
+    val s = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { s.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f)) }
+    Box(
+        Modifier.size(22.dp).graphicsLayer { scaleX = s.value; scaleY = s.value }.clip(CircleShape).background(Color(0xFF2E9E5B)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+}

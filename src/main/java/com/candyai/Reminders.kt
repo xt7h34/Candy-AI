@@ -63,6 +63,18 @@ object Reminders {
         emptyList()
     }
 
+    /** The coming reminders as (id, time, title), soonest first, from the list saved by the last [sync]. */
+    fun upcoming(ctx: Context): List<Triple<String, Long, String>> = try {
+        val now = System.currentTimeMillis()
+        val arr = JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"))
+        (0 until arr.length()).map { arr.getJSONObject(it) }
+            .filter { it.getLong("at") > now }
+            .map { Triple(it.getString("id"), it.getLong("at"), it.optString("title")) }
+            .sortedBy { it.second }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
     /** After a reboot all alarms are gone: set them again from the saved list. */
     fun restore(ctx: Context) {
         val now = System.currentTimeMillis()

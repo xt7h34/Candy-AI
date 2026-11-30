@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.Manifest
@@ -152,6 +153,7 @@ fun ChatScreen(
     onMenu: () -> Unit,
     onConversation: (String) -> Unit,
     onOpenMemory: () -> Unit,
+    onOpenNotes: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -729,34 +731,38 @@ fun ChatScreen(
                 ),
             )
         }
+        // The living capsule. It floats over the chat, so growing never pushes the messages, and it sits beside the menu button.
+        run {
+            val capAtStart = menuOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+            Box(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(top = 12.dp)
+                    .padding(start = if (capAtStart) 66.dp else 10.dp, end = if (capAtStart) 10.dp else 66.dp)
+                    .zIndex(2f),
+                contentAlignment = if (capAtStart) Alignment.TopStart else Alignment.TopEnd,
+            ) {
+                CandyCapsule(
+                    pose = stagePose,
+                    voiceLeft = if (voice.ttsLimit > 0 && voice.ttsLeft <= 5) voice.ttsLeft else null,
+                    voiceLimit = voice.ttsLimit,
+                    busy = input.isNotBlank() || recording || listening || sending,
+                    onOpenNotes = onOpenNotes,
+                )
+            }
+        }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            // the menu button and a small status chip (what Candy is doing); both stay small so Candy stays visible.
-            // The menu sits on the same side as the drawer.
+            // the menu button (it sits on the same side as the drawer); the living capsule floats over the chat beside it
             val menuAtStart = menuOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = if (menuAtStart) Arrangement.spacedBy(8.dp) else Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = if (menuAtStart) Arrangement.Start else Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val menuButton: @Composable () -> Unit = {
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, cs.background.copy(alpha = 0.88f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AppIconButton(Icons.Rounded.Menu, stringResource(R.string.menu), onMenu, tint = cs.onBackground)
-                    }
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, cs.background.copy(alpha = 0.88f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIconButton(Icons.Rounded.Menu, stringResource(R.string.menu), onMenu, tint = cs.onBackground)
                 }
-                if (menuAtStart) {
-                    menuButton()
-                    StatusChip(stagePose)
-                } else {
-                    StatusChip(stagePose)
-                    menuButton()
-                }
-            }
-
-            if (voice.ttsLimit > 0 && voice.ttsLeft <= 5) {
-                Muted(stringResource(R.string.ai_voice_left, voice.ttsLeft, voice.ttsLimit), Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             }
 
             // messages
