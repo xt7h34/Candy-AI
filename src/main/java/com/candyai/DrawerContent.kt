@@ -109,6 +109,8 @@ fun ConversationsDrawer(
     var moving by remember { mutableStateOf<Conversation?>(null) }
     var projectColors by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var exporting by remember { mutableStateOf<Conversation?>(null) }
+    var sharing by remember { mutableStateOf<Conversation?>(null) }
+    var openShared by remember { mutableStateOf(false) }
 
     // search: titles at once, then the text of messages (a moment after the person stops typing)
     var query by remember { mutableStateOf("") }
@@ -297,6 +299,14 @@ fun ConversationsDrawer(
                                     },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_menu), color = c.text) },
+                                    leadingIcon = { Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_share), null, tint = c.subtext, modifier = Modifier.size(20.dp)) },
+                                    onClick = {
+                                        menuFor = null
+                                        sharing = conv
+                                    },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.chat_rename), color = c.text) },
                                     leadingIcon = { Icon(Icons.Rounded.Edit, null, tint = c.subtext) },
                                     onClick = {
@@ -329,6 +339,10 @@ fun ConversationsDrawer(
                 onClick = onSettings,
                 modifier = Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, c.surface),
             ) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings), tint = c.subtext) }
+            IconButton(
+                onClick = { openShared = true },
+                modifier = Modifier.size(48.dp).clip(CircleShape).glassBg(CircleShape, c.surface),
+            ) { Icon(Icons.Rounded.FileDownload, stringResource(R.string.share_open_title), tint = c.subtext) }
             Button(
                 onClick = onNew,
                 modifier = Modifier.weight(1f).height(48.dp),
@@ -422,6 +436,9 @@ fun ConversationsDrawer(
         }
         ExportChoiceDialog(onText = { go(false) }, onPdf = { go(true) }, onDismiss = { exporting = null })
     }
+
+    sharing?.let { conv -> ShareCopyDialog(conv.id, null) { sharing = null } }
+    if (openShared) OpenSharedDialog { openShared = false }
 
     moving?.let { conv ->
         MoveToProjectDialog(

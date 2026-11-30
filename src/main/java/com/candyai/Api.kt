@@ -37,6 +37,11 @@ data class Profile(
     val canUsername: Boolean, val usernameNextChangeAt: Long, val needsProfile: Boolean,
 )
 
+/** A frozen copy of a chat that can be opened with [code]; [count] messages, valid until [expiresAt]. */
+data class ShareInfo(val code: String, val count: Int, val expiresAt: Long)
+
+data class SharePreview(val title: String, val count: Int, val fromName: String, val fromUsername: String, val fromAvatar: Int)
+
 data class DeviceItem(val id: Long, val label: String, val lastSeenAt: Long, val current: Boolean)
 
 data class Project(val id: String, val name: String, val color: Int, val instructions: String, val count: Int, val updatedAt: Long)
@@ -231,6 +236,29 @@ object Api {
     }
 
     suspend fun deleteAccount() { json("DELETE", "/account") }
+
+    // ───── sharing a copy of a chat ─────
+    /** Freezes a copy of the chat (all of it, or up to the server message id [upto]) and returns the code to send. */
+    suspend fun createShare(convId: String, upto: Long? = null): ShareInfo {
+        val b = JSONObject()
+        if (upto != null) b.put("upto", upto)
+        val o = json("POST", "/conversations/$convId/share", b)
+        return ShareInfo(o.getString("code"), o.optInt("count"), o.optLong("expires_at"))
+    }
+
+    suspend fun sharePreview(code: String): SharePreview {
+        val o = json("GET", "/shares/$code")
+        val f = o.optJSONObject("from")
+        return SharePreview(
+            o.optString("title"), o.optInt("count"),
+            f?.optString("name") ?: "", f?.optString("username") ?: "", f?.optInt("avatar", 0) ?: 0,
+        )
+    }
+
+    /** Saves the shared copy as a new chat of this account; returns its id. */
+    suspend fun importShare(code: String): String = json("POST", "/shares/$code/import", JSONObject()).getString("id")
+
+    suspend fun revokeShare(code: String) { json("DELETE", "/shares/$code") }
 
     // ───── conversations ─────
     suspend fun conversations(): List<Conversation> {
@@ -538,6 +566,10 @@ fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "username_needs_account" -> ctx.getString(R.string.acc_err_needs_google)
     e is ApiException && e.code == "bad_name" -> ctx.getString(R.string.acc_err_name)
     e is ApiException && e.code == "slow_down" -> ctx.getString(R.string.acc_err_slow)
+    e is ApiException && e.code == "share_not_found" -> ctx.getString(R.string.share_err_gone)
+    e is ApiException && e.code == "empty_conversation" -> ctx.getString(R.string.share_err_empty)
+    e is ApiException && e.code == "too_many_shares" -> ctx.getString(R.string.share_err_many)
+    e is ApiException && e.code == "too_large" -> ctx.getString(R.string.share_err_large)
     e is ApiException && e.code == "daily_limit" -> ctx.getString(R.string.err_daily_limit)
     e is ApiException && e.code == "reply_in_progress" -> ctx.getString(R.string.err_busy)
     e is ApiException && e.code == "voice_limit" -> ctx.getString(R.string.ai_voice_limit)

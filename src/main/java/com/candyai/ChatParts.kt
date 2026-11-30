@@ -343,6 +343,7 @@ internal fun AiActionRow(
     onResend: (() -> Unit)?,
     saved: Boolean = false,
     onSave: (() -> Unit)? = null,
+    onShareUpTo: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     Row(
@@ -374,6 +375,13 @@ internal fun AiActionRow(
                     leadingIcon = { Icon(painterResource(R.drawable.ic_like), contentDescription = null, modifier = Modifier.size(18.dp).graphicsLayer { scaleY = -1f }) },
                     onClick = { more = false; onDislike() },
                 )
+                if (onShareUpTo != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.share_menu_upto)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { more = false; onShareUpTo() },
+                    )
+                }
                 if (onResend != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.ai_act_resend)) },

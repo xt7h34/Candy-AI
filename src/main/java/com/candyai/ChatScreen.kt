@@ -182,6 +182,7 @@ fun ChatScreen(
     var agentActions by remember { mutableStateOf<List<AgentAction>>(emptyList()) }
     var research by remember { mutableStateOf<List<String>>(emptyList()) }
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
+    var shareUpTo by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf(false) }                      // the message box holds an old message being reworded
     val altPick = remember { mutableStateMapOf<Long, Int>() }              // which version of a re-answered reply is on the screen
     var viewImage by remember { mutableStateOf<AttRef?>(null) }            // a picture shown full screen
@@ -858,6 +859,7 @@ fun ChatScreen(
                                 onDislike = { react(m.n, if (m.react == -1) 0 else -1) },
                                 onCopy = { copyAiText(ctx, shown.text) },
                                 onShare = { shareFor = shown },
+                                onShareUpTo = { shareUpTo = m.n },
                                 // answering again only makes sense for the last reply
                                 onResend = if (!sending && i == msgs.lastIndex) ({ regenerate() }) else null,
                                 saved = Favs.isSaved(m.n),
@@ -1013,6 +1015,13 @@ fun ChatScreen(
 
     reminderAsk?.let { a -> NoteReminderFlow(a, onFinished = { reminderAsk = null }) }
     if (agentActions.isNotEmpty()) ActionConfirm(agentActions) { agentActions = emptyList() }
+
+    shareUpTo?.let { upto ->
+        val cid = convId
+        if (cid != null) {
+            ShareCopyDialog(cid, upto) { shareUpTo = null }
+        }
+    }
 
     shareFor?.let { target ->
         AlertDialog(

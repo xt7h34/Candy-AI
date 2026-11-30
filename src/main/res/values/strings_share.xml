@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">مشاركة نسخة من المحادثة</string>
+    <string name="share_body_all">هتتاخد نسخة من المحادثة كلها دلوقتي. اللي يفتح الكود بيحفظها في حسابه ويكمّل عليها لوحده، ومحادثتك ما بتتأثرش: رسايله الجديدة ما بتوصلكش ورسايلك الجديدة ما بتوصلوش. الذاكرة والفيديوهات مبتتنسخش. الكود شغّال 30 يوم، وأي حد معاه الكود يقدر يفتحها، فابعته للي تثق فيه بس.</string>
+    <string name="share_body_upto">هتتاخد نسخة من المحادثة لحد الرسالة دي دلوقتي. اللي يفتح الكود بيحفظها في حسابه ويكمّل عليها لوحده، ومحادثتك ما بتتأثرش: رسايله الجديدة ما بتوصلكش ورسايلك الجديدة ما بتوصلوش. الذاكرة والفيديوهات مبتتنسخش. الكود شغّال 30 يوم، وأي حد معاه الكود يقدر يفتحها، فابعته للي تثق فيه بس.</string>
+    <string name="share_create">إنشاء الكود</string>
+    <string name="share_done">اتعملت نسخة فيها %1$d رسالة. ابعت الكود لصاحبك:</string>
+    <string name="share_expiry">شغّال لحد %1$s</string>
+    <string name="share_send">مشاركة</string>
+    <string name="share_copy_btn">نسخ الكود</string>
+    <string name="share_copied">اتنسخ</string>
+    <string name="share_revoke">إلغاء الكود</string>
+    <string name="share_revoked">اتلغى الكود</string>
+    <string name="share_done_btn">تم</string>
+    <string name="share_text">شاركتلك محادثة على كاندي 🍬\nافتح الرابط: %1$s\nأو افتح كاندي، واضغط زر استقبال محادثة (في القايمة الجانبية) والصق الكود:\n%2$s</string>
+    <string name="share_menu">شارك نسخة</string>
+    <string name="share_menu_upto">شارك المحادثة لحد هنا</string>
+    <string name="share_open_title">استقبال محادثة مشتركة</string>
+    <string name="share_open_hint">الصق الكود أو الرابط اللي وصلك</string>
+    <string name="share_open_go">فتح</string>
+    <string name="share_open_paste">لصق</string>
+    <string name="share_open_bad">الكود مش مظبوط</string>
+    <string name="share_in_title">محادثة مشتركة معاك</string>
+    <string name="share_in_from">من %1$s</string>
+    <string name="share_in_someone">حد</string>
+    <string name="share_in_body">%1$d رسالة. هتتحفظ كنسخة في حسابك وتكمّل عليها لوحدك.</string>
+    <string name="share_in_save">حفظ نسخة</string>
+    <string name="share_err_gone">الكود ده مش شغال (اتلغى أو انتهت صلاحيته).</string>
+    <string name="share_err_empty">المحادثة فاضية، مفيش حاجة تتشارك.</string>
+    <string name="share_err_many">عندك 20 كود شغّالين. الغي واحد الأول.</string>
+    <string name="share_err_large">المرفقات كبيرة أوي على المشاركة.</string>
+</resources>

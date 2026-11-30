@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         Favs.load()
         // not after a restart (language change): the intent still carries the old request
         if (savedInstanceState == null) pendingConv = intent?.getStringExtra("open_conv")
+        if (savedInstanceState == null) ShareInbox.fromIntent(intent)
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
         if (savedInstanceState == null) pendingArtifact = intent?.getStringExtra("open_artifact")
         if (savedInstanceState == null) pendingJar = intent?.getStringExtra("open_jar")
@@ -82,6 +83,7 @@ class MainActivity : ComponentActivity() {
                     if (loggedIn) {
                         CandyApp(pendingConv, { pendingConv = null }, pendingSugar, { pendingSugar = null }, pendingArtifact, { pendingArtifact = null }, pendingJar) { pendingJar = null }
                         ProfileGate()
+                        ShareReceiver(onOpenChat = { pendingConv = it })
                     } else {
                         val scope = rememberCoroutineScope()
                         var googleBusy by remember { mutableStateOf(false) }
@@ -140,6 +142,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.getStringExtra("open_conv")?.let { pendingConv = it }
+        ShareInbox.fromIntent(intent)
         intent.getStringExtra("open_sugar")?.let { pendingSugar = it }
         intent.getStringExtra("open_artifact")?.let { pendingArtifact = it }
         intent.getStringExtra("open_jar")?.let { pendingJar = it }

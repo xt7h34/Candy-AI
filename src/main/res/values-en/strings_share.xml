@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Share a copy of this chat</string>
+    <string name="share_body_all">A copy of the whole chat is taken now. Whoever opens the code saves it in their account and continues on their own: your chat is not affected, their new messages never reach you and yours never reach them. Memory and videos are not copied. The code works for 30 days and anyone who has it can open it, so send it only to people you trust.</string>
+    <string name="share_body_upto">A copy of the chat up to this message is taken now. Whoever opens the code saves it in their account and continues on their own: your chat is not affected, their new messages never reach you and yours never reach them. Memory and videos are not copied. The code works for 30 days and anyone who has it can open it, so send it only to people you trust.</string>
+    <string name="share_create">Create code</string>
+    <string name="share_done">A copy with %1$d messages is ready. Send this code to your friend:</string>
+    <string name="share_expiry">Works until %1$s</string>
+    <string name="share_send">Share</string>
+    <string name="share_copy_btn">Copy code</string>
+    <string name="share_copied">Copied</string>
+    <string name="share_revoke">Revoke code</string>
+    <string name="share_revoked">Code revoked</string>
+    <string name="share_done_btn">Done</string>
+    <string name="share_text">I shared a chat with you on Candy 🍬\nOpen the link: %1$s\nOr open Candy, tap the receive-a-chat button (in the side menu) and paste the code:\n%2$s</string>
+    <string name="share_menu">Share a copy</string>
+    <string name="share_menu_upto">Share the chat up to here</string>
+    <string name="share_open_title">Receive a shared chat</string>
+    <string name="share_open_hint">Paste the code or the link you received</string>
+    <string name="share_open_go">Open</string>
+    <string name="share_open_paste">Paste</string>
+    <string name="share_open_bad">That code does not look right</string>
+    <string name="share_in_title">A chat shared with you</string>
+    <string name="share_in_from">From %1$s</string>
+    <string name="share_in_someone">someone</string>
+    <string name="share_in_body">%1$d messages. It will be saved as a copy in your account and you continue on your own.</string>
+    <string name="share_in_save">Save a copy</string>
+    <string name="share_err_gone">This code does not work (it was revoked or has expired).</string>
+    <string name="share_err_empty">The chat is empty, there is nothing to share.</string>
+    <string name="share_err_many">You already have 20 active codes. Revoke one first.</string>
+    <string name="share_err_large">The attachments are too large to share.</string>
+</resources>
