@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +39,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -148,8 +150,9 @@ fun ConversationsDrawer(
     else RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
 
     ModalDrawerSheet(
+        modifier = Modifier.clip(shape).screenBg(),
         drawerShape = shape,
-        drawerContainerColor = c.bg,
+        drawerContainerColor = glassContainer(c.bg),
         drawerContentColor = c.text,
         drawerTonalElevation = 0.dp,
     ) {
@@ -262,7 +265,9 @@ fun ConversationsDrawer(
                             DropdownMenu(
                                 expanded = menuFor == conv.id,
                                 onDismissRequest = { menuFor = null },
-                                modifier = Modifier.background(c.surface),
+                                containerColor = glassContainer(MenuDefaults.containerColor),
+                                shape = glassMenuShape(),
+                                modifier = Modifier.glassBg(glassMenuShape(), c.surface),
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (conv.pinned) R.string.chat_unpin else R.string.chat_pin), color = c.text) },
@@ -339,8 +344,9 @@ fun ConversationsDrawer(
     renaming?.let { conv ->
         var text by remember(conv.id) { mutableStateOf(conv.title) }
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { renaming = null },
-            containerColor = c.surface,
+            containerColor = glassContainer(c.surface),
             titleContentColor = c.text,
             title = { Text(stringResource(R.string.chat_rename_title)) },
             text = {
@@ -377,8 +383,9 @@ fun ConversationsDrawer(
 
     deleting?.let { conv ->
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { deleting = null },
-            containerColor = c.surface,
+            containerColor = glassContainer(c.surface),
             titleContentColor = c.text,
             textContentColor = c.subtext,
             title = { Text(stringResource(R.string.delete_title)) },

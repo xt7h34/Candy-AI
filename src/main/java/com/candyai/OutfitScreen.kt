@@ -119,7 +119,7 @@ fun OutfitScreen(onBack: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                    .background(c.surface.copy(alpha = 0.94f))
+                    .glassBg(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), c.surface.copy(alpha = 0.94f))
                     .navigationBarsPadding()
                     .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 18.dp),
             ) {

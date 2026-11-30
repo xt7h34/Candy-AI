@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -376,6 +377,8 @@ internal fun UpdatePrompt() {
     if (!open || info == null) return
 
     AlertDialog(
+        containerColor = glassContainer(AlertDialogDefaults.containerColor),
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = { if (status != US_DOWNLOADING) UpdateState.postponed = true },
         title = { Text(stringResource(R.string.upd_dialog_title)) },
         text = {

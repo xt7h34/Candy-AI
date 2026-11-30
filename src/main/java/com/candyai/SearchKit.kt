@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
     val c = LocalCandy.current
     val focus = LocalFocusManager.current
-    Surface(
+    GlassSurface(
         shape = CircleShape,
         color = c.surface,
         border = BorderStroke(1.dp, c.border),

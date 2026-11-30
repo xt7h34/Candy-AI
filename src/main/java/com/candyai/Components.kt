@@ -166,7 +166,7 @@ fun EmptyState(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Box(
-            Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).glassBg(RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) { icon() }
         Text(message, color = c.subtext, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)

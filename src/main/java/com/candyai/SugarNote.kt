@@ -1,6 +1,7 @@
 package com.candyai
 
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Surface
@@ -314,8 +315,9 @@ private fun NoteEditor(note: Note?, onDismiss: () -> Unit, onSave: (String, Int,
     if (picking) DateTimePicker(remindAt, onPicked = { remindAt = it; picking = false }, onDismiss = { picking = false })
 
     AlertDialog(
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
-        containerColor = paper,
+        containerColor = glassContainer(paper),
         titleContentColor = ink,
         title = { Text(stringResource(if (note == null) R.string.sugar_new else R.string.sugar_edit), color = ink) },
         text = {

@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -707,7 +708,8 @@ fun ChatScreen(
 
     // the empty home screen (nothing sent yet): its cards sit on one soft veil that spans the whole screen width
     val homeEmpty = !loading && msgs.isEmpty() && error.isBlank() && failed == null && !sending
-    CompositionLocalProvider(LocalOpenImage provides { a: AttRef -> viewImage = a }) {
+    val chatBackdrop = rememberGlassBackdrop()
+    CompositionLocalProvider(LocalOpenImage provides { a: AttRef -> viewImage = a }, LocalGlassBackdrop provides chatBackdrop) {
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
             // watches every touch without consuming it; once a second is enough to keep her awake
@@ -720,7 +722,10 @@ fun ChatScreen(
             }
         },
     ) {
-        CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
+        // what the glass looks through: the soft background with her on it
+        Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
+            CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
+        }
         if (homeEmpty) {
             // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides
             Box(
@@ -1011,8 +1016,9 @@ fun ChatScreen(
 
     shareFor?.let { target ->
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { shareFor = null },
-            containerColor = cs.surfaceContainerHigh,
+            containerColor = glassContainer(cs.surfaceContainerHigh),
             titleContentColor = cs.onSurface,
             title = { Text(stringResource(R.string.ai_share_title)) },
             text = {

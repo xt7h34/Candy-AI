@@ -312,7 +312,7 @@ internal fun CandyStage(animated: Boolean, talkTick: Int, talkMs: Long, lastActi
                     val s = side.roundToPx()
                     val p = measurable.measure(Constraints.fixed(s, s))
                     layout(constraints.maxWidth, s) { p.place(left.roundToPx(), 0) }
-                },
+                }.stageFade(),
             ) {
                 Image(
                     painter = painterResource(R.drawable.candy_stage_bg),
@@ -382,7 +382,7 @@ internal fun CandyStage(animated: Boolean, talkTick: Int, talkMs: Long, lastActi
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .height(side * 0.38f)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, bg))),
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, if (CandyGlass.current == GlassStyle.Solid) bg else Color.Transparent))),
                 )
             }
         }

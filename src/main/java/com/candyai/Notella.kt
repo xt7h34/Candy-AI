@@ -2,6 +2,7 @@ package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -262,8 +263,9 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
         val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.accent, unfocusedBorderColor = c.border, cursorColor = c.accent)
         val fieldStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 15.sp)
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { pasting = false },
-            containerColor = c.surface, titleContentColor = c.text,
+            containerColor = glassContainer(c.surface), titleContentColor = c.text,
             title = { Text(stringResource(R.string.notella_paste_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -311,8 +313,9 @@ private fun NotebookEditor(notebook: Notebook?, onDismiss: () -> Unit, onSave: (
     var confirmDelete by remember { mutableStateOf(false) }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
-        containerColor = c.surface, titleContentColor = c.text,
+        containerColor = glassContainer(c.surface), titleContentColor = c.text,
         title = { Text(stringResource(if (notebook == null) R.string.notella_new else R.string.notella_edit)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -341,8 +344,9 @@ private fun NotebookEditor(notebook: Notebook?, onDismiss: () -> Unit, onSave: (
 
     if (confirmDelete && onDelete != null) {
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { confirmDelete = false },
-            containerColor = c.surface, titleContentColor = c.text, textContentColor = c.subtext,
+            containerColor = glassContainer(c.surface), titleContentColor = c.text, textContentColor = c.subtext,
             title = { Text(stringResource(R.string.notella_delete_title)) },
             text = { Text(stringResource(R.string.notella_delete_body)) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },

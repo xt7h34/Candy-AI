@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -303,8 +304,9 @@ private fun ContactResolver(a: AgentAction, onResult: (AgentAction?) -> Unit) {
     val m = matches
     if (m != null) {
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { onResult(null) },
-            containerColor = c.surface,
+            containerColor = glassContainer(c.surface),
             title = { Text(stringResource(R.string.agent_pick_contact, a.arg(0)), color = c.text) },
             text = {
                 Column {
@@ -354,8 +356,9 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
         ready == null -> LaunchedEffect(a) { cur = a }
         AgentActions.group(ready) in Store.autoActions -> LaunchedEffect(ready) { perform(ready) }
         else -> AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { onDone() },
-            containerColor = c.surface,
+            containerColor = glassContainer(c.surface),
             title = { Text(stringResource(R.string.agent_ask_title), color = c.text) },
             text = {
                 Column {

@@ -67,7 +67,7 @@ fun TourScreen(onDone: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
             ) {
                 Box(
-                    Modifier.size(132.dp).clip(RoundedCornerShape(40.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    Modifier.size(132.dp).clip(RoundedCornerShape(40.dp)).glassBg(RoundedCornerShape(40.dp), MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) { Text(p.emoji, fontSize = 60.sp) }
                 Text(stringResource(p.title), color = c.text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -179,8 +180,9 @@ fun FavoritesScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
 
     deleting?.let { f ->
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { deleting = null },
-            containerColor = c.surface,
+            containerColor = glassContainer(c.surface),
             titleContentColor = c.text,
             textContentColor = c.subtext,
             title = { Text(stringResource(R.string.fav_delete_title)) },

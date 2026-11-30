@@ -2,6 +2,7 @@ package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.activity.compose.BackHandler
@@ -237,8 +238,9 @@ private fun ProjectEditor(project: Project?, onDismiss: () -> Unit, onSave: (Str
     val fieldStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 15.sp)
 
     AlertDialog(
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
-        containerColor = c.surface,
+        containerColor = glassContainer(c.surface),
         titleContentColor = c.text,
         title = { Text(stringResource(if (project == null) R.string.project_new else R.string.project_edit)) },
         text = {
@@ -274,8 +276,9 @@ private fun ProjectEditor(project: Project?, onDismiss: () -> Unit, onSave: (Str
 
     if (confirmDelete && onDelete != null) {
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { confirmDelete = false },
-            containerColor = c.surface, titleContentColor = c.text, textContentColor = c.subtext,
+            containerColor = glassContainer(c.surface), titleContentColor = c.text, textContentColor = c.subtext,
             title = { Text(stringResource(R.string.project_delete_title)) },
             text = { Text(stringResource(R.string.project_delete_body)) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
@@ -291,8 +294,9 @@ fun MoveToProjectDialog(current: String?, onDismiss: () -> Unit, onPick: (String
     var projects by remember { mutableStateOf<List<Project>?>(null) }
     LaunchedEffect(Unit) { projects = try { Api.projects() } catch (_: Exception) { emptyList() } }
     AlertDialog(
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
-        containerColor = c.surface, titleContentColor = c.text,
+        containerColor = glassContainer(c.surface), titleContentColor = c.text,
         title = { Text(stringResource(R.string.project_move)) },
         text = {
             val list = projects

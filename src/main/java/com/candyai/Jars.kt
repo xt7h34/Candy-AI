@@ -1,6 +1,8 @@
 package com.candyai
 
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
@@ -111,7 +113,7 @@ internal fun JarCard(id: String, title: String, changed: Int, failed: Int) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val open = LocalOpenJar.current
-    Surface(
+    GlassSurface(
         shape = RoundedCornerShape(16.dp), color = c.bg, border = BorderStroke(1.dp, c.border),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { if (open != null) open(id) else launchJar(ctx, id) },
     ) {
@@ -233,7 +235,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = c.subtext) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = menu, onDismissRequest = { menu = false }) {
                         if (j.versions.size > 1) DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_versions)) },
                             leadingIcon = { Icon(Icons.Rounded.History, null) },
@@ -317,6 +319,8 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
 
     if (versionsMenu && j != null) {
         AlertDialog(
+            containerColor = glassContainer(AlertDialogDefaults.containerColor),
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { versionsMenu = false },
             confirmButton = { TextButton(onClick = { versionsMenu = false }) { Text(stringResource(R.string.cancel)) } },
             title = { Text(stringResource(R.string.artifact_versions)) },
@@ -342,6 +346,8 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     if (renaming && j != null) {
         var name by remember { mutableStateOf(j.title) }
         AlertDialog(
+            containerColor = glassContainer(AlertDialogDefaults.containerColor),
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { renaming = false },
             title = { Text(stringResource(R.string.artifact_rename)) },
             text = { OutlinedTextField(value = name, onValueChange = { name = it.take(60) }, singleLine = true) },
@@ -358,6 +364,8 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     }
     if (deleting && j != null) {
         AlertDialog(
+            containerColor = glassContainer(AlertDialogDefaults.containerColor),
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.jar_delete_title)) },
             text = { Text(stringResource(R.string.jar_delete_body)) },

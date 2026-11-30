@@ -2,6 +2,8 @@ package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.AlertDialogDefaults
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -249,7 +251,7 @@ private fun ArtifactChip(id: String, type: String, title: String) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val open = LocalOpenArtifact.current
-    Surface(
+    GlassSurface(
         shape = RoundedCornerShape(16.dp), color = c.bg, border = BorderStroke(1.dp, c.border),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { if (open != null) open(id) else launchArtifact(ctx, id) },
     ) {
@@ -499,7 +501,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = c.subtext) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_share)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Send, null) },
@@ -585,6 +587,8 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
 
     if (versionsMenu && a != null) {
         AlertDialog(
+            containerColor = glassContainer(AlertDialogDefaults.containerColor),
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { versionsMenu = false },
             confirmButton = { TextButton(onClick = { versionsMenu = false }) { Text(stringResource(R.string.cancel)) } },
             title = { Text(stringResource(R.string.artifact_versions)) },
@@ -610,6 +614,8 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     if (renaming && a != null) {
         var name by remember { mutableStateOf(a.title) }
         AlertDialog(
+            containerColor = glassContainer(AlertDialogDefaults.containerColor),
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { renaming = false },
             title = { Text(stringResource(R.string.artifact_rename)) },
             text = { OutlinedTextField(value = name, onValueChange = { name = it.take(60) }, singleLine = true) },
@@ -626,6 +632,8 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     }
     if (deleting && a != null) {
         AlertDialog(
+            containerColor = glassContainer(AlertDialogDefaults.containerColor),
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.artifact_delete_title)) },
             text = { Text(stringResource(R.string.artifact_delete_body)) },

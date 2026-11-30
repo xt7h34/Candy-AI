@@ -450,7 +450,7 @@ fun SeeCapsule(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
-        Surface(
+        GlassSurface(
             shape = RoundedCornerShape(if (grown) 26.dp else 30.dp),
             color = cs.surfaceContainerHigh,
             shadowElevation = 10.dp,
@@ -505,9 +505,9 @@ fun SeeCapsule(
                 val actionButton: @Composable () -> Unit = {
                     val showMic = input.isBlank() && !chat.sending && chat.pending.isEmpty()
                     val active = chat.sending || chat.recording || (!chat.listening && (showMic || input.isNotBlank() || chat.pending.isNotEmpty()))
-                    Surface(
+                    GlassSurface(
                         shape = CircleShape,
-                        color = if (active) candy.cta else cs.surfaceContainerHighest,
+                        glass = !active, color = if (active) candy.cta else cs.surfaceContainerHighest,
                         modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = active) {
                             if (chat.sending) chat.stop() else if (chat.recording || showMic) onMic() else submit()
                         },

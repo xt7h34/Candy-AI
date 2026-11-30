@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -166,8 +167,9 @@ object ExportKit {
 fun ExportChoiceDialog(onText: () -> Unit, onPdf: () -> Unit, onDismiss: () -> Unit) {
     val c = LocalCandy.current
     AlertDialog(
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
-        containerColor = c.surface,
+        containerColor = glassContainer(c.surface),
         titleContentColor = c.text,
         title = { Text(stringResource(R.string.export_title)) },
         text = {

@@ -2,6 +2,7 @@ package com.candyai
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,8 +78,9 @@ fun HomeSetupDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
     }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
-        containerColor = c.surface,
+        containerColor = glassContainer(c.surface),
         title = { Text(stringResource(R.string.home_title), color = c.text) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

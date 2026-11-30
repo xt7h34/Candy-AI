@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -314,9 +315,9 @@ fun MemoryScreen(onBack: () -> Unit) {
                 }
             }
             val canAdd = draft.isNotBlank()
-            Surface(
+            GlassSurface(
                 shape = CircleShape,
-                color = if (canAdd) c.cta else cs.surfaceContainerHigh,
+                glass = !canAdd, color = if (canAdd) c.cta else cs.surfaceContainerHigh,
                 modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = canAdd) { add() },
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -328,8 +329,9 @@ fun MemoryScreen(onBack: () -> Unit) {
 
     if (confirmAll) {
         AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { confirmAll = false },
-            containerColor = cs.surfaceContainerHigh,
+            containerColor = glassContainer(cs.surfaceContainerHigh),
             text = { Text(stringResource(R.string.ai_mem_clear_q), color = cs.onSurface) },
             confirmButton = { TextButton(onClick = { confirmAll = false; removeAll() }) { Text(stringResource(R.string.ai_delete), color = cs.error) } },
             dismissButton = { TextButton(onClick = { confirmAll = false }) { Text(stringResource(R.string.cancel), color = cs.onSurfaceVariant) } },

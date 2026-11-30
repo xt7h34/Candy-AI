@@ -136,7 +136,7 @@ private fun SoonButton(icon: ImageVector, label: String) {
         Icon(icon, null, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Surface(shape = CircleShape, color = c.surface) {
+        GlassSurface(shape = CircleShape, color = c.surface) {
             Text(stringResource(R.string.login_soon), color = c.subtext, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
         }
     }

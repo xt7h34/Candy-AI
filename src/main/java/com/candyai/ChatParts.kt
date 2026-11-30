@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -287,7 +288,7 @@ internal fun AiBubble(m: AiMsg) {
 
 @Composable
 internal fun MemChip(label: String, onClick: () -> Unit) {
-    Surface(
+    GlassSurface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
         modifier = Modifier.clip(CircleShape).clickable(onClick = onClick),
@@ -367,7 +368,7 @@ internal fun AiActionRow(
         Box {
             // tinted while a dislike is set, so the state is not hidden inside the menu
             AiActionIcon(rememberVectorPainter(Icons.Rounded.MoreVert), R.string.ai_act_more, react == -1, size = 22.dp, onClick = { more = true })
-            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+            DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = more, onDismissRequest = { more = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.ai_act_dislike)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_like), contentDescription = null, modifier = Modifier.size(18.dp).graphicsLayer { scaleY = -1f }) },
@@ -413,7 +414,7 @@ internal fun AiDayChip(label: String) {
 @Composable
 internal fun ResearchCard(steps: List<String>) {
     val c = MaterialTheme.colorScheme
-    androidx.compose.material3.Surface(
+    GlassSurface(
         shape = RoundedCornerShape(18.dp),
         color = c.secondaryContainer.copy(alpha = 0.65f),
         modifier = Modifier.fillMaxWidth(),
@@ -448,7 +449,7 @@ internal fun FailedBubble(text: String, reason: String, onResend: () -> Unit, on
         val cap = maxWidth * CandyDims.bubbleFraction
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
-                Modifier.widthIn(max = cap).clip(shape).background(cs.surfaceContainerHigh)
+                Modifier.widthIn(max = cap).clip(shape).glassBg(shape, cs.surfaceContainerHigh)
                     .border(1.5.dp, cs.error, shape).padding(horizontal = 14.dp, vertical = 10.dp),
             ) { Text(text, color = cs.onSurface, style = MaterialTheme.typography.bodyLarge) }
             Row(Modifier.widthIn(max = cap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

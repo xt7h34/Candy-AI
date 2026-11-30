@@ -353,7 +353,7 @@ fun RecordingBar(
     val primary = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val error = MaterialTheme.colorScheme.error
-    Surface(
+    GlassSurface(
         shape = pill,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().border(1.dp, primary.copy(alpha = 0.22f), pill),

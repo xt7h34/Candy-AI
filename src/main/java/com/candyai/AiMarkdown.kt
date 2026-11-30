@@ -819,7 +819,7 @@ private fun AiCodeBlock(lang: String, code: String) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(cs.surfaceContainerLowest),
+            .glassBg(RoundedCornerShape(12.dp), cs.surfaceContainerLowest),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),

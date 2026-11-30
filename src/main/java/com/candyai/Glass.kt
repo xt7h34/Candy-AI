@@ -1,5 +1,6 @@
 package com.candyai
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,14 +24,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -77,73 +83,94 @@ fun Modifier.screenBg(): Modifier {
     val base = this.background(LocalCandy.current.bg)
     if (CandyGlass.current == GlassStyle.Solid) return base
     val wall = if (glassDark()) R.drawable.candy_wall_dark else R.drawable.candy_wall_light
-    return base.paint(painterResource(wall), sizeToIntrinsics = false, contentScale = ContentScale.Crop, alpha = 0.78f)
+    return base.paint(painterResource(wall), sizeToIntrinsics = false, contentScale = ContentScale.Crop, alpha = 0.96f)
 }
 
-/** The see-through look of [style] (the current one by default) on [shape]: a fill, and a light edge. */
-@Composable
-fun Modifier.glassFill(shape: Shape, style: GlassStyle = CandyGlass.current, dark: Boolean = glassDark()): Modifier {
+/** What a style is made of: a tint over the picture behind, a light edge, how much the picture behind is blurred, and whether the edge bends it (Liquid). */
+internal class GlassLook(
+    val fill: Brush,
+    val rim: Brush,
+    val rimWidth: Dp,
+    val blurDp: Float,
+    val lens: Boolean,
+    val sat: Float,
+)
+
+private fun glassLook(style: GlassStyle, dark: Boolean): GlassLook {
     val white = Color.White
-    val look: Triple<Brush, Brush, Float> = when (style) {
+    return when (style) {
         GlassStyle.Solid -> {
             val f = if (dark) Color(0xFF3A1F4D) else Color(0xFFFFF3C7)
             val r = if (dark) Color(0xFF5A3573) else Color(0xFFEFE6C8)
-            Triple(Brush.linearGradient(listOf(f, f)), Brush.linearGradient(listOf(r, r)), 1f)
+            GlassLook(Brush.linearGradient(listOf(f, f)), Brush.linearGradient(listOf(r, r)), 1.dp, 0f, false, 1f)
         }
-        GlassStyle.Frosted -> Triple(
+        GlassStyle.Frosted -> GlassLook(
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.20f), white.copy(alpha = 0.07f)) else listOf(white.copy(alpha = 0.78f), white.copy(alpha = 0.55f)),
+                if (dark) listOf(white.copy(alpha = 0.16f), white.copy(alpha = 0.07f)) else listOf(white.copy(alpha = 0.62f), white.copy(alpha = 0.42f)),
             ),
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.40f), white.copy(alpha = 0.14f)) else listOf(white.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.07f)),
+                if (dark) listOf(white.copy(alpha = 0.34f), white.copy(alpha = 0.08f)) else listOf(white.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.05f)),
             ),
-            1f,
+            1.dp, 26f, false, 1.5f,
         )
-        // very clear, with a bright edge on the light side and a faint one on the other
-        GlassStyle.Liquid -> Triple(
+        // clear and bright: little tint, a light edge that is strong where the light hits and faint on the other side
+        GlassStyle.Liquid -> GlassLook(
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.10f), white.copy(alpha = 0.03f)) else listOf(white.copy(alpha = 0.50f), white.copy(alpha = 0.22f)),
+                if (dark) listOf(white.copy(alpha = 0.09f), white.copy(alpha = 0.02f)) else listOf(white.copy(alpha = 0.40f), white.copy(alpha = 0.16f)),
             ),
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.95f), white.copy(alpha = 0.08f), white.copy(alpha = 0.08f), white.copy(alpha = 0.75f))
-                else listOf(white, Color.Black.copy(alpha = 0.06f), Color.Black.copy(alpha = 0.06f), white),
+                if (dark) listOf(white.copy(alpha = 0.85f), white.copy(alpha = 0.05f), white.copy(alpha = 0.05f), white.copy(alpha = 0.55f))
+                else listOf(white, Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.05f), white),
             ),
-            1.6f,
+            1.2.dp, 4f, true, 1.7f,
         )
-        GlassStyle.Tinted -> Triple(
+        GlassStyle.Tinted -> GlassLook(
             Brush.linearGradient(
-                if (dark) listOf(Color(0xFFFFD166).copy(alpha = 0.26f), Color(0xFFF7567C).copy(alpha = 0.22f))
-                else listOf(Color(0xFFFFD166).copy(alpha = 0.45f), Color(0xFFF7567C).copy(alpha = 0.30f)),
+                if (dark) listOf(Color(0xFFFFD166).copy(alpha = 0.24f), Color(0xFFF7567C).copy(alpha = 0.20f))
+                else listOf(Color(0xFFFFD166).copy(alpha = 0.42f), Color(0xFFF7567C).copy(alpha = 0.26f)),
             ),
             Brush.linearGradient(
-                if (dark) listOf(Color(0xFFFFE1A0).copy(alpha = 0.55f), Color(0xFFFFE1A0).copy(alpha = 0.30f))
-                else listOf(Color(0xFFF7567C).copy(alpha = 0.40f), Color(0xFFFFD166).copy(alpha = 0.50f)),
+                if (dark) listOf(Color(0xFFFFE1A0).copy(alpha = 0.50f), Color(0xFFFFE1A0).copy(alpha = 0.22f))
+                else listOf(Color(0xFFF7567C).copy(alpha = 0.34f), Color(0xFFFFD166).copy(alpha = 0.46f)),
             ),
-            1f,
+            1.dp, 22f, false, 1.6f,
         )
-        GlassStyle.Smoked -> Triple(
+        GlassStyle.Smoked -> GlassLook(
             Brush.linearGradient(
-                if (dark) listOf(Color(0xFF140820).copy(alpha = 0.58f), Color(0xFF140820).copy(alpha = 0.58f))
+                if (dark) listOf(Color(0xFF140820).copy(alpha = 0.50f), Color(0xFF140820).copy(alpha = 0.50f))
                 else listOf(Color(0xFF2B1B20).copy(alpha = 0.10f), Color(0xFF2B1B20).copy(alpha = 0.10f)),
             ),
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.14f), white.copy(alpha = 0.06f))
+                if (dark) listOf(white.copy(alpha = 0.14f), white.copy(alpha = 0.05f))
                 else listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.04f)),
             ),
-            1f,
+            1.dp, 30f, false, 1.2f,
         )
-        GlassStyle.Aurora -> Triple(
+        GlassStyle.Aurora -> GlassLook(
             Brush.linearGradient(
-                if (dark) listOf(white.copy(alpha = 0.08f), white.copy(alpha = 0.05f)) else listOf(white.copy(alpha = 0.62f), white.copy(alpha = 0.45f)),
+                if (dark) listOf(white.copy(alpha = 0.08f), white.copy(alpha = 0.04f)) else listOf(white.copy(alpha = 0.55f), white.copy(alpha = 0.38f)),
             ),
-            Brush.linearGradient(listOf(Color(0xFF7AA2FF), Color(0xFFB07CFF), Color(0xFFFF7AC8), Color(0xFF5EF0D0))),
-            1.6f,
+            Brush.linearGradient(
+                listOf(Color(0xFF7AA2FF).copy(alpha = 0.9f), Color(0xFFB07CFF).copy(alpha = 0.9f), Color(0xFFFF7AC8).copy(alpha = 0.9f), Color(0xFF5EF0D0).copy(alpha = 0.9f)),
+            ),
+            1.2.dp, 18f, false, 1.5f,
         )
     }
-    val fill = look.first
-    val rim = look.second
-    val rimWidth = look.third
-    return this.clip(shape).background(fill, shape).border(rimWidth.dp, rim, shape)
+}
+
+/**
+ * The see-through look of [style] (the current one by default) on [shape].
+ * With [heavy] and a backdrop behind the screen (Android 12+), it is the real thing: the picture behind is blurred (and bent at the edge for Liquid).
+ * Otherwise it is the flat version: a tint and a light edge over whatever is behind. [heavy] is for the few things worth the work: the chat bar, buttons, chips.
+ */
+@Composable
+fun Modifier.glassFill(shape: Shape, style: GlassStyle = CandyGlass.current, dark: Boolean = glassDark(), heavy: Boolean = true): Modifier {
+    val look = glassLook(style, dark)
+    val backdrop = LocalGlassBackdrop.current
+    if (heavy && backdrop != null && style != GlassStyle.Solid && Build.VERSION.SDK_INT >= 31) {
+        return this.backdropGlass(backdrop, shape, look)
+    }
+    return this.clip(shape).background(look.fill, shape).border(look.rimWidth, look.rim, shape)
 }
 
 /**
@@ -151,18 +178,18 @@ fun Modifier.glassFill(shape: Shape, style: GlassStyle = CandyGlass.current, dar
  * Use it where a `.background(colour)` panel was.
  */
 @Composable
-fun Modifier.glassBg(shape: Shape, solid: Color, solidBorder: Color? = null): Modifier {
+fun Modifier.glassBg(shape: Shape, solid: Color, solidBorder: Color? = null, heavy: Boolean = true): Modifier {
     if (CandyGlass.current == GlassStyle.Solid) {
         val m = this.background(solid, shape)
         return if (solidBorder != null) m.border(1.dp, solidBorder, shape) else m
     }
-    return this.glassFill(shape)
+    return this.glassFill(shape, heavy = heavy)
 }
 
 /**
  * Stands in for a `Surface(shape, color, border, modifier)` that is a panel, card or chip.
  * Solid: exactly that Surface. Glass: the same Surface, see-through, with the glass fill and edge.
- * [glass] = false keeps a coloured one (a picked chip, an active button) flat in every style.
+ * [glass] = false keeps a coloured one (a picked chip, an active button) flat in every style; [heavy] = false gives the flat see-through version instead of the real blur.
  */
 @Composable
 fun GlassSurface(
@@ -171,13 +198,43 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     border: BorderStroke? = null,
     glass: Boolean = true,
+    heavy: Boolean = true,
+    shadowElevation: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     if (!glass || CandyGlass.current == GlassStyle.Solid) {
-        Surface(shape = shape, color = color, border = border, modifier = modifier, content = content)
+        Surface(shape = shape, color = color, border = border, shadowElevation = shadowElevation, modifier = modifier, content = content)
     } else {
-        Surface(shape = shape, color = Color.Transparent, modifier = modifier.glassFill(shape), content = content)
+        Surface(shape = shape, color = Color.Transparent, modifier = modifier.glassFill(shape, heavy = heavy), content = content)
     }
+}
+
+/** A container colour that steps aside in glass (the panel is then drawn by [glassDialog]); the colour itself in Solid. */
+fun glassContainer(solid: Color): Color = if (CandyGlass.current == GlassStyle.Solid) solid else Color.Transparent
+
+/** The glass panel for a dialog or a menu (they bring their own shape); nothing in Solid. */
+@Composable
+fun Modifier.glassDialog(shape: Shape): Modifier = if (CandyGlass.current == GlassStyle.Solid) this else this.glassFill(shape)
+
+/** Menus are the small square corners in Solid and softly rounded in glass. */
+fun glassMenuShape(): Shape = if (CandyGlass.current == GlassStyle.Solid) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp)
+
+/**
+ * The fade at the bottom of the picture of her: Solid melts it into the screen colour (as before);
+ * glass fades it away, so the soft background shows through and there is no hard edge.
+ */
+@Composable
+fun Modifier.stageFade(): Modifier {
+    if (CandyGlass.current == GlassStyle.Solid) return this
+    return this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush = Brush.verticalGradient(0f to Color.Black, 0.60f to Color.Black, 1f to Color.Transparent),
+                blendMode = BlendMode.DstIn,
+            )
+        }
 }
 
 /** The choices in the settings: each one shows a small panel in that style over the café, and the picked one has a frame. */
@@ -208,7 +265,7 @@ private fun GlassSwatch(style: GlassStyle, picked: Boolean, modifier: Modifier, 
             contentAlignment = Alignment.Center,
         ) {
             // always shown the dark way, so the choices look the same in either theme
-            Box(Modifier.fillMaxWidth(0.76f).height(26.dp).glassFill(RoundedCornerShape(13.dp), style, true))
+            Box(Modifier.fillMaxWidth(0.76f).height(26.dp).glassFill(RoundedCornerShape(13.dp), style, true, false))
         }
         Text(
             stringResource(style.nameRes),

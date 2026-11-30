@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -196,7 +197,7 @@ object AttCache {
 @Composable
 fun AttachMenu(expanded: Boolean, onDismiss: () -> Unit, onCamera: () -> Unit, onGallery: () -> Unit, onFile: () -> Unit, onScreen: (() -> Unit)? = null, onCircle: (() -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = cs.surfaceContainerHigh) {
+    DropdownMenu(shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = expanded, onDismissRequest = onDismiss, containerColor = glassContainer(cs.surfaceContainerHigh)) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.attach_camera), color = cs.onSurface) },
             leadingIcon = { Icon(Icons.Rounded.CameraAlt, null, tint = cs.onSurfaceVariant) },
@@ -242,7 +243,7 @@ fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {
                 if (p.thumb != null) {
                     Image(p.thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)))
                 } else {
-                    Surface(shape = RoundedCornerShape(12.dp), color = cs.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {
+                    GlassSurface(shape = RoundedCornerShape(12.dp), color = cs.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {
                         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Icon(Icons.Rounded.AttachFile, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
                             Text(p.name, color = cs.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -284,7 +285,7 @@ fun AttachView(a: AttRef, large: Boolean = false) {
         // where the screen can show pictures full screen, a tap opens one; Candy's own pictures also get a save button
         val open = LocalOpenImage.current
         Box(
-            Modifier.size(if (large) 250.dp else 150.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHighest)
+            Modifier.size(if (large) 250.dp else 150.dp).clip(RoundedCornerShape(14.dp)).glassBg(RoundedCornerShape(14.dp), cs.surfaceContainerHighest)
                 .then(if (open != null && bmp != null) Modifier.clickable { open(a) } else Modifier),
         ) {
             bmp?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
