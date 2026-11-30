@@ -70,7 +70,7 @@ class CaptureService : Service() {
                 val w = dm.widthPixels
                 val h = dm.heightPixels
                 val bg = Handler(Looper.getMainLooper())
-                proj = getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)
+                proj = getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)!!
                 proj.registerCallback(object : MediaProjection.Callback() {}, bg)   // required before the display is created on Android 14+
                 reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
                 val vd = proj.createVirtualDisplay("candy-see", w, h, dm.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.surface, null, null)
