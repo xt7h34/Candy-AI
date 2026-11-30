@@ -747,10 +747,12 @@ fun ChatScreen(
         }
         // The living capsule. It floats over the chat, so growing never pushes the messages, and it sits beside the menu button.
         run {
-            val capAtStart = menuOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+            // the menu button is at the start side (or not); the capsule keeps clear of it, and by default sits on the other side
+            val menuAtStartTop = menuOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+            val capAtStart = if (LivePrefs.capsuleSide == 1) menuAtStartTop else !menuAtStartTop
             Box(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(top = 12.dp)
-                    .padding(start = if (capAtStart) 66.dp else 10.dp, end = if (capAtStart) 10.dp else 66.dp)
+                    .padding(start = if (menuAtStartTop) 66.dp else 10.dp, end = if (menuAtStartTop) 10.dp else 66.dp)
                     .zIndex(2f),
                 contentAlignment = if (capAtStart) Alignment.TopStart else Alignment.TopEnd,
             ) {

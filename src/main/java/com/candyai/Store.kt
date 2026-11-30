@@ -259,6 +259,11 @@ object Store {
         sp.edit().putString("capsule_soon", all.joinToString(",")).apply()
     }
 
+    /** Where the capsule sits: 0 on the other side of the screen from the menu button (default), 1 next to the menu button. */
+    var capsuleSide: Int
+        get() = sp.getInt("capsule_side", 0).coerceIn(0, 1)
+        set(v) { sp.edit().putInt("capsule_side", v.coerceIn(0, 1)).apply() }
+
     // ───────────── v0.82: the account ─────────────
     /** This phone is signed in with Google. A "401" then means the server ended the session (signed out elsewhere, or the account was deleted), not "make a new guest". */
     var googleLinked: Boolean

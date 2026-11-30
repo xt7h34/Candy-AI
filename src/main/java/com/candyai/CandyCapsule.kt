@@ -314,14 +314,14 @@ private fun CapDot(cap: Cap, modifier: Modifier) {
 private fun CapBody(c: Cap, onAction: (CapAction) -> Unit) {
     when (c) {
         is Cap.Say -> SayBody(c, onAction)
-        is Cap.Reply -> Row(
-            Modifier.widthIn(min = 220.dp, max = 330.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AiAvatar(34.dp)
-            Text(c.text, color = LocalCandy.current.text, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
+        is Cap.Reply -> Text(
+            c.text,
+            color = LocalCandy.current.text,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(min = 200.dp, max = 330.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+        )
         else -> CompactBody(c)
     }
 }
@@ -342,13 +342,12 @@ private fun CompactBody(c: Cap) {
         else -> ""
     }
     Row(
-        Modifier.height(40.dp).padding(horizontal = 12.dp),
+        Modifier.height(40.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BreathingAvatar(c == Cap.Idle)
         when (c) {
-            Cap.Idle -> Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor(c)))
+            Cap.Idle -> PulseDot(dotColor(c))
             Cap.Listening -> WaveBars(candy.cta)
             Cap.Thinking, Cap.Searching -> CircularProgressIndicator(Modifier.size(18.dp), color = candy.cta, strokeWidth = 2.5.dp)
             Cap.Success -> PopCheck()
@@ -370,14 +369,11 @@ private fun SayBody(c: Cap.Say, onAction: (CapAction) -> Unit) {
     val candy = LocalCandy.current
     val progress = remember(c) { Animatable(1f) }
     LaunchedEffect(c) { progress.animateTo(0f, tween(c.millis, easing = LinearEasing)) }
-    Column(Modifier.widthIn(min = 264.dp, max = 340.dp)) {
-        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                AiAvatar(40.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(c.title, color = candy.text, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (c.line != null) Text(c.line, color = candy.subtext, style = MaterialTheme.typography.bodyMedium)
-                }
+    Column(Modifier.widthIn(min = 240.dp, max = 340.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(c.title, color = candy.text, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (c.line != null) Text(c.line, color = candy.subtext, style = MaterialTheme.typography.bodyMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (ch in c.chips) ChipPill(ch.label, ch.primary, { onAction(ch.action) })
@@ -389,19 +385,21 @@ private fun SayBody(c: Cap.Say, onAction: (CapAction) -> Unit) {
     }
 }
 
-/** Her face breathes slowly while she waits. Still when she is in calm mode or the phone has animations off. */
+/** A small light that breathes slowly while she waits. Still in calm mode or when the phone has animations off. */
 @Composable
-private fun BreathingAvatar(active: Boolean) {
+private fun PulseDot(color: Color) {
     val animatorsOn = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
-    val animate = active && !LivePrefs.calm && animatorsOn
-    val t = rememberInfiniteTransition(label = "breathe")
+    val animate = !LivePrefs.calm && animatorsOn
+    val t = rememberInfiniteTransition(label = "pulse")
     val s by t.animateFloat(
         initialValue = 1f,
-        targetValue = 1.07f,
+        targetValue = 1.5f,
         animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "breatheScale",
+        label = "pulseScale",
     )
-    Box(Modifier.graphicsLayer { if (animate) { scaleX = s; scaleY = s } }) { AiAvatar(26.dp) }
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(14.dp)) {
+        Box(Modifier.size(8.dp).graphicsLayer { if (animate) { scaleX = s; scaleY = s; alpha = 1.9f - s } }.clip(CircleShape).background(color))
+    }
 }
 
 @Composable

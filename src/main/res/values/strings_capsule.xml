@@ -45,4 +45,8 @@
     <string name="capsule_look_full">كاملة</string>
     <string name="capsule_look_dot">نقطة</string>
     <string name="capsule_look_hidden">مخفية</string>
+    <string name="capsule_side_title">مكان الكبسولة</string>
+    <string name="capsule_side_hint">على الجنب التاني من الشاشة، أو جنب زرار القايمة.</string>
+    <string name="capsule_side_other">الجنب التاني</string>
+    <string name="capsule_side_menu">جنب القايمة</string>
 </resources>

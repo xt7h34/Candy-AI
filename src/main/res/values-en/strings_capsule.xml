@@ -45,4 +45,8 @@
     <string name="capsule_look_full">Full</string>
     <string name="capsule_look_dot">Dot</string>
     <string name="capsule_look_hidden">Hidden</string>
+    <string name="capsule_side_title">Capsule position</string>
+    <string name="capsule_side_hint">On the other side of the screen, or next to the menu button.</string>
+    <string name="capsule_side_other">Other side</string>
+    <string name="capsule_side_menu">Next to menu</string>
 </resources>

@@ -212,4 +212,12 @@ fun CandyMotionRows() {
             Choice(stringResource(R.string.capsule_look_hidden), look == 2) { LivePrefs.updateCapsuleLook(2) }
         }
     }
+    SettingDivider()
+    val side = LivePrefs.capsuleSide
+    SettingRow(stringResource(R.string.capsule_side_title), stringResource(R.string.capsule_side_hint)) {
+        Segmented {
+            Choice(stringResource(R.string.capsule_side_other), side == 0) { LivePrefs.updateCapsuleSide(0) }
+            Choice(stringResource(R.string.capsule_side_menu), side == 1) { LivePrefs.updateCapsuleSide(1) }
+        }
+    }
 }

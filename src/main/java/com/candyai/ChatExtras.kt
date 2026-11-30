@@ -73,6 +73,8 @@ object LivePrefs {
         private set
     var capsuleLook by mutableStateOf(0)
         private set
+    var capsuleSide by mutableStateOf(0)
+        private set
 
     fun load() {
         quick = Store.quickReplies
@@ -80,6 +82,7 @@ object LivePrefs {
         homeIcons = Store.homeIcons
         capsuleCare = Store.capsuleCare
         capsuleLook = Store.capsuleLook
+        capsuleSide = Store.capsuleSide
     }
 
     fun updateHomeIcons(v: Boolean) { Store.homeIcons = v; homeIcons = v }
@@ -87,6 +90,7 @@ object LivePrefs {
     fun updateCalm(v: Boolean) { Store.calmCandy = v; calm = v }
     fun updateCapsuleCare(v: Boolean) { Store.capsuleCare = v; capsuleCare = v }
     fun updateCapsuleLook(v: Int) { Store.capsuleLook = v; capsuleLook = v }
+    fun updateCapsuleSide(v: Int) { Store.capsuleSide = v; capsuleSide = v }
 }
 
 /**
