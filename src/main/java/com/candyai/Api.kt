@@ -59,6 +59,9 @@ data class SocialSettings(val friendCode: String, val username: String, val disc
 /** [relation]: self, friend, pending_out, pending_in, blocked or none. */
 data class Lookup(val user: PersonCard, val relation: String)
 
+/** Something the server noticed in what was said in the chat: an exam, an interview, a doctor... (see [CapsuleEvents]). */
+data class ChatEvent(val id: String, val event: String, val day: String, val time: String?, val morningDone: Boolean, val afterDone: Boolean)
+
 data class DeviceItem(val id: Long, val label: String, val lastSeenAt: Long, val current: Boolean)
 
 data class Project(val id: String, val name: String, val color: Int, val instructions: String, val count: Int, val updatedAt: Long)
@@ -396,6 +399,22 @@ object Api {
     }
 
     suspend fun deleteNote(id: String) { json("DELETE", "/notes/$id") }
+
+    // ───── events from the chat ─────
+    suspend fun events(): List<ChatEvent> {
+        val arr = json("GET", "/events").getJSONArray("events")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            ChatEvent(
+                o.getString("id"), o.getString("event"), o.getString("day"),
+                if (o.isNull("time")) null else o.optString("time").takeIf { t -> t.isNotBlank() },
+                o.optInt("morning_done", 0) == 1, o.optInt("after_done", 0) == 1,
+            )
+        }
+    }
+
+    /** action: "morning" (wished luck), "after" (asked how it went), "dismiss" (never bring it up again) */
+    suspend fun eventMark(id: String, action: String) { json("POST", "/events/$id", JSONObject().put("action", action)) }
 
     // ───── Notella ─────
     suspend fun notebooks(): List<Notebook> {

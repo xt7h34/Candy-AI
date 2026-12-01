@@ -98,6 +98,9 @@ internal sealed interface CapAction {
     data object Dismiss : CapAction
     data object OpenNotes : CapAction
     class Answer(val reply: String) : CapAction
+
+    /** An answer about an event from the chat: remember it (and tell the server), then say [reply] if there is one. */
+    class Mark(val id: String, val action: String, val reply: String?) : CapAction
 }
 
 /**
@@ -144,8 +147,17 @@ internal object CapsuleBrain {
         }
 
         val day = LocalDate.now().toString()
-        if (Store.capsuleDay == day) return null
         val hour = LocalTime.now().hour
+        // something the person said in the chat (an exam, an interview...): luck on the day, "how did it go" after. One card a day,
+        // and it counts as the day's one thing, so no greeting follows it
+        if (hour >= 5 && Store.capsuleEventDay != day) {
+            CapsuleEvents.pick(ctx)?.let { card ->
+                Store.capsuleEventDay = day
+                Store.capsuleDay = day
+                return card
+            }
+        }
+        if (Store.capsuleDay == day) return null
         if (hour < 5) return null // not in the middle of the night
         Store.capsuleDay = day
         return when {
@@ -218,6 +230,7 @@ internal fun CandyCapsule(
     LaunchedEffect(look) {
         if (look != 0) return@LaunchedEffect
         delay(1500)
+        if (Store.capsuleCare) CapsuleEvents.refresh() // the server may have noticed something new in the chat
         if (!busyNow && poseNow == StagePose.Idle && card == null) card = CapsuleBrain.next(ctx)
     }
     // typing, recording or sending: the card steps aside
@@ -288,6 +301,10 @@ internal fun CandyCapsule(
                     CapAction.Dismiss -> card = null
                     CapAction.OpenNotes -> { card = null; onOpenNotes() }
                     is CapAction.Answer -> card = Cap.Reply(action.reply)
+                    is CapAction.Mark -> {
+                        CapsuleEvents.mark(action.id, action.action)
+                        card = action.reply?.let { Cap.Reply(it) }
+                    }
                 }
             }
         }

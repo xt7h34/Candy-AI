@@ -259,6 +259,16 @@ object Store {
         sp.edit().putString("capsule_soon", all.joinToString(",")).apply()
     }
 
+    /** The events the server found in the chat, kept here so the capsule can decide without waiting for the network (see [CapsuleEvents]). */
+    var capsuleEventsJson: String
+        get() = sp.getString("capsule_events", "[]") ?: "[]"
+        set(v) { sp.edit().putString("capsule_events", v).apply() }
+
+    /** The day an event card was shown: one a day. */
+    var capsuleEventDay: String
+        get() = sp.getString("capsule_event_day", "") ?: ""
+        set(v) { sp.edit().putString("capsule_event_day", v).apply() }
+
     /** Where the capsule sits: 0 on the other side of the screen from the menu button (default), 1 next to the menu button. */
     var capsuleSide: Int
         get() = sp.getInt("capsule_side", 0).coerceIn(0, 1)
