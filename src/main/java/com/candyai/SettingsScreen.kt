@@ -94,6 +94,7 @@ fun SettingsScreen(
     onServerChanged: () -> Unit,
     onOpenTour: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
+    onOpenFriends: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -170,6 +171,13 @@ fun SettingsScreen(
                         },
                         onClick = onOpenAccount,
                         leading = { AvatarCircle(Store.profileAvatar, 40.dp) },
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                    )
+                    SettingDivider()
+                    SettingRow(
+                        title = stringResource(R.string.fr_title),
+                        hint = stringResource(R.string.st_title),
+                        onClick = onOpenFriends,
                         trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
                     )
                 }

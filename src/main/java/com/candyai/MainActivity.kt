@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         // not after a restart (language change): the intent still carries the old request
         if (savedInstanceState == null) pendingConv = intent?.getStringExtra("open_conv")
         if (savedInstanceState == null) ShareInbox.fromIntent(intent)
+        if (savedInstanceState == null) FriendInbox.fromIntent(intent)
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
         if (savedInstanceState == null) pendingArtifact = intent?.getStringExtra("open_artifact")
         if (savedInstanceState == null) pendingJar = intent?.getStringExtra("open_jar")
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
                         CandyApp(pendingConv, { pendingConv = null }, pendingSugar, { pendingSugar = null }, pendingArtifact, { pendingArtifact = null }, pendingJar) { pendingJar = null }
                         ProfileGate()
                         ShareReceiver(onOpenChat = { pendingConv = it })
+                        FriendReceiver()
                     } else {
                         val scope = rememberCoroutineScope()
                         var googleBusy by remember { mutableStateOf(false) }
@@ -143,6 +145,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         intent.getStringExtra("open_conv")?.let { pendingConv = it }
         ShareInbox.fromIntent(intent)
+        FriendInbox.fromIntent(intent)
         intent.getStringExtra("open_sugar")?.let { pendingSugar = it }
         intent.getStringExtra("open_artifact")?.let { pendingArtifact = it }
         intent.getStringExtra("open_jar")?.let { pendingJar = it }
@@ -178,6 +181,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var memoryOpen by remember { mutableStateOf(false) }
     var outfitOpen by remember { mutableStateOf(false) }
     var accountOpen by remember { mutableStateOf(false) }
+    var friendsOpen by remember { mutableStateOf(false) }
+    var statusOpen by remember { mutableStateOf(false) }
+    var rulesOpen by remember { mutableStateOf(false) }
     var favsOpen by remember { mutableStateOf(false) }
     var tourOpen by remember { mutableStateOf(!Store.tourDone) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -328,6 +334,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 onOpenOutfits = { outfitOpen = true },
                 onOpenTour = { tourOpen = true },
                 onOpenAccount = { accountOpen = true },
+                onOpenFriends = { friendsOpen = true },
                 onServerChanged = {
                     // another server means another account: start clean
                     listKey++
@@ -378,6 +385,24 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             BackHandler { outfitOpen = false }
             Box(Modifier.fillMaxSize().screenBg()) {
                 OutfitScreen(onBack = { outfitOpen = false })
+            }
+        }
+        if (friendsOpen) {
+            BackHandler { friendsOpen = false }
+            Box(Modifier.fillMaxSize().screenBg()) {
+                FriendsScreen(onBack = { friendsOpen = false }, onStatus = { statusOpen = true }, onAccount = { accountOpen = true })
+            }
+        }
+        if (statusOpen) {
+            BackHandler { statusOpen = false }
+            Box(Modifier.fillMaxSize().screenBg()) {
+                StatusScreen(onBack = { statusOpen = false }, onRules = { rulesOpen = true })
+            }
+        }
+        if (rulesOpen) {
+            BackHandler { rulesOpen = false }
+            Box(Modifier.fillMaxSize().screenBg()) {
+                AppRulesScreen(onBack = { rulesOpen = false })
             }
         }
         if (accountOpen) {

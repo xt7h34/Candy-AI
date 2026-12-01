@@ -34,6 +34,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- the home screen app (so the automatic status knows when you are on the home screen) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <application
@@ -61,6 +66,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="candyai" android:host="share" />
+            </intent-filter>
+            <!-- a friend's QR: candyai://friend/CODE -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="candyai" android:host="friend" />
             </intent-filter>
             <!-- long-press the app icon: "ask Candy" -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />

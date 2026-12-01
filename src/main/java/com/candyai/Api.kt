@@ -42,6 +42,23 @@ data class ShareInfo(val code: String, val count: Int, val expiresAt: Long)
 
 data class SharePreview(val title: String, val count: Int, val fromName: String, val fromUsername: String, val fromAvatar: Int)
 
+/** A status as the server sends it: [kind] is busy, study, sleep, work, free, custom, app or cat; [text] is the app name, the custom text or the category code. */
+data class FriendStatus(val kind: String, val text: String, val since: Long, val expiresAt: Long = 0L)
+
+data class PersonCard(val id: String, val name: String, val username: String, val avatar: Int, val gender: String)
+
+data class Friend(val card: PersonCard, val status: FriendStatus?, val canSeeMine: Boolean)
+
+data class FriendsData(val friends: List<Friend>, val incoming: List<PersonCard>, val outgoing: List<PersonCard>)
+
+data class MyStatus(val manual: FriendStatus?, val auto: FriendStatus?, val effective: FriendStatus?)
+
+/** [statusShare] is "all", "selected" or "none"; [allow] are the friends allowed to see it when it is "selected". */
+data class SocialSettings(val friendCode: String, val username: String, val discoverable: Boolean, val statusShare: String, val allow: Set<String>)
+
+/** [relation]: self, friend, pending_out, pending_in, blocked or none. */
+data class Lookup(val user: PersonCard, val relation: String)
+
 data class DeviceItem(val id: Long, val label: String, val lastSeenAt: Long, val current: Boolean)
 
 data class Project(val id: String, val name: String, val color: Int, val instructions: String, val count: Int, val updatedAt: Long)
@@ -236,6 +253,84 @@ object Api {
     }
 
     suspend fun deleteAccount() { json("DELETE", "/account") }
+
+    // ───── friends and status ─────
+    private fun cardOf(o: JSONObject) = PersonCard(o.getString("id"), o.optString("name"), o.optString("username"), o.optInt("avatar", 0), o.optString("gender"))
+
+    private fun statusOf(o: JSONObject?): FriendStatus? =
+        if (o == null) null else FriendStatus(o.optString("kind"), o.optString("text"), o.optLong("since"), o.optLong("expires_at", 0L))
+
+    private fun cards(arr: org.json.JSONArray): List<PersonCard> = (0 until arr.length()).map { cardOf(arr.getJSONObject(it)) }
+
+    suspend fun friends(): FriendsData {
+        val o = json("GET", "/friends")
+        val fr = o.getJSONArray("friends")
+        return FriendsData(
+            (0 until fr.length()).map {
+                val f = fr.getJSONObject(it)
+                Friend(cardOf(f), statusOf(f.optJSONObject("status")), f.optBoolean("can_see_mine", true))
+            },
+            cards(o.getJSONArray("incoming")), cards(o.getJSONArray("outgoing")),
+        )
+    }
+
+    suspend fun lookupUsername(u: String): Lookup {
+        val o = json("GET", "/users/lookup?u=" + java.net.URLEncoder.encode(u, "UTF-8"))
+        return Lookup(cardOf(o.getJSONObject("user")), o.optString("relation", "none"))
+    }
+
+    suspend fun lookupCode(code: String): Lookup {
+        val o = json("GET", "/users/lookup?code=" + java.net.URLEncoder.encode(code, "UTF-8"))
+        return Lookup(cardOf(o.getJSONObject("user")), o.optString("relation", "none"))
+    }
+
+    /** "pending" (a request was sent, the other person has to accept) or "friend". */
+    suspend fun requestFriend(username: String? = null, code: String? = null): String {
+        val b = JSONObject()
+        if (code != null) b.put("code", code) else b.put("username", username ?: "")
+        return json("POST", "/friends/request", b).optString("state", "pending")
+    }
+
+    suspend fun acceptFriend(id: String) { json("POST", "/friends/$id/accept", JSONObject()) }
+    suspend fun declineFriend(id: String) { json("POST", "/friends/$id/decline", JSONObject()) }
+    suspend fun removeFriend(id: String) { json("DELETE", "/friends/$id") }
+    suspend fun blockUser(id: String) { json("POST", "/friends/$id/block", JSONObject()) }
+    suspend fun unblockUser(id: String) { json("DELETE", "/blocks/$id") }
+    suspend fun blocked(): List<PersonCard> = cards(json("GET", "/blocks").getJSONArray("blocks"))
+    suspend fun allowStatus(id: String, allow: Boolean) { json("POST", "/friends/$id/allow", JSONObject().put("allow", allow)) }
+
+    private fun socialOf(o: JSONObject): SocialSettings {
+        val al = o.optJSONArray("allow")
+        return SocialSettings(
+            o.optString("friend_code"), o.optString("username"), o.optBoolean("discoverable", true), o.optString("status_share", "all"),
+            if (al == null) emptySet() else (0 until al.length()).map { al.getString(it) }.toSet(),
+        )
+    }
+
+    suspend fun social(): SocialSettings = socialOf(json("GET", "/social"))
+
+    suspend fun updateSocial(discoverable: Boolean? = null, statusShare: String? = null): SocialSettings {
+        val b = JSONObject()
+        if (discoverable != null) b.put("discoverable", discoverable)
+        if (statusShare != null) b.put("status_share", statusShare)
+        return socialOf(json("POST", "/social", b))
+    }
+
+    /** A new QR code: the old one stops working. */
+    suspend fun rotateFriendCode(): SocialSettings = socialOf(json("POST", "/social/code", JSONObject()))
+
+    private fun myStatusOf(o: JSONObject) = MyStatus(statusOf(o.optJSONObject("manual")), statusOf(o.optJSONObject("auto")), statusOf(o.optJSONObject("effective")))
+
+    suspend fun myStatus(): MyStatus = myStatusOf(json("GET", "/status"))
+
+    /** [source] is "manual" or "auto"; [ttlMin] only for manual (0 = until cleared). */
+    suspend fun setStatus(kind: String, text: String = "", source: String = "manual", ttlMin: Int = 0): MyStatus {
+        val b = JSONObject().put("kind", kind).put("text", text).put("source", source)
+        if (ttlMin > 0) b.put("ttl_min", ttlMin)
+        return myStatusOf(json("POST", "/status", b))
+    }
+
+    suspend fun clearStatus(source: String = "manual"): MyStatus = myStatusOf(json("DELETE", "/status?source=$source"))
 
     // ───── sharing a copy of a chat ─────
     /** Freezes a copy of the chat (all of it, or up to the server message id [upto]) and returns the code to send. */
@@ -566,6 +661,11 @@ fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "username_needs_account" -> ctx.getString(R.string.acc_err_needs_google)
     e is ApiException && e.code == "bad_name" -> ctx.getString(R.string.acc_err_name)
     e is ApiException && e.code == "slow_down" -> ctx.getString(R.string.acc_err_slow)
+    e is ApiException && e.code == "user_not_found" -> ctx.getString(R.string.fr_err_notfound)
+    e is ApiException && e.code == "needs_account" -> ctx.getString(R.string.fr_err_account)
+    e is ApiException && e.code == "you_blocked" -> ctx.getString(R.string.fr_err_blocked)
+    e is ApiException && e.code == "self" -> ctx.getString(R.string.fr_err_self)
+    e is ApiException && (e.code == "too_many_friends" || e.code == "too_many_requests") -> ctx.getString(R.string.fr_err_many)
     e is ApiException && e.code == "share_not_found" -> ctx.getString(R.string.share_err_gone)
     e is ApiException && e.code == "empty_conversation" -> ctx.getString(R.string.share_err_empty)
     e is ApiException && e.code == "too_many_shares" -> ctx.getString(R.string.share_err_many)

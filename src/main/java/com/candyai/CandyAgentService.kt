@@ -69,7 +69,12 @@ class CandyAgentService : AccessibilityService() {
 
     override fun attachBaseContext(base: Context) { super.attachBaseContext(Lang.wrap(base)) }
     override fun onServiceConnected() { inst = this }
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // the automatic status: which app just came to the front
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            event.packageName?.toString()?.let { StatusTracker.onForeground(applicationContext, it) }
+        }
+    }
     override fun onInterrupt() { stop() }
     override fun onDestroy() { stop(); inst = null; super.onDestroy() }
 

@@ -84,6 +84,7 @@ object Session {
             try { app.getSharedPreferences(f, Context.MODE_PRIVATE).edit().clear().apply() } catch (_: Exception) { }
         }
         try { Favs.load() } catch (_: Exception) { }
+        try { StatusPrefs.clearAll() } catch (_: Exception) { }
     }
 }
 
