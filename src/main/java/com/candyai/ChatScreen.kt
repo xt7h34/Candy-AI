@@ -195,6 +195,8 @@ fun ChatScreen(
     var voiceBusy by remember { mutableStateOf(-1L) }
     var listening by remember { mutableStateOf(false) }
     val recorder = remember { VoiceRecorder(ctx) }
+    val live = remember { LiveSpeech(ctx) }
+    var liveMode by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
     var recPaused by remember { mutableStateOf(false) }
     var limitReached by remember { mutableStateOf(false) }
@@ -548,7 +550,41 @@ fun ChatScreen(
     }
 
     // ───── talking to her: record, turn it into text on the server, send it and hear the answer ─────
+    // the phone's recogniser broke while she was speaking
+    fun liveFailed() {
+        if (live.text.isBlank()) {
+            // nothing was heard yet: go on the old way, record and turn it into text on the server
+            live.cancel()
+            liveMode = false
+            if (recorder.start()) {
+                recPaused = false
+                limitReached = false
+                recElapsed = 0L
+                amps.clear()
+            } else {
+                recording = false
+                showNote(R.string.voice_record_failed)
+            }
+        } else {
+            // some words were heard: keep them; the recording stops here and the person can send or delete
+            recPaused = true
+            limitReached = true
+        }
+    }
+
     fun startRecording() {
+        error = ""
+        // first choice: the words show while she speaks (the phone's own recogniser). If it cannot start, the old way
+        if (live.available() && live.start { liveFailed() }) {
+            liveMode = true
+            recording = true
+            recPaused = false
+            limitReached = false
+            recElapsed = 0L
+            amps.clear()
+            return
+        }
+        liveMode = false
         if (recorder.start()) {
             recording = true
             recPaused = false
@@ -574,7 +610,8 @@ fun ChatScreen(
     }
 
     fun discardVoice() {
-        recorder.cancel()
+        if (liveMode) live.cancel() else recorder.cancel()
+        liveMode = false
         recording = false
         recPaused = false
         limitReached = false
@@ -582,6 +619,21 @@ fun ChatScreen(
     }
 
     fun sendVoice() {
+        if (liveMode) {
+            liveMode = false
+            recording = false
+            recPaused = false
+            limitReached = false
+            amps.clear()
+            scope.launch {
+                listening = true
+                error = ""
+                val t = live.finish().trim()
+                listening = false
+                if (t.isEmpty()) showNote(R.string.ai_stt_empty) else sendText(t, true)
+            }
+            return
+        }
         val done = recorder.finish()
         recording = false
         recPaused = false
@@ -616,12 +668,13 @@ fun ChatScreen(
 
     LaunchedEffect(recording, recPaused) {
         while (recording) {
-            recElapsed = recorder.elapsedMs
+            recElapsed = if (liveMode) live.elapsedMs else recorder.elapsedMs
             if (!recPaused) {
-                amps.add((recorder.amplitude / 32767f).coerceIn(0f, 1f))
+                val level = if (liveMode) live.amplitude else recorder.amplitude
+                amps.add((level / 32767f).coerceIn(0f, 1f))
                 if (amps.size > 40) amps.removeAt(0)
                 if (recElapsed >= 60_000L) {
-                    recorder.pause()
+                    if (liveMode) live.pause() else recorder.pause()
                     recPaused = true
                     limitReached = true
                 }
@@ -633,6 +686,7 @@ fun ChatScreen(
     DisposableEffect(Unit) {
         onDispose {
             recorder.cancel()
+            live.cancel()
             VoicePlayer.stop()
         }
     }
@@ -923,6 +977,7 @@ fun ChatScreen(
         Column(Modifier.fillMaxWidth().onSizeChanged { composerH = it.height }) {
             // the message box, or the bar while you record
             if (recording) {
+                if (liveMode) LiveCaption(live.text)
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                     RecordingBar(
                         elapsedMs = recElapsed,
@@ -932,10 +987,10 @@ fun ChatScreen(
                         onDelete = { discardVoice() },
                         onTogglePause = {
                             if (recPaused) {
-                                recorder.resume()
+                                if (liveMode) live.resume() else recorder.resume()
                                 recPaused = false
                             } else {
-                                recorder.pause()
+                                if (liveMode) live.pause() else recorder.pause()
                                 recPaused = true
                             }
                         },
