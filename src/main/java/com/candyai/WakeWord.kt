@@ -152,6 +152,11 @@ class WakeService : Service() {
             stopSelf()                           // not allowed to start from the background (Android 14), or no microphone permission
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_PAUSE) {
+            busy = true                          // the chat is recording: the microphone is its
+            stopListening()
+            return START_STICKY
+        }
         if (intent?.action == ACTION_IDLE) busy = false
         if (speech == null && !busy) scope.launch { listen() }
         return START_STICKY
@@ -312,6 +317,7 @@ class WakeService : Service() {
     companion object {
         const val ACTION_STOP = "com.candyai.wake.STOP"
         const val ACTION_IDLE = "com.candyai.wake.IDLE"
+        const val ACTION_PAUSE = "com.candyai.wake.PAUSE"
         private const val CHANNEL = "candy_wake"
         private const val NOTE_ID = 4207
         private const val SPEECH_LEVEL = 2200
@@ -330,6 +336,11 @@ class WakeService : Service() {
         /** Called when the app comes to the screen: brings the listening back if it is on and something stopped it. */
         fun ensure(ctx: Context) {
             if (Store.wakeOn && WakeModel.ready(ctx) && micOk(ctx)) start(ctx)
+        }
+
+        /** The chat starts recording: stop listening for the wake word until [idle]. */
+        fun pause(ctx: Context) {
+            if (Store.wakeOn && alive) start(ctx, ACTION_PAUSE)
         }
 
         /** The panel that was opened by the wake word has closed: listen again. */

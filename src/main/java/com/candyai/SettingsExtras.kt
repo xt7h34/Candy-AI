@@ -124,6 +124,7 @@ fun PersonaSection() {
 fun VoiceSection() {
     var speed by remember { mutableStateOf(Store.voiceSpeed) }
     var auto by remember { mutableStateOf(Store.autoRead) }
+    var live by remember { mutableStateOf(Store.voiceLive) }
     SettingsSection(stringResource(R.string.settings_group_voice)) {
         SettingsRows {
             SettingRow(stringResource(R.string.voice_speed_title), stringResource(R.string.voice_speed_hint)) {
@@ -140,6 +141,13 @@ fun VoiceSection() {
                 stringResource(R.string.auto_read_hint),
                 onClick = { auto = !auto; Store.autoRead = auto },
                 trailing = { Switch(checked = auto, onCheckedChange = null) },
+            )
+            SettingDivider()
+            SettingRow(
+                stringResource(R.string.voice_live_title),
+                stringResource(R.string.voice_live_hint),
+                onClick = { live = !live; Store.voiceLive = live },
+                trailing = { Switch(checked = live, onCheckedChange = null) },
             )
         }
     }

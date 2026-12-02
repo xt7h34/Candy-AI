@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="live_hint">Speak… your words appear here as you say them</string>
+    <string name="voice_live_title">Words as you speak</string>
+    <string name="voice_live_hint">Shows your words while you record. When off, the recording is turned into text on the server after you finish.</string>
 </resources>

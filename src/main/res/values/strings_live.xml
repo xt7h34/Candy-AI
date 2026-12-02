@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="live_hint">اتكلم… كلامك هيظهر هنا وإنت بتقوله</string>
+    <string name="voice_live_title">الكلمات وإنت بتتكلم</string>
+    <string name="voice_live_hint">تظهر الكلمات مكتوبة وقت التسجيل. لو قفلتها، التسجيل بيتحوّل لنص على السيرفر بعد ما تخلّص.</string>
 </resources>

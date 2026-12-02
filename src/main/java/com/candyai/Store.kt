@@ -338,6 +338,11 @@ object Store {
         get() = sp.getLong("capsule_last_open", 0L)
         set(v) { sp.edit().putLong("capsule_last_open", v).apply() }
 
+    /** Show the words while she speaks (the phone's own recogniser). Off = record and turn it into text on the server, as before. */
+    var voiceLive: Boolean
+        get() = sp.getBoolean("voice_live", true)
+        set(v) { sp.edit().putBoolean("voice_live", v).apply() }
+
     /** Where the capsule sits: 0 on the other side of the screen from the menu button (default), 1 next to the menu button. */
     var capsuleSide: Int
         get() = sp.getInt("capsule_side", 0).coerceIn(0, 1)

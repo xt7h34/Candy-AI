@@ -106,7 +106,22 @@ class LiveSpeech(private val context: Context) {
     var diag: String = ""
         private set
 
-    fun available(): Boolean = candidates().isNotEmpty()
+    fun available(): Boolean = Store.voiceLive && candidates().isNotEmpty()
+
+    // the wake word listens on the same microphone: it waits while the words are being heard
+    private var wakePaused = false
+    private fun pauseWake() {
+        if (Store.wakeOn && WakeService.alive) {
+            WakeService.pause(context)
+            wakePaused = true
+        }
+    }
+    private fun resumeWake() {
+        if (wakePaused) {
+            wakePaused = false
+            WakeService.idle(context)
+        }
+    }
 
     private fun languageTag(): String = if (Lang.code(context) == "ar") "ar-EG" else "en-US"
 
@@ -234,6 +249,7 @@ class LiveSpeech(private val context: Context) {
         running = false
         active = false
         try { recognizer?.cancel() } catch (_: Exception) { }
+        resumeWake()
         onFatal?.invoke()
     }
 
@@ -248,6 +264,7 @@ class LiveSpeech(private val context: Context) {
     /** Starts listening. False when it could not (then nothing is left running). [onFatal] is called later if the recogniser breaks while listening. */
     fun start(onFatal: () -> Unit): Boolean {
         release()
+        if (!Store.voiceLive) { diag = ""; return false }
         cands = candidates()
         candIndex = 0
         diag = if (cands.isEmpty()) "no speech recogniser found on this phone. " else ""
@@ -262,9 +279,11 @@ class LiveSpeech(private val context: Context) {
         startedAt = System.currentTimeMillis()
         running = true
         paused = false
+        pauseWake()
         if (!openCandidate()) {
             running = false
             release()
+            resumeWake()
             return false
         }
         return true
@@ -303,6 +322,7 @@ class LiveSpeech(private val context: Context) {
         }
         val out = done.toString().trim()
         release()
+        resumeWake()
         return out
     }
 
@@ -312,6 +332,7 @@ class LiveSpeech(private val context: Context) {
         waiting?.complete(Unit)
         waiting = null
         release()
+        resumeWake()
         done.setLength(0)
         partial = ""
         text = ""
