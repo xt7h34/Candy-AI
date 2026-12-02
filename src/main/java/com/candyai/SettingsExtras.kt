@@ -10,6 +10,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -225,7 +228,7 @@ fun CandyMotionRows() {
     SettingRow(
         stringResource(R.string.capsule_limits_title), stringResource(R.string.capsule_limits_hint),
         onClick = { limitsOpen = true },
-        trailing = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = LocalCandy.current.subtext) },
+        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = LocalCandy.current.subtext) },
     )
     if (limitsOpen) CapsuleLimitsDialog { limitsOpen = false }
 }
