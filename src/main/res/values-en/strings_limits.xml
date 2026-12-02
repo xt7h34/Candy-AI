@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_hi_name_calm">Good morning, %s</string>
+    <string name="capsule_hi_name_playful">Rise and shine, %s ☀️</string>
+
+    <string name="capsule_back_name_calm">We missed you, %s</string>
+    <string name="capsule_back_name_playful">We missed you, %s! 🍬</string>
+    <string name="capsule_back_calm">We missed you</string>
+    <string name="capsule_back_playful">We missed you! 🍬</string>
+    <string name="capsule_back_line_calm">It\'s been a few days. How are things?</string>
+    <string name="capsule_back_line_playful">It\'s been a few days! How are things?</string>
+    <string name="capsule_back_a1">All good</string>
+    <string name="capsule_back_r1_calm">Good. I\'m here if you need me.</string>
+    <string name="capsule_back_r1_playful">Nice! Tell me everything 🍬</string>
+    <string name="capsule_back_a2">Things came up</string>
+    <string name="capsule_back_r2_calm">No problem. I\'m here whenever you need me.</string>
+    <string name="capsule_back_r2_playful">I know! What matters is you\'re back 🍬</string>
+
+    <string name="capsule_limits_title">Capsule limits</string>
+    <string name="capsule_limits_hint">You decide: cards a day, the gap between them, quiet hours, and which kinds</string>
+    <string name="capsule_limits_intro">Everything here is optional, and no limit is on until you turn it on. With all of them off, the capsule appears every time you open the chat. Each reminder and each event is still told only once, and each question of the day (morning, midday, evening) once.</string>
+    <string name="capsule_lim_max">Most cards in a day</string>
+    <string name="capsule_lim_max_n">%d a day</string>
+    <string name="capsule_lim_gap">Gap between two cards</string>
+    <string name="capsule_lim_gap_n">%d minutes</string>
+    <string name="capsule_lim_quiet">Quiet hours (no cards)</string>
+    <string name="capsule_lim_quiet_from">From</string>
+    <string name="capsule_lim_quiet_to">Until</string>
+    <string name="capsule_lim_back">Stay quiet for a day if I send several cards away in a row</string>
+    <string name="capsule_lim_back_n">After %d cards</string>
+    <string name="capsule_lim_exempt">Reminders about to ring ignore the daily maximum and the gap</string>
+    <string name="capsule_types_title">Kinds of cards</string>
+    <string name="capsule_type_daily">Greeting and questions of the day</string>
+    <string name="capsule_type_soon">Reminders about to ring</string>
+    <string name="capsule_type_events">Following up on what you said</string>
+    <string name="capsule_type_absence">Welcome back after days away</string>
+    <string name="capsule_limits_done">Done</string>
+</resources>

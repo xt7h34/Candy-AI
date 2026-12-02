@@ -220,4 +220,12 @@ fun CandyMotionRows() {
             Choice(stringResource(R.string.capsule_side_menu), side == 1) { LivePrefs.updateCapsuleSide(1) }
         }
     }
+    SettingDivider()
+    var limitsOpen by remember { mutableStateOf(false) }
+    SettingRow(
+        stringResource(R.string.capsule_limits_title), stringResource(R.string.capsule_limits_hint),
+        onClick = { limitsOpen = true },
+        trailing = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = LocalCandy.current.subtext) },
+    )
+    if (limitsOpen) CapsuleLimitsDialog { limitsOpen = false }
 }

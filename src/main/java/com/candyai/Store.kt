@@ -269,6 +269,75 @@ object Store {
         get() = sp.getString("capsule_event_day", "") ?: ""
         set(v) { sp.edit().putString("capsule_event_day", v).apply() }
 
+    // ───────────── the capsule's limits: all optional, and none of them is on by default ─────────────
+    /** The most cards the capsule may show in a day. 0 = no limit. */
+    var capsuleMaxPerDay: Int
+        get() = sp.getInt("capsule_max_day", 0).coerceIn(0, 20)
+        set(v) { sp.edit().putInt("capsule_max_day", v.coerceIn(0, 20)).apply() }
+
+    /** Minutes that must pass between two cards. 0 = none. */
+    var capsuleGapMin: Int
+        get() = sp.getInt("capsule_gap_min", 0).coerceIn(0, 720)
+        set(v) { sp.edit().putInt("capsule_gap_min", v.coerceIn(0, 720)).apply() }
+
+    /** Quiet hours: no cards from [capsuleQuietFrom] to [capsuleQuietTo] (hours 0 to 23, may cross midnight). */
+    var capsuleQuietOn: Boolean
+        get() = sp.getBoolean("capsule_quiet_on", false)
+        set(v) { sp.edit().putBoolean("capsule_quiet_on", v).apply() }
+    var capsuleQuietFrom: Int
+        get() = sp.getInt("capsule_quiet_from", 23).coerceIn(0, 23)
+        set(v) { sp.edit().putInt("capsule_quiet_from", v.coerceIn(0, 23)).apply() }
+    var capsuleQuietTo: Int
+        get() = sp.getInt("capsule_quiet_to", 5).coerceIn(0, 23)
+        set(v) { sp.edit().putInt("capsule_quiet_to", v.coerceIn(0, 23)).apply() }
+
+    /** After this many cards sent away in a row she stays quiet for a day. 0 = never. */
+    var capsuleBackoffN: Int
+        get() = sp.getInt("capsule_backoff_n", 0).coerceIn(0, 10)
+        set(v) { sp.edit().putInt("capsule_backoff_n", v.coerceIn(0, 10)).apply() }
+
+    /** A card about a reminder that is about to ring ignores the daily maximum and the gap between cards. */
+    var capsuleSoonExempt: Boolean
+        get() = sp.getBoolean("capsule_soon_exempt", true)
+        set(v) { sp.edit().putBoolean("capsule_soon_exempt", v).apply() }
+
+    /** Which kinds of cards she may show. */
+    var capsuleTypeDaily: Boolean
+        get() = sp.getBoolean("capsule_t_daily", true)
+        set(v) { sp.edit().putBoolean("capsule_t_daily", v).apply() }
+    var capsuleTypeSoon: Boolean
+        get() = sp.getBoolean("capsule_t_soon", true)
+        set(v) { sp.edit().putBoolean("capsule_t_soon", v).apply() }
+    var capsuleTypeEvents: Boolean
+        get() = sp.getBoolean("capsule_t_events", true)
+        set(v) { sp.edit().putBoolean("capsule_t_events", v).apply() }
+    var capsuleTypeAbsence: Boolean
+        get() = sp.getBoolean("capsule_t_absence", true)
+        set(v) { sp.edit().putBoolean("capsule_t_absence", v).apply() }
+
+    // what the limits count (not settings)
+    var capsuleCountDay: String
+        get() = sp.getString("capsule_count_day", "") ?: ""
+        set(v) { sp.edit().putString("capsule_count_day", v).apply() }
+    var capsuleCountToday: Int
+        get() = sp.getInt("capsule_count_today", 0)
+        set(v) { sp.edit().putInt("capsule_count_today", v).apply() }
+    var capsuleLastAt: Long
+        get() = sp.getLong("capsule_last_at", 0L)
+        set(v) { sp.edit().putLong("capsule_last_at", v).apply() }
+    var capsuleDailyKey: String
+        get() = sp.getString("capsule_daily_key", "") ?: ""
+        set(v) { sp.edit().putString("capsule_daily_key", v).apply() }
+    var capsuleStreak: Int
+        get() = sp.getInt("capsule_streak", 0)
+        set(v) { sp.edit().putInt("capsule_streak", v).apply() }
+    var capsuleBackoffUntil: Long
+        get() = sp.getLong("capsule_backoff_until", 0L)
+        set(v) { sp.edit().putLong("capsule_backoff_until", v).apply() }
+    var capsuleLastOpen: Long
+        get() = sp.getLong("capsule_last_open", 0L)
+        set(v) { sp.edit().putLong("capsule_last_open", v).apply() }
+
     /** Where the capsule sits: 0 on the other side of the screen from the menu button (default), 1 next to the menu button. */
     var capsuleSide: Int
         get() = sp.getInt("capsule_side", 0).coerceIn(0, 1)

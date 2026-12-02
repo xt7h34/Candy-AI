@@ -70,6 +70,12 @@ internal object CapsuleEvents {
         scope.launch { try { Api.eventMark(id, action) } catch (_: Exception) { } }
     }
 
+    /** The card is about to be shown: it counts as told now, so an ignored card does not come back every time the chat opens. */
+    private fun consume(e: ChatEvent, action: String) {
+        save(cached().map { if (it.id == e.id) ChatEvent(it.id, it.event, it.day, it.time, it.morningDone || action == "morning", it.afterDone || action == "after") else it })
+        scope.launch { try { Api.eventMark(e.id, action) } catch (_: Exception) { } }
+    }
+
     private fun isOver(e: ChatEvent, today: LocalDate, now: LocalTime): Boolean {
         val d = try { LocalDate.parse(e.day) } catch (_: Exception) { return false }
         if (d.isBefore(today)) return true
@@ -87,6 +93,7 @@ internal object CapsuleEvents {
         val stop = { id: String -> CapChip(ctx.getString(R.string.capsule_ev_stop), false, CapAction.Mark(id, "dismiss", ctx.getString(R.string.capsule_ev_stop_r))) }
 
         list.firstOrNull { !it.afterDone && isOver(it, today, now) }?.let { e ->
+            consume(e, "after")
             return Cap.Say(
                 str(ctx, R.string.capsule_ev_after_calm, R.string.capsule_ev_after_playful, e.event), null,
                 listOf(
@@ -101,6 +108,7 @@ internal object CapsuleEvents {
             e.day == today.toString() && !e.morningDone && !isOver(e, today, now) &&
                 (e.time == null || (try { LocalTime.parse(e.time).isAfter(now) } catch (_: Exception) { true }))
         }?.let { e ->
+            consume(e, "morning")
             return Cap.Say(
                 str(ctx, R.string.capsule_ev_morning_calm, R.string.capsule_ev_morning_playful, e.event), null,
                 listOf(

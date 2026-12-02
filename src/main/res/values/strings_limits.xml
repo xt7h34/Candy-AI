@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_hi_name_calm">صباح الخير يا %s</string>
+    <string name="capsule_hi_name_playful">صباح الفل يا %s ☀️</string>
+
+    <string name="capsule_back_name_calm">وحشتنا يا %s</string>
+    <string name="capsule_back_name_playful">وحشتنااا يا %s 🍬</string>
+    <string name="capsule_back_calm">وحشتنا</string>
+    <string name="capsule_back_playful">وحشتنااا 🍬</string>
+    <string name="capsule_back_line_calm">عدّى كام يوم. إيه الأخبار؟</string>
+    <string name="capsule_back_line_playful">عدّى كام يوم! إيه الأخبار؟</string>
+    <string name="capsule_back_a1">كله تمام</string>
+    <string name="capsule_back_r1_calm">كويس. أنا هنا لو احتجتني.</string>
+    <string name="capsule_back_r1_playful">حلو! احكيلي كل حاجة 🍬</string>
+    <string name="capsule_back_a2">كان عندي ظروف</string>
+    <string name="capsule_back_r2_calm">مفيش مشكلة. أنا هنا وقت ما تحتاجني.</string>
+    <string name="capsule_back_r2_playful">عارفة! المهم إنك رجعت 🍬</string>
+
+    <string name="capsule_limits_title">حدود الكبسولة</string>
+    <string name="capsule_limits_hint">إنت اللي تحدد: عدد البطاقات والفاصل بينها وساعات الهدوء وأنواعها</string>
+    <string name="capsule_limits_intro">كل حاجة هنا اختيارية، ومفيش حدود مفعّلة لحد ما إنت تفعّلها. لو سبتها كلها مقفولة، الكبسولة بتظهر كل ما تفتح الشات. ولكن كل موعد وكل حدث بيتقال مرة واحدة بس، وكل سؤال في اليوم (الصبح والضهر والمغرب) مرة واحدة.</string>
+    <string name="capsule_lim_max">حد أقصى للبطاقات في اليوم</string>
+    <string name="capsule_lim_max_n">%d في اليوم</string>
+    <string name="capsule_lim_gap">فاصل بين كل بطاقة والتانية</string>
+    <string name="capsule_lim_gap_n">%d دقيقة</string>
+    <string name="capsule_lim_quiet">ساعات هدوء (مفيش بطاقات)</string>
+    <string name="capsule_lim_quiet_from">من الساعة</string>
+    <string name="capsule_lim_quiet_to">لحد الساعة</string>
+    <string name="capsule_lim_back">تسكت يوم كامل لو قفلت بطاقات كتير ورا بعض</string>
+    <string name="capsule_lim_back_n">بعد %d بطاقات</string>
+    <string name="capsule_lim_exempt">المواعيد القريبة مستثناة من الحد الأقصى والفاصل</string>
+    <string name="capsule_types_title">الأنواع</string>
+    <string name="capsule_type_daily">تحية وأسئلة اليوم</string>
+    <string name="capsule_type_soon">تنبيه المواعيد القريبة</string>
+    <string name="capsule_type_events">متابعة الأحداث من كلامك</string>
+    <string name="capsule_type_absence">الترحيب بعد غياب</string>
+    <string name="capsule_limits_done">تم</string>
+</resources>

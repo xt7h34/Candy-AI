@@ -129,61 +129,155 @@ internal object CapsuleBrain {
             CapChip(ctx.getString(label), i == 0, CapAction.Answer(say(ctx, calm, playful)))
         }
 
-    fun next(ctx: Context): Cap.Say? {
-        if (!Store.capsuleCare || LivePrefs.capsuleLook != 0) return null
-        val now = System.currentTimeMillis()
-        val reminders = Reminders.upcoming(ctx)
+    private fun firstName(): String = Store.profileName.trim().substringBefore(' ')
 
-        // a reminder that is about to ring: always worth a word, but each one only once
-        reminders.firstOrNull { it.second - now <= SOON_MS && !Store.capsuleSoonShown(it.first) }?.let { r ->
-            Store.markCapsuleSoon(r.first)
-            val mins = ((r.second - now + 59_999) / 60_000).toInt().coerceAtLeast(1)
-            return Cap.Say(
-                r.third.ifBlank { ctx.getString(R.string.capsule_a_reminder) },
-                ctx.getString(R.string.capsule_in_minutes, mins),
-                listOf(CapChip(ctx.getString(R.string.capsule_open_notes), true, CapAction.OpenNotes), ok(ctx)),
-                10_000,
-            )
-        }
-
-        val day = LocalDate.now().toString()
-        val hour = LocalTime.now().hour
-        // something the person said in the chat (an exam, an interview...): luck on the day, "how did it go" after. One card a day,
-        // and it counts as the day's one thing, so no greeting follows it
-        if (hour >= 5 && Store.capsuleEventDay != day) {
-            CapsuleEvents.pick(ctx)?.let { card ->
-                Store.capsuleEventDay = day
-                Store.capsuleDay = day
-                return card
-            }
-        }
-        if (Store.capsuleDay == day) return null
-        if (hour < 5) return null // not in the middle of the night
-        Store.capsuleDay = day
+    private fun inQuiet(hour: Int): Boolean {
+        if (!Store.capsuleQuietOn) return false
+        val a = Store.capsuleQuietFrom
+        val b = Store.capsuleQuietTo
         return when {
-            hour < 12 -> morning(ctx, now, reminders)
-            hour < 17 -> Cap.Say(
-                say(ctx, R.string.capsule_lunch_q_calm, R.string.capsule_lunch_q_playful), null,
-                answers(ctx, listOf(
-                    Triple(R.string.capsule_a_yes, R.string.capsule_lunch_r1_calm, R.string.capsule_lunch_r1_playful),
-                    Triple(R.string.capsule_a_notyet, R.string.capsule_lunch_r2_calm, R.string.capsule_lunch_r2_playful),
-                )),
-                12_000,
-            )
-            else -> Cap.Say(
-                say(ctx, R.string.capsule_eve_q_calm, R.string.capsule_eve_q_playful), null,
-                answers(ctx, listOf(
-                    Triple(R.string.capsule_a_nice, R.string.capsule_eve_r1_calm, R.string.capsule_eve_r1_playful),
-                    Triple(R.string.capsule_a_so, R.string.capsule_eve_r2_calm, R.string.capsule_eve_r2_playful),
-                    Triple(R.string.capsule_a_bad, R.string.capsule_eve_r3_calm, R.string.capsule_eve_r3_playful),
-                )),
-                12_000,
-            )
+            a == b -> false
+            a < b -> hour in a until b
+            else -> hour >= a || hour < b
         }
     }
 
+    /** Is she held back by a limit the person chose? [counts] false skips the daily maximum and the gap (for a reminder that is about to ring). */
+    private fun held(now: Long, today: String, hour: Int, counts: Boolean): Boolean {
+        if (inQuiet(hour)) return true
+        if (!counts) return false
+        val max = Store.capsuleMaxPerDay
+        if (max > 0 && Store.capsuleCountDay == today && Store.capsuleCountToday >= max) return true
+        val gap = Store.capsuleGapMin
+        return gap > 0 && now - Store.capsuleLastAt < gap * 60_000L
+    }
+
+    private fun shown(card: Cap.Say, now: Long, today: String): Cap.Say {
+        if (Store.capsuleCountDay != today) {
+            Store.capsuleCountDay = today
+            Store.capsuleCountToday = 0
+        }
+        Store.capsuleCountToday += 1
+        Store.capsuleLastAt = now
+        return card
+    }
+
+    /** A card was sent away (swipe, or "ok"). Enough of them in a row, when the person asked for it, and she goes quiet for a day. */
+    fun noteDismissed() {
+        val n = Store.capsuleBackoffN
+        if (n <= 0) return
+        val s = Store.capsuleStreak + 1
+        if (s >= n) {
+            Store.capsuleStreak = 0
+            Store.capsuleBackoffUntil = System.currentTimeMillis() + 24 * 3600_000L
+        } else {
+            Store.capsuleStreak = s
+        }
+    }
+
+    /** The person answered or opened something: the streak starts again. */
+    fun noteEngaged() { Store.capsuleStreak = 0 }
+
+    /**
+     * What she says on her own when the chat opens. There are no limits of her own: the person picks them in the settings
+     * (cards a day, a gap between cards, quiet hours, kinds of cards, going quiet after cards are sent away). What always holds is
+     * that each reminder and each event is told once, and each question of the day once (morning, midday, evening).
+     */
+    fun next(ctx: Context): Cap.Say? {
+        if (!Store.capsuleCare || LivePrefs.capsuleLook != 0) return null
+        val now = System.currentTimeMillis()
+        val prevOpen = Store.capsuleLastOpen
+        Store.capsuleLastOpen = now
+        if (now < Store.capsuleBackoffUntil) return null
+        val today = LocalDate.now().toString()
+        val hour = LocalTime.now().hour
+        val reminders = Reminders.upcoming(ctx)
+
+        // a reminder that is about to ring: each one once
+        if (Store.capsuleTypeSoon && !held(now, today, hour, counts = !Store.capsuleSoonExempt)) {
+            reminders.firstOrNull { it.second - now <= SOON_MS && !Store.capsuleSoonShown(it.first) }?.let { r ->
+                Store.markCapsuleSoon(r.first)
+                val mins = ((r.second - now + 59_999) / 60_000).toInt().coerceAtLeast(1)
+                return shown(
+                    Cap.Say(
+                        r.third.ifBlank { ctx.getString(R.string.capsule_a_reminder) },
+                        ctx.getString(R.string.capsule_in_minutes, mins),
+                        listOf(CapChip(ctx.getString(R.string.capsule_open_notes), true, CapAction.OpenNotes), ok(ctx)),
+                        10_000,
+                    ),
+                    now, today,
+                )
+            }
+        }
+        if (held(now, today, hour, counts = true)) return null
+
+        // something said in the chat (an exam, an interview...): luck on the day, "how did it go" after
+        if (Store.capsuleTypeEvents) CapsuleEvents.pick(ctx)?.let { return shown(it, now, today) }
+
+        // back after some days away
+        if (Store.capsuleTypeAbsence && prevOpen > 0 && now - prevOpen >= 3 * 24 * 3600_000L) return shown(absence(ctx), now, today)
+
+        // the question of the day: morning, midday and evening, each once a day
+        if (Store.capsuleTypeDaily) {
+            val part = when (hour) {
+                in 5..11 -> "m"
+                in 12..16 -> "l"
+                else -> "e"
+            }
+            val key = "$today:$part"
+            if (Store.capsuleDailyKey != key) {
+                Store.capsuleDailyKey = key
+                return shown(
+                    when (part) {
+                        "m" -> morning(ctx, now, reminders)
+                        "l" -> lunch(ctx)
+                        else -> evening(ctx)
+                    },
+                    now, today,
+                )
+            }
+        }
+        return null
+    }
+
+    private fun lunch(ctx: Context) = Cap.Say(
+        say(ctx, R.string.capsule_lunch_q_calm, R.string.capsule_lunch_q_playful), null,
+        answers(ctx, listOf(
+            Triple(R.string.capsule_a_yes, R.string.capsule_lunch_r1_calm, R.string.capsule_lunch_r1_playful),
+            Triple(R.string.capsule_a_notyet, R.string.capsule_lunch_r2_calm, R.string.capsule_lunch_r2_playful),
+        )),
+        12_000,
+    )
+
+    private fun evening(ctx: Context) = Cap.Say(
+        say(ctx, R.string.capsule_eve_q_calm, R.string.capsule_eve_q_playful), null,
+        answers(ctx, listOf(
+            Triple(R.string.capsule_a_nice, R.string.capsule_eve_r1_calm, R.string.capsule_eve_r1_playful),
+            Triple(R.string.capsule_a_so, R.string.capsule_eve_r2_calm, R.string.capsule_eve_r2_playful),
+            Triple(R.string.capsule_a_bad, R.string.capsule_eve_r3_calm, R.string.capsule_eve_r3_playful),
+        )),
+        12_000,
+    )
+
+    private fun absence(ctx: Context): Cap.Say {
+        val name = firstName()
+        val title = if (name.isNotEmpty()) say(ctx, R.string.capsule_back_name_calm, R.string.capsule_back_name_playful, name)
+        else say(ctx, R.string.capsule_back_calm, R.string.capsule_back_playful)
+        return Cap.Say(
+            title,
+            say(ctx, R.string.capsule_back_line_calm, R.string.capsule_back_line_playful),
+            answers(ctx, listOf(
+                Triple(R.string.capsule_back_a1, R.string.capsule_back_r1_calm, R.string.capsule_back_r1_playful),
+                Triple(R.string.capsule_back_a2, R.string.capsule_back_r2_calm, R.string.capsule_back_r2_playful),
+            )),
+            12_000,
+        )
+    }
+
     private fun morning(ctx: Context, now: Long, reminders: List<Triple<String, Long, String>>): Cap.Say {
-        val hi = say(ctx, R.string.capsule_hi_calm, R.string.capsule_hi_playful)
+        val name = firstName()
+        val hi = if (name.isNotEmpty()) say(ctx, R.string.capsule_hi_name_calm, R.string.capsule_hi_name_playful, name)
+        else say(ctx, R.string.capsule_hi_calm, R.string.capsule_hi_playful)
         val today = reminders.firstOrNull { sameDay(it.second, now) }
         if (today != null) {
             val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(today.second))
@@ -282,7 +376,7 @@ internal fun CandyCapsule(
                     var total = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { total = 0f },
-                        onDragEnd = { if (abs(total) > 120f) card = null },
+                        onDragEnd = { if (abs(total) > 120f) { card = null; CapsuleBrain.noteDismissed() } },
                     ) { _, dx -> total += dx }
                 }
             },
@@ -298,10 +392,11 @@ internal fun CandyCapsule(
         ) { c ->
             CapBody(c) { action ->
                 when (action) {
-                    CapAction.Dismiss -> card = null
-                    CapAction.OpenNotes -> { card = null; onOpenNotes() }
-                    is CapAction.Answer -> card = Cap.Reply(action.reply)
+                    CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
+                    CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
+                    is CapAction.Answer -> { CapsuleBrain.noteEngaged(); card = Cap.Reply(action.reply) }
                     is CapAction.Mark -> {
+                        if (action.action == "dismiss") CapsuleBrain.noteDismissed() else CapsuleBrain.noteEngaged()
                         CapsuleEvents.mark(action.id, action.action)
                         card = action.reply?.let { Cap.Reply(it) }
                     }
