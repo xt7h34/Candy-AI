@@ -18,9 +18,14 @@ data class Note(val id: String, val text: String, val color: Int, val pinned: Bo
 /** Candy found a future event in a note: [day] is yyyy-MM-dd, [time] is HH:mm or null when the note does not say. */
 data class NoteSuggest(val event: String, val whenText: String, val day: String, val time: String?)
 
-data class Notebook(val id: String, val name: String, val color: Int, val sources: Int, val chats: Int)
+/** [role] is owner, editor or viewer; [ownerName] is empty when it is mine; [members] is how many people it is shared with. */
+data class Notebook(
+    val id: String, val name: String, val color: Int, val sources: Int, val chats: Int,
+    val role: String = "owner", val ownerName: String = "", val members: Int = 0,
+)
 
-data class Source(val id: String, val name: String, val chars: Int)
+/** [mine]: I added this source (an editor can remove only their own). */
+data class Source(val id: String, val name: String, val chars: Int, val mine: Boolean = true)
 
 class AgentStep(
     val action: String, val id: Int?, val text: String, val direction: String, val x: Int?, val y: Int?,
@@ -64,7 +69,25 @@ data class ChatEvent(val id: String, val event: String, val day: String, val tim
 
 data class DeviceItem(val id: Long, val label: String, val lastSeenAt: Long, val current: Boolean)
 
-data class Project(val id: String, val name: String, val color: Int, val instructions: String, val count: Int, val updatedAt: Long)
+data class Project(
+    val id: String, val name: String, val color: Int, val instructions: String, val count: Int, val updatedAt: Long,
+    val role: String = "owner", val ownerName: String = "", val members: Int = 0,
+)
+
+/** Who wrote a message in a shared space (only for messages that are not mine). */
+class Author(val name: String, val username: String, val avatar: Int)
+
+/** A chat as opened: its messages, my role in it (owner, editor, viewer), whether it is in a shared space, and a reply someone else is waiting on. */
+class ChatLoad(val msgs: List<AiMsg>, val role: String, val shared: Boolean, val running: String?)
+
+data class SpaceMember(val card: PersonCard, val role: String)
+data class SpaceInvite(val id: Long, val card: PersonCard, val role: String)
+
+/** [me] is my user id; [invites] are only filled for the owner. */
+data class SpaceInfo(val me: String, val myRole: String, val owner: PersonCard, val members: List<SpaceMember>, val invites: List<SpaceInvite>)
+
+/** An invitation to join someone's project or notebook. [kind] is "project" or "notebook". */
+data class IncomingInvite(val id: Long, val kind: String, val name: String, val role: String, val from: PersonCard)
 
 /** One message. [n] is the server id; a negative [n] means it was just sent and has no id yet. */
 class AiMsg(
@@ -79,10 +102,12 @@ class AiMsg(
     val atts: List<AttRef> = emptyList(),
     /** Ids of SugarNote notes Candy wrote in this reply. */
     val notes: List<String> = emptyList(),
+    /** In a shared space: the other member who wrote this message (null for mine and for Candy's). */
+    val author: Author? = null,
 ) {
     val mine: Boolean get() = role == "user"
-    fun withReact(v: Int) = AiMsg(n, role, text, at, memAdded, memRemoved, v, atts)
-    fun withText(t: String) = AiMsg(n, role, t, at, memAdded, memRemoved, react, atts)
+    fun withReact(v: Int) = AiMsg(n, role, text, at, memAdded, memRemoved, v, atts, notes, author)
+    fun withText(t: String) = AiMsg(n, role, t, at, memAdded, memRemoved, react, atts, notes, author)
 }
 
 class PollResult(
@@ -204,6 +229,46 @@ object Api {
 
     private suspend fun json(method: String, path: String, body: JSONObject? = null, readTimeoutMs: Int = 15000): JSONObject =
         authed { parse(raw(method, path, body, readTimeoutMs = readTimeoutMs)) }
+
+    // ───── shared spaces (a project or a notebook shared with friends) ─────
+    private fun ownerNameOf(o: JSONObject?): String =
+        if (o == null) "" else o.optString("name").ifBlank { "@" + o.optString("username") }
+
+    /** [kind] is "projects" or "notebooks". */
+    suspend fun spaceInfo(kind: String, id: String): SpaceInfo {
+        val o = json("GET", "/$kind/$id/members")
+        val ms = o.getJSONArray("members")
+        val inv = o.optJSONArray("invites")
+        return SpaceInfo(
+            o.optString("me"), o.optString("my_role"), cardOf(o.getJSONObject("owner")),
+            (0 until ms.length()).map { SpaceMember(cardOf(ms.getJSONObject(it)), ms.getJSONObject(it).optString("role")) },
+            if (inv == null) emptyList() else (0 until inv.length()).map { SpaceInvite(inv.getJSONObject(it).getLong("id"), cardOf(inv.getJSONObject(it)), inv.getJSONObject(it).optString("role")) },
+        )
+    }
+
+    suspend fun inviteToSpace(kind: String, id: String, friendId: String, role: String) {
+        json("POST", "/$kind/$id/members", JSONObject().put("friend_id", friendId).put("role", role))
+    }
+
+    suspend fun setSpaceRole(kind: String, id: String, userId: String, role: String) {
+        json("POST", "/$kind/$id/members/$userId", JSONObject().put("role", role))
+    }
+
+    suspend fun removeSpaceMember(kind: String, id: String, userId: String) { json("DELETE", "/$kind/$id/members/$userId") }
+
+    suspend fun cancelSpaceInvite(kind: String, id: String, inviteId: Long) { json("DELETE", "/$kind/$id/invites/$inviteId") }
+
+    suspend fun spaceInvites(): List<IncomingInvite> {
+        val arr = json("GET", "/spaces/invites").getJSONArray("invites")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            IncomingInvite(o.getLong("id"), o.optString("kind"), o.optString("name"), o.optString("role"), cardOf(o.getJSONObject("from")))
+        }
+    }
+
+    suspend fun answerSpaceInvite(id: Long, accept: Boolean) {
+        json("POST", "/spaces/invites/$id/" + if (accept) "accept" else "decline", JSONObject())
+    }
 
     // ───── the account ─────
     private fun profileOf(o: JSONObject) = Profile(
@@ -438,7 +503,7 @@ object Api {
         val arr = json("GET", "/notebooks/$notebookId/sources").getJSONArray("sources")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            Source(o.getString("id"), o.getString("name"), o.optInt("chars", 0))
+            Source(o.getString("id"), o.getString("name"), o.optInt("chars", 0), o.optBoolean("mine", true))
         }
     }
 
@@ -524,7 +589,10 @@ object Api {
         val arr = json("GET", "/projects").getJSONArray("projects")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            Project(o.getString("id"), o.getString("name"), o.optInt("color", 0), o.optString("instructions", ""), o.optInt("count", 0), o.optLong("updated_at"))
+            Project(
+                o.getString("id"), o.getString("name"), o.optInt("color", 0), o.optString("instructions", ""), o.optInt("count", 0), o.optLong("updated_at"),
+                o.optString("role", "owner"), ownerNameOf(o.optJSONObject("owner")), o.optInt("members", 0),
+            )
         }
     }
 
@@ -551,9 +619,13 @@ object Api {
         json("POST", "/conversations/$id/pin", JSONObject().put("pinned", pinned))
     }
 
-    suspend fun messages(id: String): List<AiMsg> {
-        val arr = json("GET", "/conversations/$id/messages").getJSONArray("messages")
-        return (0 until arr.length()).map {
+    suspend fun messages(id: String): List<AiMsg> = messagesFull(id).msgs
+
+    /** The chat with my role in it; for a shared space also whether a reply is being written right now (its job id). */
+    suspend fun messagesFull(id: String): ChatLoad {
+        val root = json("GET", "/conversations/$id/messages")
+        val arr = root.getJSONArray("messages")
+        val list = (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             val (a, r) = memLists(o.optJSONObject("mem"))
             val atts = ArrayList<AttRef>()
@@ -562,8 +634,10 @@ object Api {
             }
             val role = o.getString("role")
             val content = o.getString("content").let { c -> if (role == "user") Persona.strip(c) else c }
-            AiMsg(o.getLong("id"), role, content, o.getLong("created_at"), a, r, o.optInt("react", 0), atts)
+            val author = o.optJSONObject("by")?.let { b -> Author(b.optString("name"), b.optString("username"), b.optInt("avatar", 0)) }
+            AiMsg(o.getLong("id"), role, content, o.getLong("created_at"), a, r, o.optInt("react", 0), atts, author = author)
         }
+        return ChatLoad(list, root.optString("role", "owner"), root.optBoolean("shared", false), root.optString("running", "").ifBlank { null })
     }
 
     // ───── replies (streaming) ─────
@@ -685,6 +759,11 @@ fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "you_blocked" -> ctx.getString(R.string.fr_err_blocked)
     e is ApiException && e.code == "self" -> ctx.getString(R.string.fr_err_self)
     e is ApiException && (e.code == "too_many_friends" || e.code == "too_many_requests") -> ctx.getString(R.string.fr_err_many)
+    e is ApiException && e.code == "forbidden" -> ctx.getString(R.string.sp_err_forbidden)
+    e is ApiException && e.code == "read_only" -> ctx.getString(R.string.sp_err_readonly)
+    e is ApiException && e.code == "already_member" -> ctx.getString(R.string.sp_err_already)
+    e is ApiException && e.code == "friend_not_found" -> ctx.getString(R.string.sp_err_friend)
+    e is ApiException && e.code == "too_many_members" -> ctx.getString(R.string.sp_err_members)
     e is ApiException && e.code == "share_not_found" -> ctx.getString(R.string.share_err_gone)
     e is ApiException && e.code == "empty_conversation" -> ctx.getString(R.string.share_err_empty)
     e is ApiException && e.code == "too_many_shares" -> ctx.getString(R.string.share_err_many)

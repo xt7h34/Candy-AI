@@ -246,10 +246,15 @@ internal fun AiBubble(m: AiMsg) {
         val cap = maxWidth * CandyDims.bubbleFraction
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start,
+            horizontalArrangement = if (m.mine && m.author == null) Arrangement.End else Arrangement.Start,
             verticalAlignment = Alignment.Bottom,
         ) {
-            if (!m.mine) {
+            // in a shared space a message from another member sits on the left with their picture and name
+            val other = m.author
+            if (other != null) {
+                AvatarCircle(other.avatar, 32.dp)
+                Spacer(Modifier.size(8.dp))
+            } else if (!m.mine) {
                 AiAvatar(32.dp)
                 Spacer(Modifier.size(8.dp))
             }
@@ -257,11 +262,17 @@ internal fun AiBubble(m: AiMsg) {
                 Box(
                     Modifier
                         .widthIn(max = cap)
-                        .clip(mineShape)
-                        .glassAccent(mineShape, candy.userBubble)
+                        .clip(if (other != null) aiShape else mineShape)
+                        .then(if (other != null) Modifier.background(candy.userBubble.copy(alpha = 0.8f)) else Modifier.glassAccent(mineShape, candy.userBubble))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = if (other != null) Alignment.Start else Alignment.End) {
+                        if (other != null) {
+                            Text(
+                                other.name.ifBlank { "@" + other.username }, color = candy.onUserBubble.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                            )
+                        }
                         for (a in m.atts) AttachView(a)
                         if (m.text.isNotBlank()) Text(m.text, color = candy.onUserBubble, style = MaterialTheme.typography.bodyLarge)
                     }

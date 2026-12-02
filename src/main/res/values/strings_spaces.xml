@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sp_members">الأعضاء</string>
+    <string name="sp_members_btn">الأعضاء والمشاركة</string>
+    <string name="sp_owner">المالك</string>
+    <string name="sp_role_editor">محرّر</string>
+    <string name="sp_role_viewer">مشاهد</string>
+    <string name="sp_role_editor_hint">بيدردش مع كاندي ويضيف مصادر ومحادثات.</string>
+    <string name="sp_role_viewer_hint">بيقرا بس ومينفعش يكتب.</string>
+    <string name="sp_invite">دعوة صديق</string>
+    <string name="sp_pick_title">اختار صديق</string>
+    <string name="sp_pick_none">مفيش أصدقاء متاحين للدعوة. ضيف أصدقاء الأول من شاشة الأصدقاء.</string>
+    <string name="sp_pending">بانتظار الرد</string>
+    <string name="sp_cancel_invite">إلغاء الدعوة</string>
+    <string name="sp_remove">إزالة</string>
+    <string name="sp_leave">الخروج من المساحة</string>
+    <string name="sp_share_note_project">كل محادثات المشروع (القديمة والجديدة) هيشوفها الأعضاء. كاندي بترد للكل جوه المشروع ومبتستخدمش ذاكرتك الشخصية هناك.</string>
+    <string name="sp_share_note_notebook">كل مصادر الدفتر ومحادثاته (القديمة والجديدة) هيشوفها الأعضاء. كاندي بترد للكل جوه الدفتر ومبتستخدمش ذاكرتك الشخصية هناك.</string>
+    <string name="sp_shared_by">مشترك من %1$s</string>
+    <string name="sp_shared_count">مشترك مع %1$d</string>
+    <string name="sp_viewer_note">انت مشاهد في المساحة دي: تقدر تقرا بس.</string>
+    <string name="sp_invites_title">دعوات المشاركة</string>
+    <string name="sp_invite_from">من %1$s • %2$s • %3$s</string>
+    <string name="sp_kind_project">مشروع</string>
+    <string name="sp_kind_notebook">دفتر</string>
+    <string name="sp_err_forbidden">مفيش عندك صلاحية لده.</string>
+    <string name="sp_err_readonly">انت مشاهد هنا: القراءة بس.</string>
+    <string name="sp_err_already">ده عضو بالفعل.</string>
+    <string name="sp_err_friend">اختار من أصدقائك.</string>
+    <string name="sp_err_members">وصلت للحد الأقصى (20 عضو).</string>
+    <string name="sp_joined">انضممت للمساحة</string>
+</resources>

@@ -90,6 +90,7 @@ fun FriendsScreen(onBack: () -> Unit, onStatus: () -> Unit, onAccount: () -> Uni
     val scope = rememberCoroutineScope()
     val google = Store.googleLinked
     var data by remember { mutableStateOf<FriendsData?>(null) }
+    var invites by remember { mutableStateOf<List<IncomingInvite>>(emptyList()) }
     var social by remember { mutableStateOf<SocialSettings?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
@@ -105,6 +106,7 @@ fun FriendsScreen(onBack: () -> Unit, onStatus: () -> Unit, onAccount: () -> Uni
             try {
                 data = Api.friends()
                 social = Api.social()
+                invites = Api.spaceInvites()
                 error = null
             } catch (e: Exception) {
                 error = errorMessage(ctx, e)
@@ -181,6 +183,13 @@ fun FriendsScreen(onBack: () -> Unit, onStatus: () -> Unit, onAccount: () -> Uni
                                 }
                             }
                         }
+                    }
+                }
+
+                SpaceInvitesSection(invites) { inv, accept ->
+                    act {
+                        Api.answerSpaceInvite(inv.id, accept)
+                        if (accept) Toast.makeText(ctx, R.string.sp_joined, Toast.LENGTH_SHORT).show()
                     }
                 }
 

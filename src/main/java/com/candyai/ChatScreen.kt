@@ -171,6 +171,8 @@ fun ChatScreen(
     var loading by remember { mutableStateOf(startId != null) }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var role by remember { mutableStateOf("owner") }                       // my role here: owner, editor or viewer (a shared project or notebook)
+    var shared by remember { mutableStateOf(false) }                      // the chat is in a space shared with other people
     var error by remember { mutableStateOf("") }
     var errorCanRetry by remember { mutableStateOf(true) }
     var note by remember { mutableStateOf("") }               // a small message that goes away by itself
@@ -255,9 +257,11 @@ fun ChatScreen(
         if (id == null) { loading = false; return }
         scope.launch {
             try {
-                val list = Api.messages(id)
+                val load = Api.messagesFull(id)
+                role = load.role
+                shared = load.shared
                 msgs.clear()
-                msgs.addAll(list)
+                msgs.addAll(load.msgs)
                 error = ""
             } catch (e: Exception) {
                 showError(e)
@@ -340,6 +344,26 @@ fun ChatScreen(
         talkTick++
         jobId = null
         if (needReload) reload()
+    }
+
+    // In a shared space other members write too: every few seconds the chat is brought in line with the server,
+    // and a reply someone else is waiting on is followed as it is written.
+    suspend fun syncShared() {
+        val id = convId ?: return
+        if (sending || jobId != null || recording || listening) return
+        val load = Api.messagesFull(id)
+        role = load.role
+        val a = load.msgs.lastOrNull()
+        val b = msgs.lastOrNull()
+        if (load.msgs.size != msgs.size || a?.n != b?.n || a?.text != b?.text) {
+            msgs.clear()
+            msgs.addAll(load.msgs)
+        }
+        val run = load.running
+        if (run != null && !sending && jobId == null) {
+            sending = true
+            try { follow(run) } catch (_: Exception) { } finally { sending = false }
+        }
     }
 
     // plays Candy's reply n out loud. The server keeps what it already voiced, so playing a reply again costs nothing.
@@ -669,6 +693,14 @@ fun ChatScreen(
         refreshVoice()
     }
 
+    LaunchedEffect(convId, shared) {
+        if (!shared) return@LaunchedEffect
+        while (true) {
+            delay(4000)
+            try { syncShared() } catch (_: Exception) { }
+        }
+    }
+
     LaunchedEffect(recording, recPaused) {
         while (recording) {
             recElapsed = if (liveMode) live.elapsedMs else recorder.elapsedMs
@@ -906,7 +938,7 @@ fun ChatScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (newDay) AiDayChip(aiDayLabel(ctx, m.at))
                         AiBubble(shown)
-                        if (m.mine && !sending && m.text.isNotBlank()) {
+                        if (m.mine && m.author == null && role != "viewer" && !sending && m.text.isNotBlank()) {
                             UserMsgActions(
                                 onCopy = { copyRawText(ctx, m.text) },
                                 onEdit = { input = m.text; editing = true },
@@ -929,13 +961,13 @@ fun ChatScreen(
                                 onShare = { shareFor = shown },
                                 onShareUpTo = { shareUpTo = m.n },
                                 // answering again only makes sense for the last reply
-                                onResend = if (!sending && i == msgs.lastIndex) ({ regenerate() }) else null,
+                                onResend = if (!sending && role != "viewer" && i == msgs.lastIndex) ({ regenerate() }) else null,
                                 saved = Favs.isSaved(m.n),
                                 onSave = if (oldVersion) null else ({
                                     if (Favs.isSaved(m.n)) Favs.removeMsg(m.n) else Favs.add(m.text, convId, m.n)
                                 }),
                             )
-                            if (i == msgs.lastIndex && !sending && LivePrefs.quick) {
+                            if (i == msgs.lastIndex && !sending && role != "viewer" && LivePrefs.quick) {
                                 QuickReplies(quickRepliesFor(ctx, m.text, m.atts.any { it.kind == "image" })) { sendText(it, false) }
                             }
                         }
@@ -978,8 +1010,12 @@ fun ChatScreen(
         CompositionLocalProvider(LocalGlassBackdrop provides composerBackdrop) {
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
         Column(Modifier.fillMaxWidth().onSizeChanged { composerH = it.height }) {
-            // the message box, or the bar while you record
-            if (recording) {
+            // the message box, or the bar while you record (a viewer of a shared space only reads)
+            if (role == "viewer") {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.sp_viewer_note), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                }
+            } else if (recording) {
                 if (liveMode) LiveCaption(live.text)
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                     RecordingBar(

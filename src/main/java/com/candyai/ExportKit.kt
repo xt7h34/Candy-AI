@@ -36,7 +36,11 @@ object ExportKit {
     private fun stamp(at: Long): String =
         java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at))
 
-    private fun who(ctx: Context, m: AiMsg) = if (m.mine) ctx.getString(R.string.export_you) else ctx.getString(R.string.ai_name)
+    private fun who(ctx: Context, m: AiMsg) = when {
+        m.author != null -> m.author.name.ifBlank { m.author.username.ifBlank { ctx.getString(R.string.export_you) } }
+        m.mine -> ctx.getString(R.string.export_you)
+        else -> ctx.getString(R.string.ai_name)
+    }
 
     private fun keep(msgs: List<AiMsg>) = msgs.filter { (it.mine || it.n > 0) && (it.text.isNotBlank() || it.atts.isNotEmpty()) }
 

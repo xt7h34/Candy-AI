@@ -1,6 +1,7 @@
 package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.activity.compose.BackHandler
@@ -83,6 +84,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
     var reload by remember { mutableIntStateOf(0) }
     var openId by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Notebook?>(null) }
+    var sharing by remember { mutableStateOf<Notebook?>(null) }
     var creating by remember { mutableStateOf(false) }
     var pasting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -131,7 +133,8 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
             dot = open?.let { projectColor(it.color) },
         ) {
             if (open != null) {
-                AppIconButton(Icons.Rounded.Edit, stringResource(R.string.notella_edit), { editing = open }, tint = c.subtext)
+                AppIconButton(Icons.Rounded.Person, stringResource(R.string.sp_members_btn), { sharing = open }, tint = c.subtext)
+                if (open.role == "owner") AppIconButton(Icons.Rounded.Edit, stringResource(R.string.notella_edit), { editing = open }, tint = c.subtext)
             } else {
                 AddAction(stringResource(R.string.notella_new)) { creating = true }
             }
@@ -162,7 +165,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                                     Text(src.name, color = c.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(textDirection = TextDirection.Content))
                                     Text(sizeLabel(src.chars), color = c.subtext, fontSize = 11.sp)
                                 }
-                                IconButton(onClick = {
+                                if (open.role == "owner" || (open.role == "editor" && src.mine)) IconButton(onClick = {
                                     scope.launch {
                                         try { Api.deleteSource(src.id) } catch (_: Exception) { }
                                         reload++
@@ -172,7 +175,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                         }
                     }
                     item {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (open.role != "viewer") Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             OutlinedButton(enabled = !busy, onClick = { pickFile.launch("*/*") }, modifier = Modifier.weight(1f).height(48.dp)) {
                                 Icon(Icons.Rounded.Add, null, tint = c.cta)
                                 Spacer(Modifier.width(4.dp))
@@ -202,7 +205,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                         }
                     }
                 }
-                GlassButton(
+                if (open.role != "viewer") GlassButton(
                     onClick = { onNewChat(open.id) },
                     modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
@@ -221,7 +224,11 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                 items(list, key = { it.id }) { nb ->
                     ListCard(
                         title = nb.name,
-                        subtitle = stringResource(R.string.notella_counts, nb.sources, nb.chats),
+                        subtitle = stringResource(R.string.notella_counts, nb.sources, nb.chats) + when {
+                            nb.role != "owner" -> "  •  " + stringResource(R.string.sp_shared_by, nb.ownerName)
+                            nb.members > 0 -> "  •  " + stringResource(R.string.sp_shared_count, nb.members)
+                            else -> ""
+                        },
                         onClick = { openId = nb.id },
                         icon = { Image(painterResource(R.drawable.ic_notella), null, Modifier.size(46.dp)) },
                         trailing = { Box(Modifier.size(14.dp).clip(CircleShape).background(projectColor(nb.color))) },
@@ -255,6 +262,10 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                 }
             },
         )
+    }
+
+    sharing?.let { n ->
+        SpaceMembersDialog("notebooks", n.id, onDismiss = { sharing = null }, onChanged = { reload++ })
     }
 
     if (pasting) {

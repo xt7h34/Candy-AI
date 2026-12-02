@@ -1,6 +1,7 @@
 package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -88,6 +89,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
     var reload by remember { mutableIntStateOf(0) }
     var openId by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Project?>(null) }
+    var sharing by remember { mutableStateOf<Project?>(null) }
     var creating by remember { mutableStateOf(false) }
 
     LaunchedEffect(reload) {
@@ -110,7 +112,8 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
             dot = open?.let { projectColor(it.color) },
         ) {
             if (open != null) {
-                AppIconButton(Icons.Rounded.Edit, stringResource(R.string.project_edit), { editing = open }, tint = c.subtext)
+                AppIconButton(Icons.Rounded.Person, stringResource(R.string.sp_members_btn), { sharing = open }, tint = c.subtext)
+                if (open.role == "owner") AppIconButton(Icons.Rounded.Edit, stringResource(R.string.project_edit), { editing = open }, tint = c.subtext)
             } else {
                 AddAction(stringResource(R.string.project_new)) { creating = true }
             }
@@ -129,7 +132,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                     val instrShape = RoundedCornerShape(14.dp)
                     GlassSurface(
                         shape = instrShape, color = c.surface, border = BorderStroke(1.dp, c.border),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(instrShape).clickable { editing = open },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(instrShape).clickable(enabled = open.role == "owner") { editing = open },
                     ) {
                         Row(Modifier.height(IntrinsicSize.Min)) {
                             // the project's own colour shows here, not on the button, so the button always stays readable
@@ -167,7 +170,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                             }
                         }
                     }
-                    GlassButton(
+                    if (open.role != "viewer") GlassButton(
                         onClick = { onNewChat(open.id) },
                         modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
@@ -189,7 +192,11 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                 items(list, key = { it.id }) { pr ->
                     ListCard(
                         title = pr.name,
-                        subtitle = stringResource(R.string.project_chats, pr.count),
+                        subtitle = stringResource(R.string.project_chats, pr.count) + when {
+                            pr.role != "owner" -> "  •  " + stringResource(R.string.sp_shared_by, pr.ownerName)
+                            pr.members > 0 -> "  •  " + stringResource(R.string.sp_shared_count, pr.members)
+                            else -> ""
+                        },
                         onClick = { openId = pr.id },
                         icon = { Image(painterResource(R.drawable.ic_projects), null, Modifier.size(46.dp)) },
                         trailing = { Box(Modifier.size(14.dp).clip(CircleShape).background(projectColor(pr.color))) },
@@ -224,6 +231,10 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                 }
             },
         )
+    }
+
+    sharing?.let { p ->
+        SpaceMembersDialog("projects", p.id, onDismiss = { sharing = null }, onChanged = { reload++ })
     }
 }
 
