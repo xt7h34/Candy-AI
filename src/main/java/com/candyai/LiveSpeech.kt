@@ -3,6 +3,7 @@ package com.candyai
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -63,9 +64,11 @@ class LiveSpeech(private val context: Context) {
     /** The loudness, in the same 0..32767 scale the recorder uses. */
     val amplitude: Int get() = (rms * 32767f).toInt()
 
-    /** The phone's recogniser, but never Candy's own (it is only a placeholder that lets her be the assistant app). Google's one comes first. */
+    private class Cand(val label: String, val make: () -> SpeechRecognizer?)
+
+    /** The recognisers on the phone, never Candy's own (it is only a placeholder that lets her be the assistant app). Google's comes first, then the others, then the one that works inside the phone. */
     @Suppress("DEPRECATION")
-    private fun pickService(): ComponentName? {
+    private fun candidates(): List<Cand> {
         val found = try {
             context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
                 .mapNotNull { it.serviceInfo }
@@ -73,13 +76,37 @@ class LiveSpeech(private val context: Context) {
         } catch (e: Exception) {
             emptyList()
         }
-        val best = found.firstOrNull { it.packageName == "com.google.android.googlequicksearchbox" }
-            ?: found.firstOrNull { it.packageName.startsWith("com.google") }
-            ?: found.firstOrNull()
-        return best?.let { ComponentName(it.packageName, it.name) }
+        val ordered = found.sortedBy {
+            when {
+                it.packageName == "com.google.android.googlequicksearchbox" -> 0
+                it.packageName.startsWith("com.google") -> 1
+                else -> 2
+            }
+        }
+        val list = mutableListOf<Cand>()
+        for (si in ordered) {
+            val comp = ComponentName(si.packageName, si.name)
+            list += Cand(si.packageName) { SpeechRecognizer.createSpeechRecognizer(context, comp) }
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+                    list += Cand("on-device") { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return list
     }
 
-    fun available(): Boolean = pickService() != null
+    private var cands: List<Cand> = emptyList()
+    private var candIndex = 0
+
+    /** What went wrong, for the person to read when the words cannot be shown live (it is only shown then). */
+    var diag: String = ""
+        private set
+
+    fun available(): Boolean = candidates().isNotEmpty()
 
     private fun languageTag(): String = if (Lang.code(context) == "ar") "ar-EG" else "en-US"
 
@@ -138,12 +165,12 @@ class LiveSpeech(private val context: Context) {
         when (error) {
             0, SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
                 // only silence, or the normal end of a sentence
-                if (got == null && ++failures > 8) fatal() else again(150)
+                if (got == null && ++failures > 8) fatal(error) else again(150)
             }
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_CLIENT -> {
-                if (++failures > 3) fatal() else recreateAndListen(350)
+                if (++failures > 3) fatal(error) else recreateAndListen(350)
             }
-            else -> fatal()
+            else -> fatal(error)
         }
     }
 
@@ -159,7 +186,7 @@ class LiveSpeech(private val context: Context) {
     }
 
     private fun again(delayMs: Long) {
-        main.postDelayed({ if (running && !paused && !listen()) fatal() }, delayMs)
+        main.postDelayed({ if (running && !paused && !listen()) fatal(-1) }, delayMs)
     }
 
     private fun recreateAndListen(delayMs: Long) {
@@ -167,20 +194,42 @@ class LiveSpeech(private val context: Context) {
             if (!running || paused) return@postDelayed
             try { recognizer?.destroy() } catch (_: Exception) { }
             recognizer = null
-            val comp = pickService()
-            val r = try { if (comp == null) null else SpeechRecognizer.createSpeechRecognizer(context, comp) } catch (e: Exception) { null }
-            if (r == null) {
-                fatal()
-            } else {
-                r.setRecognitionListener(listener)
-                recognizer = r
-                if (!listen()) fatal()
-            }
+            if (!openCandidate()) fatal(-2)
         }, delayMs)
     }
 
-    private fun fatal() {
+    /** Opens the current recogniser and starts listening. When it cannot, moves to the next one. False when none is left. */
+    private fun openCandidate(): Boolean {
+        while (candIndex < cands.size) {
+            val c = cands[candIndex]
+            val r = try { c.make() } catch (e: Exception) { null }
+            if (r != null) {
+                r.setRecognitionListener(listener)
+                recognizer = r
+                if (listen()) return true
+                try { r.destroy() } catch (_: Exception) { }
+                recognizer = null
+            }
+            diag += "${c.label}: could not start. "
+            candIndex++
+        }
+        return false
+    }
+
+    private fun fatal(error: Int) {
         if (fatalSent) return
+        val heard = done.isNotEmpty() || partial.isNotBlank()
+        diag += "${cands.getOrNull(candIndex)?.label ?: "?"}: error $error. "
+        // nothing heard yet and another recogniser is left: try it before giving up
+        if (!heard && candIndex + 1 < cands.size) {
+            candIndex++
+            failures = 0
+            try { recognizer?.cancel() } catch (_: Exception) { }
+            try { recognizer?.destroy() } catch (_: Exception) { }
+            recognizer = null
+            active = false
+            if (openCandidate()) return
+        }
         fatalSent = true
         running = false
         active = false
@@ -199,10 +248,10 @@ class LiveSpeech(private val context: Context) {
     /** Starts listening. False when it could not (then nothing is left running). [onFatal] is called later if the recogniser breaks while listening. */
     fun start(onFatal: () -> Unit): Boolean {
         release()
-        val comp = pickService() ?: return false
-        val r = try { SpeechRecognizer.createSpeechRecognizer(context, comp) } catch (e: Exception) { return false }
-        r.setRecognitionListener(listener)
-        recognizer = r
+        cands = candidates()
+        candIndex = 0
+        diag = if (cands.isEmpty()) "no speech recogniser found on this phone. " else ""
+        if (cands.isEmpty()) return false
         this.onFatal = onFatal
         done.setLength(0)
         partial = ""
@@ -213,7 +262,7 @@ class LiveSpeech(private val context: Context) {
         startedAt = System.currentTimeMillis()
         running = true
         paused = false
-        if (!listen()) {
+        if (!openCandidate()) {
             running = false
             release()
             return false

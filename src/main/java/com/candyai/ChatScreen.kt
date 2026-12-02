@@ -554,6 +554,7 @@ fun ChatScreen(
     fun liveFailed() {
         if (live.text.isBlank()) {
             // nothing was heard yet: go on the old way, record and turn it into text on the server
+            error = "الكلام المباشر وقف: " + live.diag + "فبسجّل وأحوّل على السيرفر"
             live.cancel()
             liveMode = false
             if (recorder.start()) {
@@ -575,7 +576,7 @@ fun ChatScreen(
     fun startRecording() {
         error = ""
         // first choice: the words show while she speaks (the phone's own recogniser). If it cannot start, the old way
-        if (live.available() && live.start { liveFailed() }) {
+        if (live.start { liveFailed() }) {
             liveMode = true
             recording = true
             recPaused = false
@@ -585,13 +586,15 @@ fun ChatScreen(
             return
         }
         liveMode = false
+        val why = live.diag
         if (recorder.start()) {
             recording = true
             recPaused = false
             limitReached = false
             recElapsed = 0L
             amps.clear()
-            error = ""
+            // when the live words could not start, the reason is shown (so it can be fixed)
+            error = if (why.isNotBlank()) "الكلام المباشر مش شغال: " + why + "فبسجّل وأحوّل على السيرفر" else ""
         } else {
             showNote(R.string.voice_record_failed)
         }
