@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +50,13 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
     var tSoon by remember { mutableStateOf(Store.capsuleTypeSoon) }
     var tEvents by remember { mutableStateOf(Store.capsuleTypeEvents) }
     var tAbsence by remember { mutableStateOf(Store.capsuleTypeAbsence) }
+    var tOcc by remember { mutableStateOf(Store.capsuleTypeOccasions) }
+    var tOwn by remember { mutableStateOf(Store.capsuleTypeOwn) }
+    var vib by remember { mutableStateOf(Store.capsuleVibrate) }
+    var mood by remember { mutableStateOf(Store.capsuleMoodTone) }
+    var dot by remember { mutableStateOf(Store.capsuleDotByTime) }
+    var occOpen by remember { mutableStateOf(false) }
+    var ownOpen by remember { mutableStateOf(false) }
 
     AlertDialog(
         modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
@@ -121,14 +129,35 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
                 LimitRow(stringResource(R.string.capsule_type_soon), tSoon, { tSoon = it; Store.capsuleTypeSoon = it })
                 LimitRow(stringResource(R.string.capsule_type_events), tEvents, { tEvents = it; Store.capsuleTypeEvents = it })
                 LimitRow(stringResource(R.string.capsule_type_absence), tAbsence, { tAbsence = it; Store.capsuleTypeAbsence = it })
+                LimitRow(stringResource(R.string.capsule_type_occ), tOcc, { tOcc = it; Store.capsuleTypeOccasions = it })
+                LimitRow(stringResource(R.string.capsule_type_own), tOwn, { tOwn = it; Store.capsuleTypeOwn = it })
+
+                Text(
+                    stringResource(R.string.capsule_mine_title),
+                    color = c.text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { occOpen = true }) { Text(stringResource(R.string.capsule_mine_occ)) }
+                    OutlinedButton(onClick = { ownOpen = true }) { Text(stringResource(R.string.capsule_mine_own)) }
+                }
+
+                Text(
+                    stringResource(R.string.capsule_feel_title),
+                    color = c.text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp),
+                )
+                LimitRow(stringResource(R.string.capsule_lim_vibrate), vib, { vib = it; Store.capsuleVibrate = it })
+                LimitRow(stringResource(R.string.capsule_lim_mood), mood, { mood = it; Store.capsuleMoodTone = it })
+                LimitRow(stringResource(R.string.capsule_lim_dot), dot, { dot = it; Store.capsuleDotByTime = it })
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.capsule_limits_done)) } },
     )
+    if (occOpen) OccasionsDialog { occOpen = false }
+    if (ownOpen) OwnQuestionsDialog { ownOpen = false }
 }
 
 @Composable
-private fun LimitRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit, detail: (@Composable () -> Unit)? = null) {
+internal fun LimitRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit, detail: (@Composable () -> Unit)? = null) {
     val c = LocalCandy.current
     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(
@@ -144,7 +173,7 @@ private fun LimitRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit, de
 }
 
 @Composable
-private fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+internal fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val c = LocalCandy.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         TextButton(onClick = onMinus) { Text("−") }

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_snooze">Snooze 15 min</string>
+    <string name="capsule_done">Done</string>
+    <string name="capsule_snoozed">Okay, I\'ll remind you in %d minutes</string>
+    <string name="capsule_snooze_fail">I couldn\'t snooze it right now, try from the notes</string>
+    <string-array name="capsule_done_calm">
+        <item>Okay.</item>
+        <item>Alright, I\'m with you.</item>
+        <item>Got it.</item>
+        <item>I hope it goes smoothly.</item>
+    </string-array>
+    <string-array name="capsule_done_playful">
+        <item>Let\'s go! 💪</item>
+        <item>Nice! 🍬</item>
+        <item>You got it 😄</item>
+        <item>Awesome, keep going 🙌</item>
+    </string-array>
+
+    <string name="capsule_occ_calm">Today: %s</string>
+    <string name="capsule_occ_playful">Today is %s! 🎉</string>
+    <string name="capsule_occ_thanks">Thanks</string>
+    <string-array name="capsule_occ_thanks_calm">
+        <item>Wishing you a lovely day.</item>
+        <item>I hope it\'s a good one.</item>
+        <item>Have a happy day.</item>
+    </string-array>
+    <string-array name="capsule_occ_thanks_playful">
+        <item>Have the best day! 🎉</item>
+        <item>Enjoy it! 🍬</item>
+        <item>Congratulations! 🥳</item>
+    </string-array>
+
+    <string name="capsule_own_yes">Yes</string>
+    <string name="capsule_own_no">Not yet</string>
+    <string-array name="capsule_own_yes_calm">
+        <item>Good.</item>
+        <item>Okay, thanks for telling me.</item>
+    </string-array>
+    <string-array name="capsule_own_yes_playful">
+        <item>Well done! 👏</item>
+        <item>Nice one! 🍬</item>
+    </string-array>
+    <string-array name="capsule_own_no_calm">
+        <item>Okay, take your time.</item>
+        <item>No problem.</item>
+    </string-array>
+    <string-array name="capsule_own_no_playful">
+        <item>No worries, there\'s still time! 💪</item>
+        <item>Come on, one small step 🍬</item>
+    </string-array>
+
+    <string name="capsule_timer_hide">Hide the timer</string>
+
+    <string name="capsule_type_occ">Occasions you set</string>
+    <string name="capsule_type_own">Your own questions</string>
+    <string name="capsule_lim_vibrate">A light buzz when a card appears (two for reminders)</string>
+    <string name="capsule_lim_mood">Calmer after words like "tired", until the end of the day</string>
+    <string name="capsule_lim_dot">The dot\'s colour follows the time of day</string>
+    <string name="capsule_mine_title">Your cards</string>
+    <string name="capsule_mine_occ">My occasions</string>
+    <string name="capsule_mine_own">My questions</string>
+
+    <string name="capsule_occ_title">My occasions</string>
+    <string name="capsule_occ_name">Occasion name</string>
+    <string name="capsule_occ_msg">Message (optional)</string>
+    <string name="capsule_occ_day">Day</string>
+    <string name="capsule_occ_month">Month</string>
+    <string name="capsule_occ_yearly">Every year</string>
+    <string name="capsule_add">Add</string>
+    <string name="capsule_delete">Delete</string>
+    <string name="capsule_own_title">My questions</string>
+    <string name="capsule_own_hint">Candy asks it once a day at the time you pick, with two buttons under it: Yes and Not yet.</string>
+    <string name="capsule_own_text">The question</string>
+    <string name="capsule_own_part">When?</string>
+    <string name="capsule_part_m">Morning</string>
+    <string name="capsule_part_l">Midday</string>
+    <string name="capsule_part_e">Evening</string>
+    <string name="capsule_feel_title">Feel</string>
+</resources>

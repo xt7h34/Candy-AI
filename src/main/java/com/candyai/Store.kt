@@ -343,6 +343,51 @@ object Store {
         get() = sp.getBoolean("voice_live", true)
         set(v) { sp.edit().putBoolean("voice_live", v).apply() }
 
+    // ───────────── more kinds of capsule cards, and how they feel ─────────────
+    var capsuleTypeOccasions: Boolean
+        get() = sp.getBoolean("capsule_t_occ", true)
+        set(v) { sp.edit().putBoolean("capsule_t_occ", v).apply() }
+    var capsuleTypeOwn: Boolean
+        get() = sp.getBoolean("capsule_t_own", true)
+        set(v) { sp.edit().putBoolean("capsule_t_own", v).apply() }
+
+    /** A light buzz when a card appears (two for a reminder). Off by default. */
+    var capsuleVibrate: Boolean
+        get() = sp.getBoolean("capsule_vibrate", false)
+        set(v) { sp.edit().putBoolean("capsule_vibrate", v).apply() }
+
+    /** After words like "tired" or "stressed" she speaks calmer for the rest of the day. */
+    var capsuleMoodTone: Boolean
+        get() = sp.getBoolean("capsule_mood_tone", true)
+        set(v) { sp.edit().putBoolean("capsule_mood_tone", v).apply() }
+    var capsuleCalmUntil: Long
+        get() = sp.getLong("capsule_calm_until", 0L)
+        set(v) { sp.edit().putLong("capsule_calm_until", v).apply() }
+
+    /** The colour of the idle dot follows the time of day. */
+    var capsuleDotByTime: Boolean
+        get() = sp.getBoolean("capsule_dot_time", true)
+        set(v) { sp.edit().putBoolean("capsule_dot_time", v).apply() }
+
+    /** The person's own occasions and questions (see [CapsuleMine]), and which of them were already shown today. */
+    var capsuleOccasionsJson: String
+        get() = sp.getString("capsule_occasions", "[]") ?: "[]"
+        set(v) { sp.edit().putString("capsule_occasions", v).apply() }
+    var capsuleOwnJson: String
+        get() = sp.getString("capsule_own", "[]") ?: "[]"
+        set(v) { sp.edit().putString("capsule_own", v).apply() }
+    var capsuleMineShown: String
+        get() = sp.getString("capsule_mine_shown", "[]") ?: "[]"
+        set(v) { sp.edit().putString("capsule_mine_shown", v).apply() }
+
+    /** A timer Candy set for the person: when it ends (millis) and its label. 0 = none. */
+    var capsuleTimerEnd: Long
+        get() = sp.getLong("capsule_timer_end", 0L)
+        set(v) { sp.edit().putLong("capsule_timer_end", v).apply() }
+    var capsuleTimerLabel: String
+        get() = sp.getString("capsule_timer_label", "") ?: ""
+        set(v) { sp.edit().putString("capsule_timer_label", v).apply() }
+
     /** Where the capsule sits: 0 on the other side of the screen from the menu button (default), 1 next to the menu button. */
     var capsuleSide: Int
         get() = sp.getInt("capsule_side", 0).coerceIn(0, 1)

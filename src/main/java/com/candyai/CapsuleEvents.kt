@@ -19,7 +19,7 @@ import org.json.JSONObject
 internal object CapsuleEvents {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private fun lively() = Store.persona == "friend"
+    private fun lively() = CapsuleBrain.lively()
 
     private fun str(ctx: Context, calm: Int, playful: Int, vararg args: Any): String =
         ctx.getString(if (lively()) playful else calm, *args)

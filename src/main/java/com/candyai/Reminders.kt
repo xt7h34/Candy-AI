@@ -75,6 +75,22 @@ object Reminders {
         emptyList()
     }
 
+    /** Moves a reminder [minutes] later (from now at the earliest): the note on the server and the phone's alarm. False when it could not. */
+    suspend fun snooze(ctx: Context, id: String, minutes: Int): Boolean = try {
+        val app = ctx.applicationContext
+        val n = Api.notes().firstOrNull { it.id == id }
+        if (n == null) {
+            false
+        } else {
+            val at = maxOf(n.remindAt, System.currentTimeMillis()) + minutes * 60_000L
+            Api.updateNote(n.id, n.text, n.color, n.pinned, at)
+            sync(app, Api.notes())
+            true
+        }
+    } catch (_: Exception) {
+        false
+    }
+
     /** After a reboot all alarms are gone: set them again from the saved list. */
     fun restore(ctx: Context) {
         val now = System.currentTimeMillis()

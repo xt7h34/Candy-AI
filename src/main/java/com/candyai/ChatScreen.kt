@@ -396,6 +396,7 @@ fun ChatScreen(
     // sends one message; with speakReply Candy's answer is read out loud as soon as it is complete (messages that came from the mic)
     fun sendText(text: String, speakReply: Boolean) {
         if ((text.isEmpty() && pending.isEmpty()) || sending) return
+        CapsuleBrain.noteMood(text)
         sending = true
         error = ""
         failed = null

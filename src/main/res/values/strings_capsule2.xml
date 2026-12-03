@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_snooze">أجّل 15 دقيقة</string>
+    <string name="capsule_done">تم</string>
+    <string name="capsule_snoozed">تمام، هفكّرك بعد %d دقيقة</string>
+    <string name="capsule_snooze_fail">معرفتش أأجّله دلوقتي، جرّب من الملاحظات</string>
+    <string-array name="capsule_done_calm">
+        <item>تمام.</item>
+        <item>ماشي، أنا معاك.</item>
+        <item>حاضر.</item>
+        <item>ربنا يسهّلها.</item>
+    </string-array>
+    <string-array name="capsule_done_playful">
+        <item>يلا بينا! 💪</item>
+        <item>عاش! 🍬</item>
+        <item>ماشي يا باشا 😄</item>
+        <item>جامد! كمّل 🙌</item>
+    </string-array>
+
+    <string name="capsule_occ_calm">النهارده %s</string>
+    <string name="capsule_occ_playful">النهارده %s! 🎉</string>
+    <string name="capsule_occ_thanks">شكرًا</string>
+    <string-array name="capsule_occ_thanks_calm">
+        <item>كل سنة وإنت طيب.</item>
+        <item>أتمنى يكون يوم حلو.</item>
+        <item>يوم سعيد.</item>
+    </string-array>
+    <string-array name="capsule_occ_thanks_playful">
+        <item>يومك حلو! 🎉</item>
+        <item>أحلى يوم ليك! 🍬</item>
+        <item>مبروك! 🥳</item>
+    </string-array>
+
+    <string name="capsule_own_yes">أيوه</string>
+    <string name="capsule_own_no">لسه</string>
+    <string-array name="capsule_own_yes_calm">
+        <item>كويس.</item>
+        <item>تمام، شكرًا إنك قلتلي.</item>
+    </string-array>
+    <string-array name="capsule_own_yes_playful">
+        <item>برافو عليك! 👏</item>
+        <item>عاش! 🍬</item>
+    </string-array>
+    <string-array name="capsule_own_no_calm">
+        <item>ماشي، خد وقتك.</item>
+        <item>مفيش مشكلة.</item>
+    </string-array>
+    <string-array name="capsule_own_no_playful">
+        <item>ولا يهمك، لسه فيه وقت! 💪</item>
+        <item>يلا، خطوة صغيرة وخلاص 🍬</item>
+    </string-array>
+
+    <string name="capsule_timer_hide">إخفاء المؤقت</string>
+
+    <string name="capsule_type_occ">المناسبات اللي تحددها</string>
+    <string name="capsule_type_own">أسئلتك الخاصة</string>
+    <string name="capsule_lim_vibrate">اهتزاز خفيف لما تظهر بطاقة (اتنين للمواعيد)</string>
+    <string name="capsule_lim_mood">أهدى بعد كلمات زي "تعبان" لحد آخر اليوم</string>
+    <string name="capsule_lim_dot">لون النقطة بيتغير حسب الوقت</string>
+    <string name="capsule_mine_title">بطاقاتك</string>
+    <string name="capsule_mine_occ">مناسباتي</string>
+    <string name="capsule_mine_own">أسئلتي</string>
+
+    <string name="capsule_occ_title">مناسباتي</string>
+    <string name="capsule_occ_name">اسم المناسبة</string>
+    <string name="capsule_occ_msg">رسالة (اختياري)</string>
+    <string name="capsule_occ_day">اليوم</string>
+    <string name="capsule_occ_month">الشهر</string>
+    <string name="capsule_occ_yearly">كل سنة</string>
+    <string name="capsule_add">إضافة</string>
+    <string name="capsule_delete">حذف</string>
+    <string name="capsule_own_title">أسئلتي</string>
+    <string name="capsule_own_hint">كاندي هتسألك السؤال مرة في اليوم في الوقت اللي تختاره، وتحته زرارين: أيوه ولسه.</string>
+    <string name="capsule_own_text">السؤال</string>
+    <string name="capsule_own_part">إمتى؟</string>
+    <string name="capsule_part_m">الصبح</string>
+    <string name="capsule_part_l">الضهر</string>
+    <string name="capsule_part_e">المغرب</string>
+    <string name="capsule_feel_title">الإحساس</string>
+</resources>

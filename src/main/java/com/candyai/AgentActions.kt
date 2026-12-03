@@ -130,8 +130,15 @@ object AgentActions {
             go(ctx, Intent(base).putExtra(AlarmClock.EXTRA_SKIP_UI, true)) || go(ctx, base)
         }
         "timer" -> {
-            val base = Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, (a.arg(0).toIntOrNull() ?: 60)).putExtra(AlarmClock.EXTRA_MESSAGE, a.arg(1))
-            go(ctx, Intent(base).putExtra(AlarmClock.EXTRA_SKIP_UI, true)) || go(ctx, base)
+            val secs = (a.arg(0).toIntOrNull() ?: 60)
+            val base = Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, secs).putExtra(AlarmClock.EXTRA_MESSAGE, a.arg(1))
+            val ok = go(ctx, Intent(base).putExtra(AlarmClock.EXTRA_SKIP_UI, true)) || go(ctx, base)
+            // the capsule counts it down while the chat is open
+            if (ok) {
+                Store.capsuleTimerEnd = System.currentTimeMillis() + secs * 1000L
+                Store.capsuleTimerLabel = a.arg(1)
+            }
+            ok
         }
         "calendar" -> {
             val start = begin(a.arg(1)) ?: 0L

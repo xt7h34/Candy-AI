@@ -1,6 +1,10 @@
 package com.candyai
 
 import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -19,6 +23,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,11 +71,13 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Date
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The living capsule at the top of the chat. It is one small shape that grows and shrinks in place (no sheet, no menu):
@@ -86,7 +94,10 @@ internal sealed interface Cap {
     data class Alert(val left: Int, val limit: Int) : Cap
 
     /** A greeting, a question or a reminder, with the buttons under it. Compared by identity: every one is a new card. */
-    class Say(val title: String, val line: String?, val chips: List<CapChip>, val millis: Int) : Cap
+    class Say(val title: String, val line: String?, val chips: List<CapChip>, val millis: Int, val buzz: Int = 1) : Cap
+
+    /** A timer Candy set for the person, counting down in the capsule. */
+    data class Timer(val left: Long, val label: String) : Cap
 
     /** What Candy answers after you tap one of the buttons. */
     class Reply(val text: String) : Cap
@@ -99,19 +110,39 @@ internal sealed interface CapAction {
     data object OpenNotes : CapAction
     class Answer(val reply: String) : CapAction
 
+    /** Moves a reminder [minutes] later. */
+    class Snooze(val id: String, val minutes: Int) : CapAction
+
     /** An answer about an event from the chat: remember it (and tell the server), then say [reply] if there is one. */
     class Mark(val id: String, val action: String, val reply: String?) : CapAction
 }
 
 /**
- * Decides what Candy says on her own. The rules keep her from being a nuisance: at most one thing a day (a reminder that is
- * close is the only extra, and each reminder only once), never at night, and only when the person has not switched it off.
- * Her style follows the character in the settings: playful for "friend", calm for the others.
+ * Decides what Candy says on her own. She has no limits of her own: the person picks them (cards a day, a gap, quiet hours, kinds of cards).
+ * Each reminder and event is told once, each question of the day once. Her style follows the character in the settings: playful for
+ * "friend", calm for the others, and calm for the rest of the day after the person said they were tired.
  */
 internal object CapsuleBrain {
     private const val SOON_MS = 60 * 60 * 1000L
 
-    private fun lively() = Store.persona == "friend"
+    /** Playful for the "friend" character, calm for the others, and calm for everyone for the rest of the day after the person said they were tired. */
+    internal fun lively(): Boolean = Store.persona == "friend" && System.currentTimeMillis() >= Store.capsuleCalmUntil
+
+    private val TIRED = Regex(
+        "(تعبان|تعبانة|تعبانه|مرهق|مرهقة|مرهقه|زهقان|زهقانة|زهقانه|زهقت|مخنوق|مخنوقة|حزين|حزينة|مضايق|مضايقة|مكتئب|منهار|قرفان|مش قادر|tired|exhausted|stressed|burned out|burnt out|overwhelmed|depressed|\\bsad\\b)",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Called with what the person sends: words like "tired" make her calmer until midnight. Only that time is kept, never the words. */
+    fun noteMood(text: String) {
+        if (!Store.capsuleMoodTone || text.length > 400) return
+        if (TIRED.containsMatchIn(text)) {
+            Store.capsuleCalmUntil = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        }
+    }
+
+    private fun doneReply(ctx: Context): String =
+        ctx.resources.getStringArray(if (lively()) R.array.capsule_done_playful else R.array.capsule_done_calm).random()
 
     private fun say(ctx: Context, calm: Int, playful: Int, vararg args: Any): String =
         ctx.getString(if (lively()) playful else calm, *args)
@@ -202,8 +233,13 @@ internal object CapsuleBrain {
                     Cap.Say(
                         r.third.ifBlank { ctx.getString(R.string.capsule_a_reminder) },
                         ctx.getString(R.string.capsule_in_minutes, mins),
-                        listOf(CapChip(ctx.getString(R.string.capsule_open_notes), true, CapAction.OpenNotes), ok(ctx)),
+                        listOf(
+                            CapChip(ctx.getString(R.string.capsule_open_notes), true, CapAction.OpenNotes),
+                            CapChip(ctx.getString(R.string.capsule_snooze), false, CapAction.Snooze(r.first, 15)),
+                            CapChip(ctx.getString(R.string.capsule_done), false, CapAction.Answer(doneReply(ctx))),
+                        ),
                         10_000,
+                        buzz = 2,
                     ),
                     now, today,
                 )
@@ -214,16 +250,23 @@ internal object CapsuleBrain {
         // something said in the chat (an exam, an interview...): luck on the day, "how did it go" after
         if (Store.capsuleTypeEvents) CapsuleEvents.pick(ctx)?.let { return shown(it, now, today) }
 
+        // an occasion the person asked her to mention
+        if (Store.capsuleTypeOccasions) CapsuleMine.pickOccasion(ctx)?.let { return shown(it, now, today) }
+
         // back after some days away
         if (Store.capsuleTypeAbsence && prevOpen > 0 && now - prevOpen >= 3 * 24 * 3600_000L) return shown(absence(ctx), now, today)
 
+        val part = when (hour) {
+            in 5..11 -> "m"
+            in 12..16 -> "l"
+            else -> "e"
+        }
+
+        // a question the person wrote for this time of day
+        if (Store.capsuleTypeOwn) CapsuleMine.pickQuestion(ctx, part)?.let { return shown(it, now, today) }
+
         // the question of the day: morning, midday and evening, each once a day
         if (Store.capsuleTypeDaily) {
-            val part = when (hour) {
-                in 5..11 -> "m"
-                in 12..16 -> "l"
-                else -> "e"
-            }
             val key = "$today:$part"
             if (Store.capsuleDailyKey != key) {
                 Store.capsuleDailyKey = key
@@ -317,6 +360,8 @@ internal fun CandyCapsule(
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     var card by remember { mutableStateOf<Cap?>(null) } // a greeting / question / reminder, or the answer to it
+    val scope = rememberCoroutineScope()
+    var timerLeft by remember { mutableStateOf<Long?>(null) } // a timer Candy set, counting down
     val busyNow by rememberUpdatedState(busy)
     val poseNow by rememberUpdatedState(pose)
 
@@ -329,8 +374,18 @@ internal fun CandyCapsule(
     }
     // typing, recording or sending: the card steps aside
     LaunchedEffect(busy) { if (busy) card = null }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val end = Store.capsuleTimerEnd
+            val left = end - System.currentTimeMillis()
+            timerLeft = if (end > 0L && left > 0L) left else null
+            if (end > 0L && left <= 0L) Store.capsuleTimerEnd = 0L
+            delay(1000)
+        }
+    }
     LaunchedEffect(card) {
         val c = card
+        if (c is Cap.Say && Store.capsuleVibrate) buzz(ctx, c.buzz)
         val ms = when (c) {
             is Cap.Say -> c.millis.toLong()
             is Cap.Reply -> 3800L
@@ -349,6 +404,7 @@ internal fun CandyCapsule(
         pose == StagePose.Success -> Cap.Success
         card != null -> card!!
         voiceLeft != null -> Cap.Alert(voiceLeft, voiceLimit)
+        timerLeft != null -> Cap.Timer(timerLeft!!, Store.capsuleTimerLabel)
         else -> Cap.Idle
     }
 
@@ -370,6 +426,10 @@ internal fun CandyCapsule(
         modifier = modifier
             .offset { IntOffset(shake.value.roundToInt(), 0) }
             .semantics { liveRegion = LiveRegionMode.Polite }
+            .then(
+                if (cap is Cap.Timer) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_timer_hide)) { Store.capsuleTimerEnd = 0L; timerLeft = null }
+                else Modifier,
+            )
             .pointerInput(cap) {
                 // a card can be sent away with a sideways swipe
                 if (cap is Cap.Say || cap is Cap.Reply) {
@@ -388,6 +448,7 @@ internal fun CandyCapsule(
                     fadeOut(tween(110)) using
                     SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow) }
             },
+            contentKey = { c -> if (c is Cap.Timer) "timer" else c },
             label = "capsule",
         ) { c ->
             CapBody(c) { action ->
@@ -395,6 +456,14 @@ internal fun CandyCapsule(
                     CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
                     CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
                     is CapAction.Answer -> { CapsuleBrain.noteEngaged(); card = Cap.Reply(action.reply) }
+                    is CapAction.Snooze -> {
+                        CapsuleBrain.noteEngaged()
+                        card = null
+                        scope.launch {
+                            val done = Reminders.snooze(ctx, action.id, action.minutes)
+                            card = Cap.Reply(ctx.getString(if (done) R.string.capsule_snoozed else R.string.capsule_snooze_fail, action.minutes))
+                        }
+                    }
                     is CapAction.Mark -> {
                         if (action.action == "dismiss") CapsuleBrain.noteDismissed() else CapsuleBrain.noteEngaged()
                         CapsuleEvents.mark(action.id, action.action)
@@ -408,10 +477,36 @@ internal fun CandyCapsule(
 
 @Composable
 private fun dotColor(cap: Cap): Color = when (cap) {
-    Cap.Idle, Cap.Success -> Color(0xFF2E9E5B)
+    Cap.Idle -> if (Store.capsuleDotByTime) timeTint() else Color(0xFF2E9E5B)
+    Cap.Success -> Color(0xFF2E9E5B)
     Cap.Sorry -> MaterialTheme.colorScheme.error
     is Cap.Alert -> Color(0xFFC77700)
+    is Cap.Timer -> Color(0xFFC77700)
     else -> LocalCandy.current.cta
+}
+
+/** Warm in the morning, green at midday, orange in the evening, a calm blue at night. */
+private fun timeTint(): Color = when (LocalTime.now().hour) {
+    in 5..11 -> Color(0xFFE8A93A)
+    in 12..16 -> Color(0xFF2E9E5B)
+    in 17..20 -> Color(0xFFE8794A)
+    else -> Color(0xFF6C7FD8)
+}
+
+private fun timerText(c: Cap.Timer): String {
+    val s = (c.left / 1000).coerceAtLeast(0)
+    val t = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+    return if (c.label.isBlank()) t else t + "  ·  " + c.label.take(24)
+}
+
+/** A light buzz: one for an ordinary card, two for a reminder. */
+private fun buzz(ctx: Context, times: Int) {
+    try {
+        val v = if (Build.VERSION.SDK_INT >= 31) ctx.getSystemService(VibratorManager::class.java)?.defaultVibrator else ctx.getSystemService(Vibrator::class.java)
+        val pattern = if (times >= 2) longArrayOf(0, 40, 90, 40) else longArrayOf(0, 40)
+        v?.vibrate(VibrationEffect.createWaveform(pattern, -1))
+    } catch (_: Exception) {
+    }
 }
 
 /** The "dot" look: just a small light that shows how Candy is doing. */
@@ -451,6 +546,7 @@ private fun CompactBody(c: Cap) {
         Cap.Success -> stringResource(R.string.ai_status_done)
         Cap.Sorry -> stringResource(R.string.ai_status_sorry)
         is Cap.Alert -> stringResource(R.string.ai_voice_left, c.left, c.limit)
+        is Cap.Timer -> timerText(c)
         else -> ""
     }
     Row(
