@@ -67,3 +67,6 @@ internal fun Modifier.backdropGlass(backdrop: GlassBackdrop, shape: Shape, look:
         )
         .border(look.rimWidth, look.rim, shape)
 }
+
+/** Records everything drawn under this modifier as the picture the dialogs look through (only while one is open). */
+fun Modifier.recordBackdrop(backdrop: GlassBackdrop): Modifier = this.layerBackdrop(backdrop.backdrop)

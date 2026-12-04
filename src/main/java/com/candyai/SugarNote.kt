@@ -31,7 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -464,7 +463,7 @@ fun NoteReminderFlow(a: ReminderAsk, onFinished: () -> Unit) {
             title = stringResource(R.string.sugar_done_title), body = doneText,
             onDone = { if (Reminders.needsBatteryHint(ctx)) stage = 3 else onFinished() },
         )
-        else -> androidx.compose.material3.AlertDialog(
+        else -> AlertDialog(
             onDismissRequest = onFinished,
             containerColor = androidx.compose.ui.graphics.Color.White,
             title = { Text(stringResource(R.string.battery_title), color = NoteInk) },

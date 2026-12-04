@@ -3,6 +3,7 @@ package com.candyai
 import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
@@ -240,8 +241,13 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
     val rootBackdrop = rememberGlassBackdrop()
-    CompositionLocalProvider(LocalOpenArtifact provides { aid: String -> viewArtifact = aid }, LocalOpenJar provides { jid: String -> viewJar = jid }, LocalGlassBackdrop provides rootBackdrop) {
-    Box(Modifier.fillMaxSize().screenBg()) {
+    // dialogs are drawn here, over the whole screen, as glass looking at a recording of everything behind them
+    val dialogBackdrop = rememberGlassBackdrop()
+    val dialogPortal = remember { DialogPortal() }
+    val recordForDialogs = dialogPortal.entries.isNotEmpty() && CandyGlass.current != GlassStyle.Solid && Build.VERSION.SDK_INT >= 31
+    CompositionLocalProvider(LocalOpenArtifact provides { aid: String -> viewArtifact = aid }, LocalOpenJar provides { jid: String -> viewJar = jid }, LocalGlassBackdrop provides rootBackdrop, LocalDialogPortal provides dialogPortal) {
+    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().then(if (recordForDialogs) Modifier.recordBackdrop(dialogBackdrop) else Modifier).screenBg()) {
         // what the glass of every screen looks through: the soft background
         Box(Modifier.fillMaxSize().glassSource(rootBackdrop, withBg = false).screenBg())
         // the drawer docks to the start edge of the layout direction around it, so that direction picks the side;
@@ -423,6 +429,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 TourScreen(onDone = { tourOpen = false; Store.tourDone = true })
             }
         }
+    }
+    DialogHost(dialogPortal, dialogBackdrop, appDir)
     }
     }
 }
