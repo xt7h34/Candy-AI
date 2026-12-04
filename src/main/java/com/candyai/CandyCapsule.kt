@@ -672,6 +672,7 @@ private fun CompactBody(c: Cap) {
 }
 
 /** The grown shape: a greeting, a question or a reminder, the buttons, and a thin line that runs out when it will close itself. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SayBody(c: Cap.Say, onAction: (CapAction) -> Unit) {
     val candy = LocalCandy.current
@@ -683,7 +684,11 @@ private fun SayBody(c: Cap.Say, onAction: (CapAction) -> Unit) {
                 Text(c.title, color = candy.text, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (c.line != null) Text(c.line, color = candy.subtext, style = MaterialTheme.typography.bodyMedium)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // many buttons wrap onto the next line instead of running off the capsule
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (ch in c.chips) ChipPill(ch.label, ch.primary, { onAction(ch.action) })
             }
         }
