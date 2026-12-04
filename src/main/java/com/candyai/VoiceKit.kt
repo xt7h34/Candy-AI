@@ -173,6 +173,8 @@ object VoicePlayer {
         private set
     var durationMs by mutableStateOf(0)
         private set
+    var paused by mutableStateOf(false)
+        private set
     private var player: MediaPlayer? = null
     private var current: File? = null
 
@@ -217,6 +219,27 @@ object VoicePlayer {
         positionMs = try { p.currentPosition } catch (e: Exception) { 0 }
     }
 
+    fun pause() {
+        val p = player ?: return
+        try { p.pause(); paused = true } catch (_: Exception) { }
+    }
+
+    fun resume() {
+        val p = player ?: return
+        try { p.start(); paused = false } catch (_: Exception) { }
+    }
+
+    /** Changes the reading speed now and for the next messages. */
+    fun setSpeed(speed: Float) {
+        Store.voiceSpeed = speed
+        val p = player ?: return
+        try {
+            val wasPaused = paused
+            p.playbackParams = p.playbackParams.setSpeed(speed)
+            if (wasPaused) p.pause()   // some phones start playing when the speed is set
+        } catch (_: Exception) { }
+    }
+
     fun stop() {
         try { player?.stop() } catch (_: Exception) { }
         try { player?.release() } catch (_: Exception) { }
@@ -225,6 +248,7 @@ object VoicePlayer {
         current = null
         playingKey = null
         positionMs = 0
+        paused = false
     }
 }
 

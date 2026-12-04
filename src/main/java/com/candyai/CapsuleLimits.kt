@@ -57,6 +57,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
     var dot by remember { mutableStateOf(Store.capsuleDotByTime) }
     var occOpen by remember { mutableStateOf(false) }
     var ownOpen by remember { mutableStateOf(false) }
+    var eventsOpen by remember { mutableStateOf(false) }
 
     AlertDialog(
         modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
@@ -140,6 +141,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
                     OutlinedButton(onClick = { occOpen = true }) { Text(stringResource(R.string.capsule_mine_occ)) }
                     OutlinedButton(onClick = { ownOpen = true }) { Text(stringResource(R.string.capsule_mine_own)) }
                 }
+                OutlinedButton(onClick = { eventsOpen = true }) { Text(stringResource(R.string.capsule_mine_events)) }
 
                 Text(
                     stringResource(R.string.capsule_feel_title),
@@ -154,6 +156,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
     )
     if (occOpen) OccasionsDialog { occOpen = false }
     if (ownOpen) OwnQuestionsDialog { ownOpen = false }
+    if (eventsOpen) EventsDialog { eventsOpen = false }
 }
 
 @Composable

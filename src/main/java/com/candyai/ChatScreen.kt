@@ -852,6 +852,8 @@ fun ChatScreen(
                     voiceLimit = voice.ttsLimit,
                     busy = input.isNotBlank() || recording || listening || sending,
                     onOpenNotes = onOpenNotes,
+                    onVoice = { onMicClick() },
+                    onOpenMemory = onOpenMemory,
                 )
             }
         }

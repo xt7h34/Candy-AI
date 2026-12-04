@@ -109,9 +109,14 @@ class SeeChat(private val ctx: Context, private val scope: CoroutineScope, var s
     private var drawn: List<AttRef> = emptyList()
     private var messageId = 0L
     private val recorder = VoiceRecorder(ctx)
+    private val live = LiveSpeech(ctx)
+    private var liveMode by mutableStateOf(false)
+
+    /** The words heard so far while recording (empty when the live words are off or nothing was said yet). */
+    val liveText: String get() = if (liveMode) live.text else ""
 
     /** How loud it is right now while recording (0 to 32767). */
-    val level: Int get() = recorder.amplitude
+    val level: Int get() = if (liveMode) live.amplitude else recorder.amplitude
 
     val hasChat: Boolean get() = turns.isNotEmpty() || sending || reply.isNotEmpty()
 
@@ -209,17 +214,54 @@ class SeeChat(private val ctx: Context, private val scope: CoroutineScope, var s
         scope.launch { try { Api.cancel(j) } catch (_: Exception) { } }
     }
 
+    /** The phone's recogniser broke while she was speaking: with nothing heard yet, go on the old way; otherwise keep the words. */
+    private fun liveFailed() {
+        if (live.text.isNotBlank()) return
+        live.cancel()
+        liveMode = false
+        if (!recorder.start()) {
+            recording = false
+            error = ctx.getString(R.string.voice_record_failed)
+        }
+    }
+
     fun startRecording() {
         VoicePlayer.stop()
-        if (recorder.start()) { recording = true; error = "" } else error = ctx.getString(R.string.voice_record_failed)
+        error = ""
+        // first choice: the words show while she speaks. If that cannot start, the old way (record, then turn it into text on the server)
+        if (live.start { liveFailed() }) { liveMode = true; recording = true; return }
+        val why = live.diag
+        liveMode = false
+        if (recorder.start()) {
+            recording = true
+            error = if (why.isNotBlank()) "الكلام المباشر مش شغال: " + why + "فبسجّل وأحوّل على السيرفر" else ""
+        } else {
+            error = ctx.getString(R.string.voice_record_failed)
+        }
     }
 
     fun cancelRecording() {
-        if (recording) { recorder.cancel(); recording = false }
+        if (recording) {
+            if (liveMode) live.cancel() else recorder.cancel()
+            liveMode = false
+            recording = false
+        }
     }
 
     /** Stops recording, turns it into text and hands the text to [onText]. */
     fun finishRecording(onText: (String) -> Unit) {
+        if (liveMode) {
+            liveMode = false
+            recording = false
+            scope.launch {
+                listening = true
+                error = ""
+                val t = live.finish().trim()
+                listening = false
+                if (t.isEmpty()) error = ctx.getString(R.string.ai_stt_empty) else onText(t)
+            }
+            return
+        }
         val done = recorder.finish()
         recording = false
         if (done == null || done.second < 800L) {
@@ -246,6 +288,7 @@ class SeeChat(private val ctx: Context, private val scope: CoroutineScope, var s
 
     fun release() {
         recorder.cancel()
+        live.cancel()
         VoicePlayer.stop()
     }
 }
@@ -498,7 +541,7 @@ fun SeeCapsule(
                     }
                 }
                 if (chat.pending.isNotEmpty()) PendingStrip(chat.pending) { chat.pending.remove(it) }
-                if (chat.recording) Muted(stringResource(R.string.edge_recording))
+                if (chat.recording) Muted(if (chat.liveText.isNotBlank()) chat.liveText.takeLast(200) else stringResource(R.string.edge_recording))
                 if (chat.error.isNotBlank()) ErrorText(chat.error)
 
                 val buttonFirst = (Store.sendSide == "left") != (LocalLayoutDirection.current == LayoutDirection.Rtl)

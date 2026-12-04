@@ -478,6 +478,10 @@ object Api {
         }
     }
 
+    suspend fun eventRemove(id: String) { json("DELETE", "/events/$id") }
+
+    suspend fun eventsClear() { json("DELETE", "/events") }
+
     /** action: "morning" (wished luck), "after" (asked how it went), "dismiss" (never bring it up again) */
     suspend fun eventMark(id: String, action: String) { json("POST", "/events/$id", JSONObject().put("action", action)) }
 

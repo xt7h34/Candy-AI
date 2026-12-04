@@ -77,4 +77,16 @@
     <string name="capsule_part_l">الضهر</string>
     <string name="capsule_part_e">المغرب</string>
     <string name="capsule_feel_title">الإحساس</string>
+    <string name="capsule_shortcuts_label">اختصارات</string>
+    <string name="capsule_shortcuts_title">تحب أساعدك في إيه؟</string>
+    <string name="capsule_sc_voice">اسألني بالصوت</string>
+    <string name="capsule_sc_notes">ملاحظاتي</string>
+    <string name="capsule_sc_memory">ذاكرتي</string>
+    <string name="capsule_player_pause">إيقاف مؤقت</string>
+    <string name="capsule_player_play">تشغيل</string>
+    <string name="capsule_mine_events">الأحداث اللي سجّلتها</string>
+    <string name="capsule_events_title">الأحداث المسجّلة</string>
+    <string name="capsule_events_hint">لما تقول في الشات إن عندك امتحان أو مقابلة أو دكتور، كاندي بتسجّل اسمه واليوم بس (مش كلامك) عشان تتابع معاك.</string>
+    <string name="capsule_events_empty">مفيش أحداث متسجّلة دلوقتي.</string>
+    <string name="capsule_events_clear">امسح كل الأحداث</string>
 </resources>

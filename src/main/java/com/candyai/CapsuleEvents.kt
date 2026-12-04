@@ -76,6 +76,17 @@ internal object CapsuleEvents {
         scope.launch { try { Api.eventMark(e.id, action) } catch (_: Exception) { } }
     }
 
+    /** The person asked to forget an event: gone here at once, and on the server. */
+    fun forget(id: String) {
+        save(cached().filter { it.id != id })
+        scope.launch { try { Api.eventRemove(id) } catch (_: Exception) { } }
+    }
+
+    fun forgetAll() {
+        save(emptyList())
+        scope.launch { try { Api.eventsClear() } catch (_: Exception) { } }
+    }
+
     private fun isOver(e: ChatEvent, today: LocalDate, now: LocalTime): Boolean {
         val d = try { LocalDate.parse(e.day) } catch (_: Exception) { return false }
         if (d.isBefore(today)) return true

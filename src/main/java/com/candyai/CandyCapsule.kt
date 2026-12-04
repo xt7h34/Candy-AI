@@ -41,8 +41,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,6 +100,9 @@ internal sealed interface Cap {
     /** A greeting, a question or a reminder, with the buttons under it. Compared by identity: every one is a new card. */
     class Say(val title: String, val line: String?, val chips: List<CapChip>, val millis: Int, val buzz: Int = 1) : Cap
 
+    /** A voice message being played: pause, progress, speed and stop, right in the capsule. */
+    data class Player(val pos: Int, val dur: Int, val paused: Boolean, val speed: Float) : Cap
+
     /** A timer Candy set for the person, counting down in the capsule. */
     data class Timer(val left: Long, val label: String) : Cap
 
@@ -109,6 +116,9 @@ internal sealed interface CapAction {
     data object Dismiss : CapAction
     data object OpenNotes : CapAction
     class Answer(val reply: String) : CapAction
+
+    /** A shortcut from the card that opens when the idle capsule is tapped: 0 ask by voice, 1 notes, 2 memory. */
+    class Shortcut(val kind: Int) : CapAction
 
     /** Moves a reminder [minutes] later. */
     class Snooze(val id: String, val minutes: Int) : CapAction
@@ -353,6 +363,8 @@ internal fun CandyCapsule(
     voiceLimit: Int,
     busy: Boolean,
     onOpenNotes: () -> Unit,
+    onVoice: () -> Unit = {},
+    onOpenMemory: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val look = LivePrefs.capsuleLook
@@ -383,9 +395,16 @@ internal fun CandyCapsule(
             delay(1000)
         }
     }
+    // while a voice message plays, keep the progress moving
+    LaunchedEffect(VoicePlayer.playingKey != null) {
+        while (VoicePlayer.playingKey != null) {
+            VoicePlayer.tick()
+            delay(250)
+        }
+    }
     LaunchedEffect(card) {
         val c = card
-        if (c is Cap.Say && Store.capsuleVibrate) buzz(ctx, c.buzz)
+        if (c is Cap.Say && c.buzz > 0 && Store.capsuleVibrate) buzz(ctx, c.buzz)
         val ms = when (c) {
             is Cap.Say -> c.millis.toLong()
             is Cap.Reply -> 3800L
@@ -403,6 +422,7 @@ internal fun CandyCapsule(
         pose == StagePose.Searching -> Cap.Searching
         pose == StagePose.Success -> Cap.Success
         card != null -> card!!
+        VoicePlayer.playingKey != null -> Cap.Player(VoicePlayer.positionMs, VoicePlayer.durationMs, VoicePlayer.paused, Store.voiceSpeed)
         voiceLeft != null -> Cap.Alert(voiceLeft, voiceLimit)
         timerLeft != null -> Cap.Timer(timerLeft!!, Store.capsuleTimerLabel)
         else -> Cap.Idle
@@ -427,6 +447,11 @@ internal fun CandyCapsule(
             .offset { IntOffset(shake.value.roundToInt(), 0) }
             .semantics { liveRegion = LiveRegionMode.Polite }
             .then(
+                // a tap on the quiet capsule opens a few shortcuts
+                if (cap is Cap.Idle && look == 0) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_shortcuts_label)) { card = shortcutsCard(ctx) }
+                else Modifier,
+            )
+            .then(
                 if (cap is Cap.Timer) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_timer_hide)) { Store.capsuleTimerEnd = 0L; timerLeft = null }
                 else Modifier,
             )
@@ -448,7 +473,7 @@ internal fun CandyCapsule(
                     fadeOut(tween(110)) using
                     SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow) }
             },
-            contentKey = { c -> if (c is Cap.Timer) "timer" else c },
+            contentKey = { c -> if (c is Cap.Timer) "timer" else if (c is Cap.Player) "player" else c },
             label = "capsule",
         ) { c ->
             CapBody(c) { action ->
@@ -456,6 +481,14 @@ internal fun CandyCapsule(
                     CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
                     CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
                     is CapAction.Answer -> { CapsuleBrain.noteEngaged(); card = Cap.Reply(action.reply) }
+                    is CapAction.Shortcut -> {
+                        card = null
+                        when (action.kind) {
+                            0 -> onVoice()
+                            1 -> onOpenNotes()
+                            else -> onOpenMemory()
+                        }
+                    }
                     is CapAction.Snooze -> {
                         CapsuleBrain.noteEngaged()
                         card = null
@@ -482,7 +515,67 @@ private fun dotColor(cap: Cap): Color = when (cap) {
     Cap.Sorry -> MaterialTheme.colorScheme.error
     is Cap.Alert -> Color(0xFFC77700)
     is Cap.Timer -> Color(0xFFC77700)
+    is Cap.Player -> LocalCandy.current.cta
     else -> LocalCandy.current.cta
+}
+
+private fun shortcutsCard(ctx: Context) = Cap.Say(
+    ctx.getString(R.string.capsule_shortcuts_title), null,
+    listOf(
+        CapChip(ctx.getString(R.string.capsule_sc_voice), true, CapAction.Shortcut(0)),
+        CapChip(ctx.getString(R.string.capsule_sc_notes), false, CapAction.Shortcut(1)),
+        CapChip(ctx.getString(R.string.capsule_sc_memory), false, CapAction.Shortcut(2)),
+    ),
+    9_000, buzz = 0,
+)
+
+private fun clock(ms: Int): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(s / 60, s % 60)
+}
+
+/** The player: pause or play, a thin progress line, the time, the speed (tap to change it) and stop. */
+@Composable
+private fun PlayerBody(c: Cap.Player) {
+    val candy = LocalCandy.current
+    val cs = MaterialTheme.colorScheme
+    val fraction = if (c.dur > 0) (c.pos.toFloat() / c.dur).coerceIn(0f, 1f) else 0f
+    val speedText = (if (c.speed % 1f == 0f) c.speed.toInt().toString() else c.speed.toString()) + "x"
+    Row(
+        Modifier.height(44.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        IconButton(onClick = { if (c.paused) VoicePlayer.resume() else VoicePlayer.pause() }, modifier = Modifier.size(36.dp)) {
+            Icon(
+                if (c.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                stringResource(if (c.paused) R.string.capsule_player_play else R.string.capsule_player_pause),
+                tint = candy.cta,
+            )
+        }
+        Box(Modifier.width(84.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(cs.onBackground.copy(alpha = 0.15f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(candy.cta))
+        }
+        Text(clock(c.pos) + " / " + clock(c.dur), color = cs.onBackground, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(
+            speedText, color = candy.cta, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable {
+                    val next = when {
+                        c.speed < 1.1f -> 1.25f
+                        c.speed < 1.4f -> 1.5f
+                        c.speed < 1.9f -> 2f
+                        else -> 1f
+                    }
+                    VoicePlayer.setSpeed(next)
+                }
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        )
+        IconButton(onClick = { VoicePlayer.stop() }, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Rounded.Close, stringResource(R.string.stop), tint = cs.onBackground)
+        }
+    }
 }
 
 /** Warm in the morning, green at midday, orange in the evening, a calm blue at night. */
@@ -521,6 +614,7 @@ private fun CapDot(cap: Cap, modifier: Modifier) {
 private fun CapBody(c: Cap, onAction: (CapAction) -> Unit) {
     when (c) {
         is Cap.Say -> SayBody(c, onAction)
+        is Cap.Player -> PlayerBody(c)
         is Cap.Reply -> Text(
             c.text,
             color = LocalCandy.current.text,
