@@ -305,8 +305,40 @@ fun Modifier.glassDialog(shape: Shape): Modifier =
         this
     } else {
         // dialogs and menus open in their own window, which the screen's backdrop cannot follow: the flat see-through look over a calm tint, so the text stays readable
+        DialogWindowBlur()
         this.clip(shape).background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f), shape).glassFill(shape, heavy = false)
     }
+
+/**
+ * A dialog is its own window, so the window itself asks the system to blur whatever is behind it (Android 12+, when the phone allows
+ * blur across windows; otherwise nothing happens and the calm tint above is all there is). It blurs the whole screen behind the dialog,
+ * not just the card. Menus are popups, not dialogs, and are left as they are. Never throws: the worst case is no blur.
+ */
+@Composable
+private fun DialogWindowBlur() {
+    if (android.os.Build.VERSION.SDK_INT < 31) return
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        try {
+            var p: android.view.ViewParent? = view.parent
+            var window: android.view.Window? = null
+            var hops = 0
+            while (p != null && window == null && hops < 4) {
+                window = (p as? androidx.compose.ui.window.DialogWindowProvider)?.window
+                p = p.parent
+                hops++
+            }
+            window?.let { w ->
+                @Suppress("DEPRECATION")
+                w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                val attrs = w.attributes
+                attrs.blurBehindRadius = 28
+                w.attributes = attrs
+            }
+        } catch (_: Throwable) { }
+        onDispose { }
+    }
+}
 
 /** Menus are the small square corners in Solid and softly rounded in glass. */
 fun glassMenuShape(): Shape = if (CandyGlass.current == GlassStyle.Solid) RoundedCornerShape(4.dp) else RoundedCornerShape(18.dp)

@@ -82,6 +82,9 @@
     <string name="capsule_sc_voice">اسألني بالصوت</string>
     <string name="capsule_sc_notes">ملاحظاتي</string>
     <string name="capsule_sc_memory">ذاكرتي</string>
+    <string name="capsule_sc_new">محادثة جديدة</string>
+    <string name="capsule_sc_screen">شوفي شاشتي</string>
+    <string name="capsule_see_need">فعّل خدمة الوصول لكاندي عشان أقدر أشوف شاشتك.</string>
     <string name="capsule_player_pause">إيقاف مؤقت</string>
     <string name="capsule_player_play">تشغيل</string>
     <string name="capsule_mine_events">الأحداث اللي سجّلتها</string>

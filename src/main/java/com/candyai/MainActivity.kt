@@ -308,6 +308,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 onConversation = { activeId = it },
                                 onOpenMemory = { memoryOpen = true },
                                 onOpenNotes = { sugarNew = false; sugarOpen = true },
+                                onNewChat = { openChat(null) },
                             )
                         }
                     }

@@ -156,6 +156,7 @@ fun ChatScreen(
     onConversation: (String) -> Unit,
     onOpenMemory: () -> Unit,
     onOpenNotes: () -> Unit = {},
+    onNewChat: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -854,6 +855,9 @@ fun ChatScreen(
                     onOpenNotes = onOpenNotes,
                     onVoice = { onMicClick() },
                     onOpenMemory = onOpenMemory,
+                    // "new chat" only makes sense when this chat already has something in it
+                    onNewChat = if (convId != null) onNewChat else null,
+                    onSeeScreen = { lookAtScreen(ctx, scope) },
                 )
             }
         }
@@ -1182,4 +1186,37 @@ private fun AiShareChoice(label: String, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
     )
+}
+
+
+/**
+ * "Look at my screen" from the capsule: Candy steps aside (the app goes to the back), a screenshot of whatever is behind is taken
+ * through the accessibility service (no "share your screen" prompt), and Candy See opens with the picture attached.
+ * Without the accessibility service (or before Android 11) there is no silent way to do it, so the person is told.
+ */
+private fun lookAtScreen(ctx: Context, scope: kotlinx.coroutines.CoroutineScope) {
+    val svc = CandyAgentService.inst
+    if (svc == null || Build.VERSION.SDK_INT < 30) {
+        Toast.makeText(ctx, ctx.getString(R.string.capsule_see_need), Toast.LENGTH_LONG).show()
+        return
+    }
+    val app = ctx.applicationContext
+    var c: Context? = ctx
+    while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+    (c as? android.app.Activity)?.moveTaskToBack(true)
+    scope.launch {
+        delay(800)   // let the other screen come up before the picture
+        val shot = svc.screenshotBitmap()
+        if (shot == null) {
+            Toast.makeText(app, app.getString(R.string.see_no_screen), Toast.LENGTH_LONG).show()
+            return@launch
+        }
+        SeeHolder.shot = shot
+        try {
+            // started from the accessibility service, which the system lets open a screen while Candy is in the background
+            svc.startActivity(android.content.Intent(svc, EdgeActivity::class.java).putExtra("shot", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            Toast.makeText(app, app.getString(R.string.see_no_screen), Toast.LENGTH_LONG).show()
+        }
+    }
 }

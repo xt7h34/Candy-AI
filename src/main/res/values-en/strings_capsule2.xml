@@ -82,6 +82,9 @@
     <string name="capsule_sc_voice">Ask by voice</string>
     <string name="capsule_sc_notes">My notes</string>
     <string name="capsule_sc_memory">My memory</string>
+    <string name="capsule_sc_new">New chat</string>
+    <string name="capsule_sc_screen">Look at my screen</string>
+    <string name="capsule_see_need">Turn on Candy\'s accessibility service so I can see your screen.</string>
     <string name="capsule_player_pause">Pause</string>
     <string name="capsule_player_play">Play</string>
     <string name="capsule_mine_events">Events she noted</string>

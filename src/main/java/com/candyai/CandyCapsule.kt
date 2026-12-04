@@ -117,7 +117,7 @@ internal sealed interface CapAction {
     data object OpenNotes : CapAction
     class Answer(val reply: String) : CapAction
 
-    /** A shortcut from the card that opens when the idle capsule is tapped: 0 ask by voice, 1 notes, 2 memory. */
+    /** A shortcut from the card that opens when the idle capsule is tapped: 0 ask by voice, 1 notes, 2 memory, 3 new chat, 4 look at my screen. */
     class Shortcut(val kind: Int) : CapAction
 
     /** Moves a reminder [minutes] later. */
@@ -365,6 +365,8 @@ internal fun CandyCapsule(
     onOpenNotes: () -> Unit,
     onVoice: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
+    onNewChat: (() -> Unit)? = null,
+    onSeeScreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val look = LivePrefs.capsuleLook
@@ -448,7 +450,7 @@ internal fun CandyCapsule(
             .semantics { liveRegion = LiveRegionMode.Polite }
             .then(
                 // a tap on the quiet capsule opens a few shortcuts
-                if (cap is Cap.Idle && look == 0) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_shortcuts_label)) { card = shortcutsCard(ctx) }
+                if (cap is Cap.Idle && look == 0) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_shortcuts_label)) { card = shortcutsCard(ctx, onNewChat != null, onSeeScreen != null) }
                 else Modifier,
             )
             .then(
@@ -486,6 +488,8 @@ internal fun CandyCapsule(
                         when (action.kind) {
                             0 -> onVoice()
                             1 -> onOpenNotes()
+                            3 -> onNewChat?.invoke()
+                            4 -> onSeeScreen?.invoke()
                             else -> onOpenMemory()
                         }
                     }
@@ -519,13 +523,15 @@ private fun dotColor(cap: Cap): Color = when (cap) {
     else -> LocalCandy.current.cta
 }
 
-private fun shortcutsCard(ctx: Context) = Cap.Say(
+private fun shortcutsCard(ctx: Context, withNewChat: Boolean, withSeeScreen: Boolean) = Cap.Say(
     ctx.getString(R.string.capsule_shortcuts_title), null,
-    listOf(
-        CapChip(ctx.getString(R.string.capsule_sc_voice), true, CapAction.Shortcut(0)),
-        CapChip(ctx.getString(R.string.capsule_sc_notes), false, CapAction.Shortcut(1)),
-        CapChip(ctx.getString(R.string.capsule_sc_memory), false, CapAction.Shortcut(2)),
-    ),
+    buildList {
+        add(CapChip(ctx.getString(R.string.capsule_sc_voice), true, CapAction.Shortcut(0)))
+        if (withSeeScreen) add(CapChip(ctx.getString(R.string.capsule_sc_screen), false, CapAction.Shortcut(4)))
+        if (withNewChat) add(CapChip(ctx.getString(R.string.capsule_sc_new), false, CapAction.Shortcut(3)))
+        add(CapChip(ctx.getString(R.string.capsule_sc_notes), false, CapAction.Shortcut(1)))
+        add(CapChip(ctx.getString(R.string.capsule_sc_memory), false, CapAction.Shortcut(2)))
+    },
     9_000, buzz = 0,
 )
 
