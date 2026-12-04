@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import kotlinx.coroutines.launch
@@ -302,7 +303,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 },
             ) {
                 CompositionLocalProvider(LocalLayoutDirection provides appDir) {
-                    Box(Modifier.fillMaxSize().screenBg()) {
+                    // while Settings covers the whole screen the chat underneath is not drawn at all (its glass would be blurred every frame for nothing);
+                    // it stays alive, so a reply being written is not lost
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (settingsOpen) 0f else 1f }.screenBg()) {
                         key(chatKey) {
                             ChatScreen(
                                 startId = startId,

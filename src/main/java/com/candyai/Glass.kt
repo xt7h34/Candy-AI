@@ -87,19 +87,21 @@ object CandyGlass {
             var worst = 0L
             var slow = 0
             var n = 0
+            val gaps = ArrayList<Long>()
             choreographer.postFrameCallback(object : android.view.Choreographer.FrameCallback {
                 override fun doFrame(frameTimeNanos: Long) {
                     val gap = (frameTimeNanos - last) / 1_000_000L
                     last = frameTimeNanos
                     if (gap > worst) worst = gap
                     if (gap > 32) slow++
+                    if (gaps.size < 8) gaps.add(gap)
                     n++
                     if (n < 20) {
                         choreographer.postFrameCallback(this)
                     } else {
                         android.widget.Toast.makeText(
                             Store.context(),
-                            "\u0627\u0644\u0633\u062a\u0627\u064a\u0644 ${s.key}: \u0623\u0628\u0637\u0623 \u0641\u0631\u064a\u0645 ${worst}ms\u060c ${slow} \u0645\u0646 20 \u0628\u0637\u064a\u0621",
+                            "\u0627\u0644\u0633\u062a\u0627\u064a\u0644 ${s.key}: \u0623\u0628\u0637\u0623 \u0641\u0631\u064a\u0645 ${worst}ms\u060c ${slow} \u0645\u0646 20 \u0628\u0637\u064a\u0621 ${gaps}",
                             android.widget.Toast.LENGTH_LONG,
                         ).show()
                     }
