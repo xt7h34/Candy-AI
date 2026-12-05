@@ -240,6 +240,25 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * The screen as it is right now. The service's own resources keep the size the screen had when the service started, so after the
+     * phone is turned sideways (a video in full screen) she was placed by the old width and landed in the middle of the screen.
+     */
+    private fun screen(): android.util.DisplayMetrics {
+        val dm = android.util.DisplayMetrics().also { it.setTo(resources.displayMetrics) }
+        try {
+            val real = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealMetrics(real)
+            if ((dm.widthPixels > dm.heightPixels) != (real.widthPixels > real.heightPixels)) {
+                val t = dm.widthPixels
+                dm.widthPixels = dm.heightPixels
+                dm.heightPixels = t
+            }
+        } catch (_: Throwable) { }
+        return dm
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (root != null) applyLayout()
@@ -328,7 +347,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
 
     /** Puts the window where she is: on the left or right edge, at her height, big or just the small tab. */
     private fun applyLayout(update: Boolean = true) {
-        val dm = resources.displayMetrics
+        val dm = screen()
         val d = dm.density
         val peekH = (PEEK_H.value * d).toInt()
         val tabH = (TAB_WIN_H.value * d).toInt()
@@ -374,7 +393,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
                     handler.removeCallbacks(longPress)
                 }
                 if (moved) {
-                    val dm = resources.displayMetrics
+                    val dm = screen()
                     if (hidden) {
                         // the tab follows the finger anywhere; far from the edge it turns into a circle, near the edge back into the tab
                         lp.x = (startX + dx).toInt().coerceIn(0, (dm.widthPixels - lp.width).coerceAtLeast(0))
@@ -401,7 +420,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
                 } else if (!longFired) {
                     if (hidden) {
                         // she comes out of the nearest edge, at the height of the tab or circle
-                        val dm = resources.displayMetrics
+                        val dm = screen()
                         val d = dm.density
                         val peekH = (PEEK_H.value * d).toInt()
                         val yMax = (dm.heightPixels - peekH - (48 * d).toInt()).coerceAtLeast(1)
@@ -428,7 +447,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
     }
 
     private fun throwTab(vx: Float, vy: Float) {
-        val dm = resources.displayMetrics
+        val dm = screen()
         val maxX = (dm.widthPixels - lp.width).coerceAtLeast(0)
         val maxY = (dm.heightPixels - lp.height).coerceAtLeast(0)
         val x0 = lp.x
@@ -458,7 +477,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
     /** Let go after dragging: she snaps to the nearest edge, or tucks away when pushed into the edge she is on. */
     private fun finishDrag() {
         moved = false
-        val dm = resources.displayMetrics
+        val dm = screen()
         val d = dm.density
         val peekH = (PEEK_H.value * d).toInt()
         if (hidden) {
