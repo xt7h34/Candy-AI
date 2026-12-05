@@ -451,6 +451,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             }
         }
     }
+    CrashPrompt()
     DialogHost(dialogPortal, dialogBackdrop, appDir)
     }
     }

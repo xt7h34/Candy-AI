@@ -47,6 +47,7 @@
     </queries>
 
     <application
+        android:name=".CandyApp"
         android:allowBackup="false"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"

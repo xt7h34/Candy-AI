@@ -394,6 +394,7 @@ fun SettingsScreen(
                     }
                     AgentSettingsCard()
                 }
+                "privacy" -> PrivacyPage()
                 "app" -> {
             // the welcome tour again
             SettingsRows {
@@ -410,6 +411,23 @@ fun SettingsScreen(
             UpdateSection()
 
 
+
+                    var crashMode by remember { mutableStateOf(Store.crashMode) }
+                    SettingsRows {
+                        SettingRow(stringResource(R.string.crash_set_title), stringResource(R.string.crash_set_hint)) {
+                            Segmented {
+                                Choice(stringResource(R.string.crash_set_ask), crashMode == 0) { crashMode = 0; Store.crashMode = 0 }
+                                Choice(stringResource(R.string.crash_set_auto), crashMode == 1) { crashMode = 1; Store.crashMode = 1 }
+                                Choice(stringResource(R.string.crash_set_never), crashMode == 2) { crashMode = 2; Store.crashMode = 2 }
+                            }
+                        }
+                        SettingDivider()
+                        SettingRow(
+                            stringResource(R.string.privacy_title), stringResource(R.string.privacy_hint),
+                            onClick = { page = "privacy" },
+                            trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -786,6 +804,7 @@ private fun settingsPageTitle(page: String): Int = when (page) {
     "capsule" -> R.string.set_cat_capsule
     "phone" -> R.string.set_cat_phone
     "app" -> R.string.set_cat_app
+    "privacy" -> R.string.privacy_title
     else -> R.string.settings
 }
 

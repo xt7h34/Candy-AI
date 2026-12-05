@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 /** One choice inside a [Segmented] pill. */
 @Composable
-private fun RowScope.Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RowScope.Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     Segment(selected, onClick) { fg -> SegText(label, fg, selected) }
 }
 

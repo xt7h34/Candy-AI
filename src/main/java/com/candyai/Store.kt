@@ -132,6 +132,11 @@ object Store {
         get() = sp.getBoolean("outfit_seen", false)
         set(v) { sp.edit().putBoolean("outfit_seen", v).apply() }
 
+    /** What to do with a crash report after a crash: 0 ask, 1 send by itself, 2 never send. */
+    var crashMode: Int
+        get() = sp.getInt("crash_mode", 0).coerceIn(0, 2)
+        set(v) { sp.edit().putInt("crash_mode", v.coerceIn(0, 2)).apply() }
+
     /** The capsule page of the settings has been opened once, so its "New" capsule goes away. */
     var capsuleSeen: Boolean
         get() = sp.getBoolean("capsule_seen", false)

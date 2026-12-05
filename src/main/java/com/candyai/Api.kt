@@ -322,6 +322,9 @@ object Api {
 
     suspend fun deleteAccount() { json("DELETE", "/account") }
 
+    /** A crash report from the last run: version, phone, and the error. */
+    suspend fun sendCrash(report: String) { json("POST", "/crash", JSONObject().put("report", report)) }
+
     // ───── friends and status ─────
     private fun cardOf(o: JSONObject) = PersonCard(o.getString("id"), o.optString("name"), o.optString("username"), o.optInt("avatar", 0), o.optString("gender"))
 

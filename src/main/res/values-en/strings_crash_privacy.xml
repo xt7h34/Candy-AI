@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_title">The app crashed last time</string>
+    <string name="crash_body">Send a report to the developer so it can be fixed? It has the app version, your phone model and the cause of the crash. Nothing from your chats is sent on purpose.</string>
+    <string name="crash_show">Show the report</string>
+    <string name="crash_hide">Hide the report</string>
+    <string name="crash_send">Send report</string>
+    <string name="crash_drop">No, delete it</string>
+    <string name="crash_failed">Could not send the report right now</string>
+    <string name="crash_set_title">Crash reports</string>
+    <string name="crash_set_hint">If the app crashes, what happens next time?</string>
+    <string name="crash_set_ask">Ask me</string>
+    <string name="crash_set_auto">Send by itself</string>
+    <string name="crash_set_never">No</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_hint">What is stored, what is sent, and how to delete it</string>
+    <string name="priv_intro">A simple description of what Candy does with your data.</string>
+    <string name="priv_t1">What is stored</string>
+    <string name="priv_b1">Your account, your chats and messages, Candy\'s memory (if on), the events she notes (name, day and time only), your notes, projects and artifacts, your friends and status, and your settings. It is stored on the Candy server.</string>
+    <string name="priv_t2">What is sent to AI</string>
+    <string name="priv_b2">When you talk to Candy, your message text and the images and files you attach are sent to the AI providers the server is connected to, so they can answer. If you ask her to look at your screen, the screenshot is sent for that request only.</string>
+    <string name="priv_t3">Voice</string>
+    <string name="priv_b3">Live words are turned into text by your phone\'s speech recognition (usually a Google service), and only the text is sent to Candy. If you turn it off or it fails, the recorded audio is sent to the server to be turned into text.</string>
+    <string name="priv_t4">Screen and control</string>
+    <string name="priv_b4">Candy does not see your screen unless you ask. The agent asks you to confirm before it controls anything. Your automatic status (the app in use) needs you to turn it on.</string>
+    <string name="priv_t5">Shared spaces</string>
+    <string name="priv_b5">What you write in a shared space is seen by all its members. Memory and events are off in shared chats.</string>
+    <string name="priv_t6">Your control</string>
+    <string name="priv_b6">You can see and delete memory and events, delete any chat or note, and delete your whole account from Settings → My account, which removes your data from the server.</string>
+    <string name="priv_t7">Crash reports</string>
+    <string name="priv_b7">If the app crashes and you allow sending, the app version, the phone model and the cause of the crash are sent. Reports are deleted after 30 days.</string>
+</resources>

@@ -168,7 +168,7 @@ private fun BoxScope.Bubble(text: String, mine: Boolean, a: Float, modifier: Mod
         modifier.align(if (mine) Alignment.TopEnd else Alignment.BottomStart).padding(14.dp)
             .graphicsLayer { alpha = a; translationY = (1f - a) * 14f }
             .clip(RoundedCornerShape(18.dp)).background(if (mine) c.userBubble else c.border).padding(horizontal = 12.dp, vertical = 8.dp),
-    ) { Text(text, color = if (mine) c.onCta else c.text, fontSize = 13.sp) }
+    ) { Text(text, color = if (mine) c.onUserBubble else c.text, fontSize = 13.sp) }
 }
 
 @Composable
