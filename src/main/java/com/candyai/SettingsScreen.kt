@@ -107,6 +107,7 @@ fun SettingsScreen(
     onOpenAccount: () -> Unit = {},
     onOpenFriends: () -> Unit = {},
     initialPage: String = "",
+    onOpenGuide: (String?) -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -165,7 +166,26 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             AppIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), { if (page.isNotEmpty()) page = "" else onClose() }, tint = c.text)
-            Text(stringResource(settingsPageTitle(page)), color = c.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(settingsPageTitle(page)), color = c.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 6.dp).weight(1f))
+            // the same page's chapter in the guide
+            val chapterOfPage = when (page) {
+                "account" -> "friends"
+                "look" -> "look"
+                "candy" -> "memory"
+                "chat" -> "chat"
+                "voice" -> "voice"
+                "capsule" -> "capsule"
+                "phone" -> "see"
+                "app" -> "settings"
+                else -> null
+            }
+            if (chapterOfPage != null) {
+                Box(
+                    Modifier.padding(end = 10.dp).size(36.dp).clip(CircleShape).background(c.surface).border(1.dp, c.border, CircleShape)
+                        .clickable { Store.guideSeen = true; onOpenGuide(chapterOfPage) },
+                    contentAlignment = Alignment.Center,
+                ) { Text("؟", color = c.text, style = MaterialTheme.typography.titleMedium) }
+            }
         }
 
             key(page) {
@@ -396,6 +416,13 @@ fun SettingsScreen(
                 }
                 "privacy" -> PrivacyPage()
                 "app" -> {
+            SettingsRows {
+                SettingRow(
+                    stringResource(R.string.guide_title), stringResource(R.string.guide_row_hint),
+                    onClick = { Store.guideSeen = true; onOpenGuide(null) },
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                )
+            }
             // the welcome tour again
             SettingsRows {
                 SettingRow(
@@ -813,6 +840,7 @@ private fun settingsPageTitle(page: String): Int = when (page) {
 private fun SettingsHome(onPage: (String) -> Unit) {
     val c = LocalCandy.current
     var capsuleNew by remember { mutableStateOf(!Store.capsuleSeen) }
+    val guideNew = !Store.guideSeen
     @Composable
     fun Cat(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, hint: Int, key: String, isNew: Boolean = false) {
         SettingRow(
@@ -850,6 +878,6 @@ private fun SettingsHome(onPage: (String) -> Unit) {
         SettingDivider()
         Cat(Icons.Rounded.PhoneAndroid, R.string.set_cat_phone, R.string.set_cat_phone_h, "phone")
         SettingDivider()
-        Cat(Icons.Rounded.Info, R.string.set_cat_app, R.string.set_cat_app_h, "app")
+        Cat(Icons.Rounded.Info, R.string.set_cat_app, R.string.set_cat_app_h, "app", guideNew)
     }
 }

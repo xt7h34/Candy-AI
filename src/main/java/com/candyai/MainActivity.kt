@@ -188,6 +188,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var rulesOpen by remember { mutableStateOf(false) }
     var favsOpen by remember { mutableStateOf(false) }
     var tourOpen by remember { mutableStateOf(!Store.tourDone) }
+    // the long guide: which chapter to start in (null = the index)
+    var guideOpen by remember { mutableStateOf(false) }
+    var guideStart by remember { mutableStateOf<String?>(null) }
     // the first launch shows the short tour; the settings show all of it
     var tourFull by remember { mutableStateOf(false) }
     // a page of the settings to open straight away (from a "try it" button of the tour)
@@ -245,6 +248,17 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     // back closes the drawer first; with nothing open it leaves the app
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
+    // where a "try it" button of the tour or the guide leads
+    val openTarget: (String) -> Unit = { k ->
+        when (k) {
+            "memory" -> memoryOpen = true
+            "friends" -> friendsOpen = true
+            "projects" -> projectsOpen = true
+            "notella" -> notellaOpen = true
+            "sugar" -> { sugarNew = false; sugarOpen = true }
+            "account", "look", "candy", "chat", "voice", "capsule", "phone", "app" -> { settingsStart = k; settingsOpen = true }
+        }
+    }
     val rootBackdrop = rememberGlassBackdrop()
     // dialogs are drawn here, over the whole screen, as glass looking at a recording of everything behind them
     val dialogBackdrop = rememberGlassBackdrop()
@@ -334,6 +348,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             BackHandler { settingsOpen = false; settingsStart = "" }
             SettingsScreen(
                 initialPage = settingsStart,
+                onOpenGuide = { id -> guideStart = id; guideOpen = true },
                 side = side,
                 onSide = {
                     side = it
@@ -441,14 +456,19 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                         tourOpen = false
                         tourFull = false
                         Store.tourDone = true
-                        when (k) {
-                            "memory" -> memoryOpen = true
-                            "friends" -> friendsOpen = true
-                            "look", "capsule" -> { settingsStart = k; settingsOpen = true }
-                        }
+                        openTarget(k)
                     },
                 )
             }
+        }
+    }
+    if (guideOpen) {
+        Box(Modifier.fillMaxSize().screenBg()) {
+            GuideScreen(
+                onClose = { guideOpen = false; guideStart = null },
+                startChapter = guideStart,
+                onTry = { k -> guideOpen = false; guideStart = null; openTarget(k) },
+            )
         }
     }
     CrashPrompt()

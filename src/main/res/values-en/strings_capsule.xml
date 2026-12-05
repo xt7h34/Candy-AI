@@ -39,7 +39,7 @@
     <string name="capsule_eve_r3_calm">Sorry. Rest up, I’m here.</string>
     <string name="capsule_eve_r3_playful">Aw 🫶 rest up a little.</string>
     <string name="capsule_care_title">Candy checks in on you</string>
-    <string name="capsule_care_hint">She greets you in the morning, asks a light question, and warns you about a reminder that is close. At most once a day, in the style of the character you picked.</string>
+    <string name="capsule_care_hint">She greets you in the morning, asks a light question, and warns you about a reminder that is close. In the style of the character you picked, and you set her limits in Capsule limits.</string>
     <string name="capsule_look_title">Capsule look</string>
     <string name="capsule_look_hint">The capsule at the top of the chat shows what Candy is doing.</string>
     <string name="capsule_look_full">Full</string>

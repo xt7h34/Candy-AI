@@ -132,6 +132,11 @@ object Store {
         get() = sp.getBoolean("outfit_seen", false)
         set(v) { sp.edit().putBoolean("outfit_seen", v).apply() }
 
+    /** The guide has been opened once, so the "New" mark on the App page goes away. */
+    var guideSeen: Boolean
+        get() = sp.getBoolean("guide_seen", false)
+        set(v) { sp.edit().putBoolean("guide_seen", v).apply() }
+
     /** What to do with a crash report after a crash: 0 ask, 1 send by itself, 2 never send. */
     var crashMode: Int
         get() = sp.getInt("crash_mode", 0).coerceIn(0, 2)

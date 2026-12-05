@@ -137,7 +137,7 @@ private fun rememberClock(): State<Float> {
 private fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
 
 @Composable
-private fun TourDemo(kind: Int) {
+internal fun TourDemo(kind: Int) {
     val c = LocalCandy.current
     val t by rememberClock()
     // the pictures are laid out left to right in either language, so the positions of the hand always match

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">Candy guide</string>
+    <string name="guide_row_hint">Every feature in detail, one chapter each</string>
+    <string name="guide_intro">Pick the feature you really want to understand. Each chapter explains it from start to end.</string>
+    <string name="guide_steps">%d steps</string>
+    <string name="guide_prev">Previous</string>
+    <string name="guide_index">Index</string>
+    <string name="guide_try">Try it</string>
+</resources>
