@@ -61,28 +61,28 @@ import kotlinx.coroutines.launch
  * The welcome tour: every page is a small moving picture of the real feature (it repeats by itself), a title and two lines.
  * First launch shows the short version; the settings (App → tour) show all of it. A page can have a "try it" button that opens the feature.
  */
-private class TourPage(val demo: Int, val title: Int, val body: Int, val tryKey: String? = null, val tryLabel: Int = 0)
+private class TourStep(val demo: Int, val title: Int, val body: Int, val tryKey: String? = null, val tryLabel: Int = 0)
 
-private val allTourPages = listOf(
-    TourPage(0, R.string.tour2_t0, R.string.tour2_b0),
-    TourPage(1, R.string.tour2_t1, R.string.tour2_b1),
-    TourPage(2, R.string.tour2_t2, R.string.tour2_b2, "capsule", R.string.tour2_try_capsule),
-    TourPage(3, R.string.tour2_t3, R.string.tour2_b3),
-    TourPage(4, R.string.tour2_t4, R.string.tour2_b4, "memory", R.string.tour2_try_memory),
-    TourPage(5, R.string.tour2_t5, R.string.tour2_b5),
-    TourPage(6, R.string.tour2_t6, R.string.tour2_b6, "friends", R.string.tour2_try_friends),
-    TourPage(7, R.string.tour2_t7, R.string.tour2_b7),
-    TourPage(8, R.string.tour2_t8, R.string.tour2_b8, "look", R.string.tour2_try_look),
+private val allTourSteps = listOf(
+    TourStep(0, R.string.tour2_t0, R.string.tour2_b0),
+    TourStep(1, R.string.tour2_t1, R.string.tour2_b1),
+    TourStep(2, R.string.tour2_t2, R.string.tour2_b2, "capsule", R.string.tour2_try_capsule),
+    TourStep(3, R.string.tour2_t3, R.string.tour2_b3),
+    TourStep(4, R.string.tour2_t4, R.string.tour2_b4, "memory", R.string.tour2_try_memory),
+    TourStep(5, R.string.tour2_t5, R.string.tour2_b5),
+    TourStep(6, R.string.tour2_t6, R.string.tour2_b6, "friends", R.string.tour2_try_friends),
+    TourStep(7, R.string.tour2_t7, R.string.tour2_b7),
+    TourStep(8, R.string.tour2_t8, R.string.tour2_b8, "look", R.string.tour2_try_look),
 )
 
-/** The pages of the short version, by position in [allTourPages]. */
-private val shortTourPages = listOf(0, 1, 2, 3, 8)
+/** The pages of the short version, by position in [allTourSteps]. */
+private val shortTourSteps = listOf(0, 1, 2, 3, 8)
 
 @Composable
 fun TourScreen(onDone: () -> Unit, full: Boolean = false, onTry: (String) -> Unit = {}) {
     val c = LocalCandy.current
     val scope = rememberCoroutineScope()
-    val pages = remember(full) { if (full) allTourPages else shortTourPages.map { allTourPages[it] } }
+    val pages = remember(full) { if (full) allTourSteps else shortTourSteps.map { allTourSteps[it] } }
     val pager = rememberPagerState(pageCount = { pages.size })
     BackHandler { onDone() }
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
