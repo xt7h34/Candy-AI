@@ -188,6 +188,10 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var rulesOpen by remember { mutableStateOf(false) }
     var favsOpen by remember { mutableStateOf(false) }
     var tourOpen by remember { mutableStateOf(!Store.tourDone) }
+    // the first launch shows the short tour; the settings show all of it
+    var tourFull by remember { mutableStateOf(false) }
+    // a page of the settings to open straight away (from a "try it" button of the tour)
+    var settingsStart by remember { mutableStateOf("") }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var side by remember { mutableStateOf(Store.drawerSide) }
     var sendSide by remember { mutableStateOf(Store.sendSide) }
@@ -327,8 +331,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
 
         // on top of everything, so the chat underneath (and a reply being written) is not lost
         if (settingsOpen) {
-            BackHandler { settingsOpen = false }
+            BackHandler { settingsOpen = false; settingsStart = "" }
             SettingsScreen(
+                initialPage = settingsStart,
                 side = side,
                 onSide = {
                     side = it
@@ -339,10 +344,10 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                     sendSide = it
                     Store.sendSide = it
                 },
-                onClose = { settingsOpen = false },
+                onClose = { settingsOpen = false; settingsStart = "" },
                 onOpenMemory = { memoryOpen = true },
                 onOpenOutfits = { outfitOpen = true },
-                onOpenTour = { tourOpen = true },
+                onOpenTour = { tourFull = true; tourOpen = true },
                 onOpenAccount = { accountOpen = true },
                 onOpenFriends = { friendsOpen = true },
                 onServerChanged = {
@@ -429,7 +434,20 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         // the welcome tour: the first time, and again from the settings
         if (tourOpen) {
             Box(Modifier.fillMaxSize().screenBg()) {
-                TourScreen(onDone = { tourOpen = false; Store.tourDone = true })
+                TourScreen(
+                    onDone = { tourOpen = false; tourFull = false; Store.tourDone = true },
+                    full = tourFull,
+                    onTry = { k ->
+                        tourOpen = false
+                        tourFull = false
+                        Store.tourDone = true
+                        when (k) {
+                            "memory" -> memoryOpen = true
+                            "friends" -> friendsOpen = true
+                            "look", "capsule" -> { settingsStart = k; settingsOpen = true }
+                        }
+                    },
+                )
             }
         }
     }

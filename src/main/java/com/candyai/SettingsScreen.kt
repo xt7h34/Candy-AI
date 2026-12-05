@@ -54,6 +54,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -95,9 +106,13 @@ fun SettingsScreen(
     onOpenTour: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     onOpenFriends: () -> Unit = {},
+    initialPage: String = "",
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
+    // the settings are a short list of pages; one is open at a time
+    var page by rememberSaveable { mutableStateOf(initialPage) }
+    BackHandler(enabled = page.isNotEmpty()) { page = "" }
     var overlayOn by remember { mutableStateOf(Store.overlayOn && android.provider.Settings.canDrawOverlays(ctx)) }
     var ctsOn by remember { mutableStateOf(Store.ctsOn) }
     var ctsSave by remember { mutableStateOf(Store.ctsSave) }
@@ -149,14 +164,18 @@ fun SettingsScreen(
 
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onClose, tint = c.text)
-            Text(stringResource(R.string.settings), color = c.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 6.dp))
+            AppIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), { if (page.isNotEmpty()) page = "" else onClose() }, tint = c.text)
+            Text(stringResource(settingsPageTitle(page)), color = c.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 6.dp))
         }
 
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = CandyDims.screenPad, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
+            key(page) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = CandyDims.screenPad, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+            when (page) {
+                "" -> SettingsHome(onPage = { page = it })
+                "account" -> {
             // ---- the account: who is signed in ----
             SettingsSection(stringResource(R.string.acc_title)) {
                 SettingsRows {
@@ -183,6 +202,9 @@ fun SettingsScreen(
                 }
             }
 
+
+                }
+                "look" -> {
             // ---- look: language, theme, font ----
             SettingsSection(stringResource(R.string.settings_group_look)) {
                 SettingsRows {
@@ -234,14 +256,11 @@ fun SettingsScreen(
                 }
             }
 
-            // ---- Candy's character, her voice, and the chat ----
-            PersonaSection()
-            VoiceSection()
-            ChatSection()
 
-            // ---- Candy: memory, floating Candy, Circle to Search, agent, wake word ----
-            SettingsSection(stringResource(R.string.settings_group_candy)) {
-                SettingsRows {
+                }
+                "candy" -> {
+                    PersonaSection()
+                    SettingsRows {
                     SettingRow(
                         stringResource(R.string.ai_mem_title),
                         stringResource(R.string.settings_memory_hint),
@@ -249,7 +268,8 @@ fun SettingsScreen(
                         leading = { Icon(Icons.Rounded.Psychology, null, tint = c.cta, modifier = Modifier.size(28.dp)) },
                         trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
                     )
-                    SettingDivider()
+
+                        SettingDivider()
                     // her outfits: opens the full-body screen
                     SettingRow(
                         stringResource(R.string.outfit_title),
@@ -272,7 +292,42 @@ fun SettingsScreen(
                             }
                         },
                     )
+
+                    }
+                    SettingsRows { CandyMotionRows() }
+                }
+                "chat" -> {
+                    ChatSection()
+            // ---- layout: which side things are on, each with a small picture ----
+            SettingsSection(stringResource(R.string.settings_group_layout)) {
+                SettingsRows {
+                    SettingRow(stringResource(R.string.settings_drawer_side), stringResource(R.string.settings_drawer_side_hint)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            SideOption(left = false, selected = side != "left", label = stringResource(R.string.side_right)) { onSide("right") }
+                            SideOption(left = true, selected = side == "left", label = stringResource(R.string.side_left)) { onSide("left") }
+                        }
+                    }
                     SettingDivider()
+                    SettingRow(stringResource(R.string.settings_send_side), stringResource(R.string.settings_send_side_hint)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            SendOption(left = false, selected = sendSide != "left", label = stringResource(R.string.side_right)) { onSendSide("right") }
+                            SendOption(left = true, selected = sendSide == "left", label = stringResource(R.string.side_left)) { onSendSide("left") }
+                        }
+                    }
+                }
+            }
+
+
+                }
+                "voice" -> {
+                    VoiceSection()
+                    WakeSettingsCard()
+                }
+                "capsule" -> {
+                    SettingsRows { CapsuleRows() }
+                }
+                "phone" -> {
+                    SettingsRows {
                     // Candy over the other apps (the whole row is the switch)
                     SettingRow(
                         stringResource(R.string.overlay_title),
@@ -335,34 +390,11 @@ fun SettingsScreen(
                         }
                     }
                     }
-                }
-                // Candy the agent: screen control, assistant status
-                AgentSettingsCard()
-                // wake word
-                WakeSettingsCard()
-                // when she falls asleep, and calm mode
-                SettingsRows { CandyMotionRows() }
-            }
 
-            // ---- layout: which side things are on, each with a small picture ----
-            SettingsSection(stringResource(R.string.settings_group_layout)) {
-                SettingsRows {
-                    SettingRow(stringResource(R.string.settings_drawer_side), stringResource(R.string.settings_drawer_side_hint)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            SideOption(left = false, selected = side != "left", label = stringResource(R.string.side_right)) { onSide("right") }
-                            SideOption(left = true, selected = side == "left", label = stringResource(R.string.side_left)) { onSide("left") }
-                        }
                     }
-                    SettingDivider()
-                    SettingRow(stringResource(R.string.settings_send_side), stringResource(R.string.settings_send_side_hint)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            SendOption(left = false, selected = sendSide != "left", label = stringResource(R.string.side_right)) { onSendSide("right") }
-                            SendOption(left = true, selected = sendSide == "left", label = stringResource(R.string.side_left)) { onSendSide("left") }
-                        }
-                    }
+                    AgentSettingsCard()
                 }
-            }
-
+                "app" -> {
             // the welcome tour again
             SettingsRows {
                 SettingRow(
@@ -373,11 +405,16 @@ fun SettingsScreen(
                 )
             }
 
+
             // app updates
             UpdateSection()
 
+
+                }
+            }
             Spacer(Modifier.height(12.dp))
-        }
+            }
+            }
     }
 }
 
@@ -736,5 +773,64 @@ private fun RowScope.ThemeChoice(icon: ImageVector, label: String, selected: Boo
             )
             SegText(label, fg, selected)
         }
+    }
+}
+
+
+private fun settingsPageTitle(page: String): Int = when (page) {
+    "account" -> R.string.set_cat_account
+    "look" -> R.string.set_cat_look
+    "candy" -> R.string.set_cat_candy
+    "chat" -> R.string.set_cat_chat
+    "voice" -> R.string.set_cat_voice
+    "capsule" -> R.string.set_cat_capsule
+    "phone" -> R.string.set_cat_phone
+    "app" -> R.string.set_cat_app
+    else -> R.string.settings
+}
+
+/** The first page of the settings: a short list, each line opens its own page. */
+@Composable
+private fun SettingsHome(onPage: (String) -> Unit) {
+    val c = LocalCandy.current
+    var capsuleNew by remember { mutableStateOf(!Store.capsuleSeen) }
+    @Composable
+    fun Cat(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, hint: Int, key: String, isNew: Boolean = false) {
+        SettingRow(
+            stringResource(title), stringResource(hint),
+            onClick = {
+                if (key == "capsule") { Store.capsuleSeen = true; capsuleNew = false }
+                onPage(key)
+            },
+            leading = { Icon(icon, null, tint = c.cta, modifier = Modifier.size(28.dp)) },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isNew) {
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.cta).padding(horizontal = 7.dp, vertical = 2.dp)) {
+                            Text(stringResource(R.string.outfit_new), color = c.onCta, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext)
+                }
+            },
+        )
+    }
+    SettingsRows {
+        Cat(Icons.Rounded.AccountCircle, R.string.set_cat_account, R.string.set_cat_account_h, "account")
+        SettingDivider()
+        Cat(Icons.Rounded.Palette, R.string.set_cat_look, R.string.set_cat_look_h, "look")
+        SettingDivider()
+        Cat(Icons.Rounded.AutoAwesome, R.string.set_cat_candy, R.string.set_cat_candy_h, "candy")
+        SettingDivider()
+        Cat(Icons.Rounded.ChatBubble, R.string.set_cat_chat, R.string.set_cat_chat_h, "chat")
+        SettingDivider()
+        Cat(Icons.Rounded.Mic, R.string.set_cat_voice, R.string.set_cat_voice_h, "voice")
+        SettingDivider()
+        Cat(Icons.Rounded.NotificationsActive, R.string.set_cat_capsule, R.string.set_cat_capsule_h, "capsule", capsuleNew)
+        SettingDivider()
+        Cat(Icons.Rounded.PhoneAndroid, R.string.set_cat_phone, R.string.set_cat_phone_h, "phone")
+        SettingDivider()
+        Cat(Icons.Rounded.Info, R.string.set_cat_app, R.string.set_cat_app_h, "app")
     }
 }

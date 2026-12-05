@@ -205,8 +205,11 @@ fun CandyMotionRows() {
         onClick = { LivePrefs.updateCalm(!calm) },
         trailing = { Switch(checked = calm, onCheckedChange = null) },
     )
-    SettingDivider()
-    // the capsule: may she start the conversation, and how much of her is shown
+}
+
+/** The capsule: may she start the conversation, how much of her is shown, where she sits, and her limits. */
+@Composable
+fun CapsuleRows() {
     val care = LivePrefs.capsuleCare
     val look = LivePrefs.capsuleLook
     SettingRow(

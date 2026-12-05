@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tour2_t0">Welcome to Candy</string>
+    <string name="tour2_b0">Type or talk, and Candy answers and remembers you. Everything you need in one place.</string>
+    <string name="tour2_t1">Talk and see your words</string>
+    <string name="tour2_b1">Tap the mic and speak, and your words appear as you talk. Say \"Hey Candy\" without touching your phone.</string>
+    <string name="tour2_t2">The capsule reminds you</string>
+    <string name="tour2_b2">It shows above the chat with your appointments and what you told her. Tap Done or snooze 15 minutes. You set its limits and quiet hours.</string>
+    <string name="tour2_try_capsule">Open capsule settings</string>
+    <string name="tour2_t3">Candy sees your screen</string>
+    <string name="tour2_b3">Draw a circle around anything on the screen, or tap \"Look at my screen\" in the capsule, and Candy answers.</string>
+    <string name="tour2_t4">Your memory</string>
+    <string name="tour2_b4">Candy remembers what matters to you. See it and delete what you don\'t want, any time.</string>
+    <string name="tour2_try_memory">Open memory</string>
+    <string name="tour2_t5">Your tools</string>
+    <string name="tour2_b5">Projects, Notella, SugarNote, Code Jar, Artifacts and Favorites, all from the chat list.</string>
+    <string name="tour2_t6">Your friends</string>
+    <string name="tour2_b6">See your friends\' status, and share projects and notebooks in shared spaces with roles you choose.</string>
+    <string name="tour2_try_friends">Open friends</string>
+    <string name="tour2_t7">Images and sharing</string>
+    <string name="tour2_b7">Ask for a picture, and share any reply as an image or export it easily.</string>
+    <string name="tour2_t8">Your way</string>
+    <string name="tour2_b8">Theme, colours, interface look, font and outfits. All in the settings, and the tour is under \"App\".</string>
+    <string name="tour2_try_look">Open appearance</string>
+    <string name="tourd_q">Explain gravity?</string>
+    <string name="tourd_a">Sure! Imagine the Earth pulling everything toward it…</string>
+    <string name="tourd_voice_words">book me the doctor appointment tomorrow</string>
+    <string name="tourd_cap">Doctor appointment in an hour</string>
+    <string name="tourd_cap_ok">Done</string>
+    <string name="tourd_cap_snooze">Snooze 15 min</string>
+    <string name="tourd_cap_done">All set, good luck 🍀</string>
+    <string name="tourd_see">That\'s a sunset. Want to know where?</string>
+    <string name="tourd_m1">You like coffee without sugar</string>
+    <string name="tourd_m2">You have an exam on Thursday</string>
+    <string name="tourd_m3">You study at night</string>
+    <string name="tourd_t1">Projects</string>
+    <string name="tourd_t2">Notella</string>
+    <string name="tourd_t3">SugarNote</string>
+    <string name="tourd_t4">Code Jar</string>
+    <string name="tourd_t5">Artifacts</string>
+    <string name="tourd_t6">Favorites</string>
+    <string name="tourd_space">Shared space</string>
+    <string name="tourd_share">Share as image</string>
+</resources>

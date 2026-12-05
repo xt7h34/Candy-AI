@@ -206,6 +206,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
         savedState.performRestore(null)
         registry.currentState = Lifecycle.State.CREATED
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        try { getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(displayListener, handler) } catch (_: Throwable) { }
         edgeLeft = OverlayPrefs.left(this)
         yFrac = OverlayPrefs.y(this)
         hidden = OverlayPrefs.hidden(this)
@@ -241,22 +242,33 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
     override fun onBind(intent: Intent?): IBinder? = null
 
     /**
-     * The screen as it is right now. The service's own resources keep the size the screen had when the service started, so after the
-     * phone is turned sideways (a video in full screen) she was placed by the old width and landed in the middle of the screen.
+     * The screen as it is right now, read straight from the display. The service's own resources keep the size the screen had when the
+     * service started, so after the phone is turned sideways (a video in full screen) she was placed by the old width and landed in the
+     * middle of the screen.
      */
     private fun screen(): android.util.DisplayMetrics {
         val dm = android.util.DisplayMetrics().also { it.setTo(resources.displayMetrics) }
         try {
+            val display = applicationContext.getSystemService(android.hardware.display.DisplayManager::class.java)
+                .getDisplay(android.view.Display.DEFAULT_DISPLAY)
             val real = android.util.DisplayMetrics()
             @Suppress("DEPRECATION")
-            wm.defaultDisplay.getRealMetrics(real)
-            if ((dm.widthPixels > dm.heightPixels) != (real.widthPixels > real.heightPixels)) {
-                val t = dm.widthPixels
-                dm.widthPixels = dm.heightPixels
-                dm.heightPixels = t
+            display.getRealMetrics(real)
+            if (real.widthPixels > 0 && real.heightPixels > 0) {
+                dm.widthPixels = real.widthPixels
+                dm.heightPixels = real.heightPixels
             }
         } catch (_: Throwable) { }
         return dm
+    }
+
+    /** Turning the phone is noticed here even when the service is not told about a new configuration. */
+    private val displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == android.view.Display.DEFAULT_DISPLAY) handler.post { if (root != null) applyLayout() }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -266,6 +278,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
 
     override fun onDestroy() {
         CandyOverlay.listener = null
+        try { getSystemService(android.hardware.display.DisplayManager::class.java).unregisterDisplayListener(displayListener) } catch (_: Throwable) { }
         fling?.cancel()
         handler.removeCallbacksAndMessages(null)
         root?.let { try { wm.removeView(it) } catch (_: Exception) { } }
