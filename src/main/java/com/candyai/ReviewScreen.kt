@@ -385,91 +385,93 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
         }
     }
 
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(teacherName(ar, profile), color = c.text, style = MaterialTheme.typography.titleMedium)
-            Text("${i + 1} / ${queue.size}", color = c.subtext, fontSize = 12.sp)
-        }
-        TextButton(onClick = onExit) { Text(rt(ar, "كفاية كده", "Stop here"), color = c.userBubble) }
-    }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border)) {
-        Box(Modifier.fillMaxWidth(((i + 1f) / queue.size).coerceIn(0f, 1f)).fillMaxHeight().background(c.cta))
-    }
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // the teacher asks
-        Row(verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { Text("👩‍🏫", fontSize = 20.sp) }
-            Spacer(Modifier.width(10.dp))
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(18.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(lead, color = c.subtext, fontSize = 12.sp)
-                Text(card.q, color = c.text, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content))
-                Text(
-                    (if (card.isNew) rt(ar, "جديدة", "new") else rt(ar, "مراجعة", "review")) + " · " + card.source +
-                        if (card.lapses >= 2) rt(ar, " · بتنساها كتير", " · you forget it often") else "",
-                    color = c.subtext, fontSize = 11.sp,
-                )
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(teacherName(ar, profile), color = c.text, style = MaterialTheme.typography.titleMedium)
+                Text("${i + 1} / ${queue.size}", color = c.subtext, fontSize = 12.sp)
             }
+            TextButton(onClick = onExit) { Text(rt(ar, "كفاية كده", "Stop here"), color = c.userBubble) }
         }
-        if (phase != 2) {
-            OutlinedTextField(
-                value = text, onValueChange = { text = it }, enabled = phase == 0,
-                modifier = Modifier.fillMaxWidth(), minLines = 3,
-                label = { Text(rt(ar, "إجابتك", "Your answer")) },
-                textStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 16.sp),
-            )
-            err?.let { Text(it, color = c.userBubble, fontSize = 13.sp) }
-            if (phase == 1) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = c.accent)
-                Text(rt(ar, "${teacherName(ar, profile)} بتصحّح…", "${teacherName(ar, profile)} is checking…"), color = c.subtext)
-            }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border)) {
+            Box(Modifier.fillMaxWidth(((i + 1f) / queue.size).coerceIn(0f, 1f)).fillMaxHeight().background(c.cta))
         }
-        val r = res
-        if (phase == 2 && r != null) {
-            val col = if (r.score >= 1.0) Good else if (r.score > 0.0) Half else Bad
-            // her reply
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // the teacher asks
             Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(col.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) { Text(if (r.score >= 1.0) "✓" else if (r.score > 0.0) "◐" else "✗", color = col, fontSize = 20.sp) }
+                Box(Modifier.size(40.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { Text("👩‍🏫", fontSize = 20.sp) }
                 Spacer(Modifier.width(10.dp))
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(col.copy(alpha = 0.12f)).border(1.dp, col, RoundedCornerShape(18.dp)).padding(14.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(18.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(rt(ar, if (r.score >= 1.0) "إجابة صح" else if (r.score > 0.0) "صح جزئيًا" else "مش دي", if (r.score >= 1.0) "Right" else if (r.score > 0.0) "Partly right" else "Not quite"), color = col, style = MaterialTheme.typography.labelLarge)
-                    Text(r.teacher ?: rt(ar, "الإجابة الصح تحت.", "The right answer is below."), color = c.text, style = TextStyle(textDirection = TextDirection.Content))
+                    Text(lead, color = c.subtext, fontSize = 12.sp)
+                    Text(card.q, color = c.text, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content))
+                    Text(
+                        (if (card.isNew) rt(ar, "جديدة", "new") else rt(ar, "مراجعة", "review")) + " · " + card.source +
+                            if (card.lapses >= 2) rt(ar, " · بتنساها كتير", " · you forget it often") else "",
+                        color = c.subtext, fontSize = 11.sp,
+                    )
                 }
             }
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(16.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(rt(ar, "الإجابة النموذجية", "Model answer"), color = c.subtext, fontSize = 12.sp)
-                Text(r.answer, color = c.text, style = TextStyle(textDirection = TextDirection.Content))
-                if (r.explain.isNotBlank()) Text(r.explain, color = c.subtext, fontSize = 13.sp, style = TextStyle(textDirection = TextDirection.Content))
+            if (phase != 2) {
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it }, enabled = phase == 0,
+                    modifier = Modifier.fillMaxWidth(), minLines = 3,
+                    label = { Text(rt(ar, "إجابتك", "Your answer")) },
+                    textStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 16.sp),
+                )
+                err?.let { Text(it, color = c.userBubble, fontSize = 13.sp) }
+                if (phase == 1) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = c.accent)
+                    Text(rt(ar, "${teacherName(ar, profile)} بتصحّح…", "${teacherName(ar, profile)} is checking…"), color = c.subtext)
+                }
             }
-            val when_ = if (r.score < 0.5) rt(ar, "هترجعلك في نفس المراجعة وبعدها كمان.", "It comes back in this review and again soon.")
-                        else if (r.dueDays < 1.5) rt(ar, "هتتراجع تاني بكره.", "It comes back tomorrow.") else rt(ar, "هتتراجع تاني بعد ${r.dueDays.toInt()} يوم.", "It comes back in ${r.dueDays.toInt()} days.")
-            Text(when_ + if (r.forgetting) rt(ar, " (بتنساها كتير فهنقرّب المراجعة)", " (you forget it often, so reviews come sooner)") else "", color = c.subtext, fontSize = 12.sp)
-            if (r.aiFailed) Text(rt(ar, "التصحيح هنا تقدير بسيط لأن كاندي ما قدرتش تصحّح دلوقتي.", "This grade is a simple estimate because Candy could not grade right now."), color = c.subtext, fontSize = 11.sp)
+            val r = res
+            if (phase == 2 && r != null) {
+                val col = if (r.score >= 1.0) Good else if (r.score > 0.0) Half else Bad
+                // her reply
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(col.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) { Text(if (r.score >= 1.0) "✓" else if (r.score > 0.0) "◐" else "✗", color = col, fontSize = 20.sp) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(col.copy(alpha = 0.12f)).border(1.dp, col, RoundedCornerShape(18.dp)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(rt(ar, if (r.score >= 1.0) "إجابة صح" else if (r.score > 0.0) "صح جزئيًا" else "مش دي", if (r.score >= 1.0) "Right" else if (r.score > 0.0) "Partly right" else "Not quite"), color = col, style = MaterialTheme.typography.labelLarge)
+                        Text(r.teacher ?: rt(ar, "الإجابة الصح تحت.", "The right answer is below."), color = c.text, style = TextStyle(textDirection = TextDirection.Content))
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(16.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(rt(ar, "الإجابة النموذجية", "Model answer"), color = c.subtext, fontSize = 12.sp)
+                    Text(r.answer, color = c.text, style = TextStyle(textDirection = TextDirection.Content))
+                    if (r.explain.isNotBlank()) Text(r.explain, color = c.subtext, fontSize = 13.sp, style = TextStyle(textDirection = TextDirection.Content))
+                }
+                val when_ = if (r.score < 0.5) rt(ar, "هترجعلك في نفس المراجعة وبعدها كمان.", "It comes back in this review and again soon.")
+                            else if (r.dueDays < 1.5) rt(ar, "هتتراجع تاني بكره.", "It comes back tomorrow.") else rt(ar, "هتتراجع تاني بعد ${r.dueDays.toInt()} يوم.", "It comes back in ${r.dueDays.toInt()} days.")
+                Text(when_ + if (r.forgetting) rt(ar, " (بتنساها كتير فهنقرّب المراجعة)", " (you forget it often, so reviews come sooner)") else "", color = c.subtext, fontSize = 12.sp)
+                if (r.aiFailed) Text(rt(ar, "التصحيح هنا تقدير بسيط لأن كاندي ما قدرتش تصحّح دلوقتي.", "This grade is a simple estimate because Candy could not grade right now."), color = c.subtext, fontSize = 11.sp)
+            }
         }
-    }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (phase == 0) {
-            TextButton(onClick = { submit(true) }, modifier = Modifier.height(52.dp)) { Text(rt(ar, "مش عارف", "I don't know"), color = c.subtext) }
-            GlassButton(
-                onClick = { submit(false) }, enabled = text.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.weight(1f).height(52.dp),
-            ) { Text(rt(ar, "إجابة", "Answer"), style = MaterialTheme.typography.titleMedium) }
-        } else if (phase == 2) {
-            GlassButton(
-                onClick = {
-                    if (i + 1 >= queue.size) onFinish(tally.copyOf())
-                    else { i++; text = ""; res = null; phase = 0 }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.weight(1f).height(52.dp),
-            ) { Text(rt(ar, if (i + 1 >= queue.size) "خلصنا" else "التالي", if (i + 1 >= queue.size) "Finish" else "Next"), style = MaterialTheme.typography.titleMedium) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (phase == 0) {
+                TextButton(onClick = { submit(true) }, modifier = Modifier.height(52.dp)) { Text(rt(ar, "مش عارف", "I don't know"), color = c.subtext) }
+                GlassButton(
+                    onClick = { submit(false) }, enabled = text.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.weight(1f).height(52.dp),
+                ) { Text(rt(ar, "إجابة", "Answer"), style = MaterialTheme.typography.titleMedium) }
+            } else if (phase == 2) {
+                GlassButton(
+                    onClick = {
+                        if (i + 1 >= queue.size) onFinish(tally.copyOf())
+                        else { i++; text = ""; res = null; phase = 0 }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.weight(1f).height(52.dp),
+                ) { Text(rt(ar, if (i + 1 >= queue.size) "خلصنا" else "التالي", if (i + 1 >= queue.size) "Finish" else "Next"), style = MaterialTheme.typography.titleMedium) }
+            }
         }
     }
 }
