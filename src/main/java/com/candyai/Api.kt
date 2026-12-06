@@ -56,6 +56,18 @@ class DeckCard(val id: String, val q: String, val a: String, val explain: String
 class SourcePoints(val sourceId: String, val name: String, val points: List<String>)
 class BuildResult(val built: Int, val cards: Int, val skipped: Int)
 
+// the study planner: subjects with exam days, today's tasks and the coming days
+class PlanSubject(
+    val id: String, val name: String, val examDay: String, val hours: Double, val notebookId: String?,
+    val daysLeft: Int, val loggedMinutes: Int, val weak: Boolean, val shortMinutes: Int,
+)
+class PlanTask(val id: String, val subjectId: String, val name: String, val minutes: Int, val done: Boolean)
+class PlanDay(val day: String, val items: List<PlanTask>)
+class PlanState(
+    val today: String, val minutesPerDay: Int, val restDays: List<Int>, val subjects: List<PlanSubject>,
+    val todayTasks: List<PlanTask>, val upcoming: List<PlanDay>, val missedMinutes: Int, val restToday: Boolean,
+)
+
 /** [role] is owner, editor or viewer; [ownerName] is empty when it is mine; [members] is how many people it is shared with. */
 data class Notebook(
     val id: String, val name: String, val color: Int, val sources: Int, val chats: Int,
@@ -696,6 +708,55 @@ object Api {
         val a = json("GET", "/study/keypoints?notebookId=$notebookId").getJSONArray("sources")
         return (0 until a.length()).map { val x = a.getJSONObject(it); SourcePoints(x.getString("sourceId"), x.optString("name"), strList(x.optJSONArray("points"))) }
     }
+
+    // ───── المذاكرة: مخطط المذاكرة ─────
+    private fun planTask(x: JSONObject) = PlanTask(x.optString("id"), x.optString("subjectId"), x.optString("name"), x.optInt("minutes"), x.optBoolean("done"))
+
+    private fun planOf(o: JSONObject): PlanState {
+        val st = o.getJSONObject("settings")
+        val rd = st.optJSONArray("restDays")
+        val sj = o.getJSONArray("subjects")
+        val tt = o.getJSONArray("todayTasks")
+        val up = o.getJSONArray("upcoming")
+        return PlanState(
+            o.optString("today"), st.optInt("minutesPerDay", 120),
+            if (rd == null) emptyList() else (0 until rd.length()).map { rd.optInt(it) },
+            (0 until sj.length()).map {
+                val s = sj.getJSONObject(it)
+                PlanSubject(
+                    s.getString("id"), s.optString("name"), s.optString("examDay"), s.optDouble("hours"),
+                    s.optString("notebookId").takeIf { n -> n.isNotBlank() && n != "null" },
+                    s.optInt("daysLeft"), s.optInt("loggedMinutes"), s.optBoolean("weak"), s.optInt("shortMinutes"),
+                )
+            },
+            (0 until tt.length()).map { planTask(tt.getJSONObject(it)) },
+            (0 until up.length()).map {
+                val d = up.getJSONObject(it)
+                val items = d.getJSONArray("items")
+                PlanDay(d.optString("day"), (0 until items.length()).map { i -> planTask(items.getJSONObject(i)) })
+            },
+            o.optInt("missedMinutes"), o.optBoolean("restToday"),
+        )
+    }
+
+    suspend fun planGet(): PlanState = planOf(json("GET", "/study/plan"))
+
+    /** Adds a subject, or edits it when [id] is given. [examDay] is yyyy-MM-dd and must be after today. */
+    suspend fun planSaveSubject(id: String?, name: String, examDay: String, hours: Double, notebookId: String?): PlanState {
+        val b = JSONObject().put("name", name).put("examDay", examDay).put("hours", hours)
+        if (id != null) b.put("id", id)
+        if (notebookId != null) b.put("notebookId", notebookId)
+        return planOf(json("POST", "/study/plan/subject", b))
+    }
+
+    suspend fun planRemoveSubject(id: String): PlanState = planOf(json("DELETE", "/study/plan/subject/$id"))
+
+    /** [restDays]: 0 = Sunday ... 6 = Saturday. */
+    suspend fun planSettings(minutesPerDay: Int, restDays: List<Int>): PlanState =
+        planOf(json("POST", "/study/plan/settings", JSONObject().put("minutesPerDay", minutesPerDay).put("restDays", org.json.JSONArray(restDays))))
+
+    suspend fun planDone(taskId: String, done: Boolean): PlanState =
+        planOf(json("POST", "/study/plan/task/$taskId/done", JSONObject().put("done", done)))
 
     // ───── Notella ─────
     suspend fun notebooks(): List<Notebook> {

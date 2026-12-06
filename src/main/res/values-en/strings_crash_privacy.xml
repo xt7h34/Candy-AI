@@ -16,7 +16,7 @@
     <string name="privacy_hint">What is stored, what is sent, and how to delete it</string>
     <string name="priv_intro">A simple description of what Candy does with your data.</string>
     <string name="priv_t1">What is stored</string>
-    <string name="priv_b1">Your account, your chats and messages, Candy\'s memory (if on), the events she notes (name, day and time only), your notes, projects and artifacts, your exams and their scores, your review cards and their schedule, your friends and status, and your settings. It is stored on the Candy server.</string>
+    <string name="priv_b1">Your account, your chats and messages, Candy\'s memory (if on), the events she notes (name, day and time only), your notes, projects and artifacts, your exams and their scores, your review cards and their schedule, your subjects, exam dates and study plan, your friends and status, and your settings. It is stored on the Candy server.</string>
     <string name="priv_t2">What is sent to AI</string>
     <string name="priv_b2">When you talk to Candy, your message text and the images and files you attach are sent to the AI providers the server is connected to, so they can answer. When you make an exam or review cards, passages of your files are sent to the same providers so the questions can be made. If you ask her to look at your screen, the screenshot is sent for that request only.</string>
     <string name="priv_t3">Voice</string>

@@ -555,7 +555,7 @@ private fun ReviewPoints(ar: Boolean, notebookId: String, onBack: () -> Unit) {
 
 // ───────────────────────── the study hub: revise, or be tested ─────────────────────────
 
-/** The way in: two cards, "revise my lecture" and "test me" (and soon the planner). [startNotebookId] comes from inside a Notella notebook. */
+/** The way in: three cards, "revise my lecture", "test me" and the planner. [startNotebookId] comes from inside a Notella notebook. */
 @Composable
 fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null) {
     val ctx = LocalContext.current
@@ -564,10 +564,15 @@ fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null) {
     when (module) {
         "exam" -> StudyScreen(onBack = { module = null }, startNotebookId = startNotebookId)
         "review" -> ReviewScreen(onBack = { module = null }, startNotebookId = startNotebookId)
+        "plan" -> PlannerScreen(onBack = { module = null })
         else -> {
             val c = LocalCandy.current
             var due by remember { mutableStateOf<Int?>(null) }
-            LaunchedEffect(module) { try { due = Api.reviewToday().due } catch (_: Exception) { } }
+            var planLeft by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(module) {
+                try { due = Api.reviewToday().due } catch (_: Exception) { }
+                try { planLeft = Api.planGet().todayTasks.filter { !it.done }.sumOf { it.minutes } } catch (_: Exception) { }
+            }
             BackHandler { onBack() }
             Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
                 ScreenHeader(title = rt(ar, "المذاكرة", "Study"), onBack = onBack)
@@ -576,6 +581,8 @@ fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null) {
                     HubCard("📚", rt(ar, "مراجعة محاضرتي", "Revise my lecture"), rt(ar, "كاندي تبقى الدكتورة أو الأستاذة وتراجع معاك بجدول بيتعلم منك.", "Candy becomes your doctor or teacher and reviews with a schedule that learns from you."),
                         due?.takeIf { it > 0 }?.let { rt(ar, "$it مستحقة النهارده", "$it due today") }) { module = "review" }
                     HubCard("📝", rt(ar, "اختبريني", "Test me"), rt(ar, "اختبار من ملفاتك بأنواع أسئلة ووقت ودرجات، وتقرير بعده.", "An exam from your files with question types, time and points, and a report after."), null) { module = "exam" }
+                    HubCard("🗓️", rt(ar, "مخطط المذاكرة", "Study planner"), rt(ar, "موادك ومواعيد امتحاناتك، وخطة لكل يوم بتتعاد لو فاتك يوم.", "Your subjects and exam dates, with a plan for every day that re-plans if you miss one."),
+                        planLeft?.takeIf { it > 0 }?.let { rt(ar, "باقي النهارده: ${it / 60} س و${it % 60} د", "Left today: ${it / 60} h ${it % 60} min") }) { module = "plan" }
                 }
             }
         }
