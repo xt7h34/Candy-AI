@@ -18,6 +18,27 @@ data class Note(val id: String, val text: String, val color: Int, val pinned: Bo
 /** Candy found a future event in a note: [day] is yyyy-MM-dd, [time] is HH:mm or null when the note does not say. */
 data class NoteSuggest(val event: String, val whenText: String, val day: String, val time: String?)
 
+
+// ───── المذاكرة: اختبريني ─────
+/** One question as the student sees it: no answer, no explanation. [type]: mcq, tf, fill or def. */
+class StudyQuestion(val id: String, val type: String, val q: String, val options: List<String>, val points: Double, val source: String)
+class StudyQuiz(val id: String, val title: String, val notebookId: String, val minutes: Int, val questions: List<StudyQuestion>, val short: Boolean = false)
+class StudyMeta(
+    val id: String, val notebookId: String, val title: String, val count: Int, val minutes: Int, val attempts: Int,
+    val lastAttemptId: String?, val lastScore: Double, val lastMax: Double,
+)
+class StudyStat(val name: String, val earned: Double, val max: Double)
+/** [answer] is an Int (mcq), a Boolean (tf), a list of accepted words (fill) or the model answer text (def). [yours] is the same kind, or null when left blank. */
+class StudyItem(
+    val id: String, val type: String, val q: String, val options: List<String>, val answer: Any?, val explanation: String, val source: String,
+    val yours: Any?, val points: Double, val earned: Double, val status: String, val feedback: String,
+)
+class StudyResult(
+    val attemptId: String, val score: Double, val max: Double, val percent: Int, val seconds: Int,
+    val correct: Int, val partial: Int, val wrong: Int, val blank: Int, val aiGraded: Boolean,
+    val bySource: List<StudyStat>, val byType: List<StudyStat>, val items: List<StudyItem>,
+)
+
 /** [role] is owner, editor or viewer; [ownerName] is empty when it is mine; [members] is how many people it is shared with. */
 data class Notebook(
     val id: String, val name: String, val color: Int, val sources: Int, val chats: Int,
@@ -488,6 +509,83 @@ object Api {
     /** action: "morning" (wished luck), "after" (asked how it went), "dismiss" (never bring it up again) */
     suspend fun eventMark(id: String, action: String) { json("POST", "/events/$id", JSONObject().put("action", action)) }
 
+
+    // ───── المذاكرة: اختبريني ─────
+    private fun strList(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+
+    private fun quizOf(o: JSONObject): StudyQuiz {
+        val qs = o.getJSONArray("questions")
+        return StudyQuiz(
+            o.getString("id"), o.optString("title"), o.optString("notebookId"), o.optInt("minutes", 0),
+            (0 until qs.length()).map {
+                val q = qs.getJSONObject(it)
+                StudyQuestion(q.getString("id"), q.getString("type"), q.getString("q"), strList(q.optJSONArray("options")), q.optDouble("points", 1.0), q.optString("source"))
+            },
+            o.optBoolean("short", false),
+        )
+    }
+
+    /** Candy makes the questions from the notebook's sources; it can take a minute or more. [points] is by type (mcq, tf, fill, def). */
+    suspend fun studyCreate(
+        notebookId: String, sourceIds: List<String>, types: List<String>, difficulty: String, count: Int, minutes: Int, points: Map<String, Double>,
+    ): StudyQuiz {
+        val body = JSONObject().put("notebookId", notebookId).put("types", org.json.JSONArray(types)).put("difficulty", difficulty)
+            .put("count", count).put("minutes", minutes).put("sourceIds", org.json.JSONArray(sourceIds))
+            .put("points", JSONObject().also { j -> points.forEach { (k, v) -> j.put(k, v) } })
+        return quizOf(json("POST", "/study/quiz", body, readTimeoutMs = 300_000))
+    }
+
+    suspend fun studyList(): List<StudyMeta> {
+        val arr = json("GET", "/study/quizzes").getJSONArray("quizzes")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            val last = o.optJSONObject("last")
+            StudyMeta(
+                o.getString("id"), o.optString("notebookId"), o.optString("title"), o.optInt("count"), o.optInt("minutes"), o.optInt("attempts"),
+                last?.optString("attemptId"), last?.optDouble("score", 0.0) ?: 0.0, last?.optDouble("max", 0.0) ?: 0.0,
+            )
+        }
+    }
+
+    suspend fun studyQuiz(id: String): StudyQuiz = quizOf(json("GET", "/study/quiz/$id"))
+
+    suspend fun studyDelete(id: String) { json("DELETE", "/study/quiz/$id") }
+
+    /** [answers]: question id → Int (mcq), Boolean (tf) or String (fill, def). Questions left out count as blank. */
+    suspend fun studySubmit(id: String, answers: Map<String, Any>, seconds: Int): StudyResult {
+        val a = JSONObject()
+        answers.forEach { (k, v) -> a.put(k, v) }
+        return resultOf(json("POST", "/study/quiz/$id/submit", JSONObject().put("answers", a).put("seconds", seconds), readTimeoutMs = 90_000))
+    }
+
+    suspend fun studyAttempt(attemptId: String): StudyResult = resultOf(json("GET", "/study/attempt/$attemptId"))
+
+    private fun statsOf(a: org.json.JSONArray?): List<StudyStat> =
+        if (a == null) emptyList() else (0 until a.length()).map { val o = a.getJSONObject(it); StudyStat(o.optString("name"), o.optDouble("earned"), o.optDouble("max")) }
+
+    private fun resultOf(o: JSONObject): StudyResult {
+        val its = o.getJSONArray("items")
+        return StudyResult(
+            o.optString("attemptId"), o.optDouble("score"), o.optDouble("max"), o.optInt("percent"), o.optInt("seconds"),
+            o.optInt("correct"), o.optInt("partial"), o.optInt("wrong"), o.optInt("blank"), o.optBoolean("aiGraded"),
+            statsOf(o.optJSONArray("bySource")), statsOf(o.optJSONArray("byType")),
+            (0 until its.length()).map {
+                val x = its.getJSONObject(it)
+                val ans: Any? = when (val raw = x.opt("answer")) {
+                    is org.json.JSONArray -> strList(raw)
+                    JSONObject.NULL -> null
+                    else -> raw
+                }
+                val yours: Any? = x.opt("yours").takeIf { v -> v != null && v != JSONObject.NULL }
+                StudyItem(
+                    x.getString("id"), x.getString("type"), x.getString("q"), strList(x.optJSONArray("options")), ans,
+                    x.optString("explanation"), x.optString("source"), yours, x.optDouble("points"), x.optDouble("earned"),
+                    x.optString("status"), x.optString("feedback"),
+                )
+            },
+        )
+    }
+
     // ───── Notella ─────
     suspend fun notebooks(): List<Notebook> {
         val arr = json("GET", "/notebooks").getJSONArray("notebooks")
@@ -785,6 +883,9 @@ fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "too_many_notes" -> ctx.getString(R.string.sugar_too_many)
     e is ApiException && e.code == "too_many_sources" -> ctx.getString(R.string.notella_too_many)
     e is ApiException && e.code == "image_limit" -> ctx.getString(R.string.attach_image_limit)
+    e is ApiException && e.code == "study_daily_limit" -> ctx.getString(R.string.study_err_limit)
+    e is ApiException && e.code == "no_sources" -> ctx.getString(R.string.study_err_nosrc)
+    e is ApiException && e.code == "study_generation_failed" -> ctx.getString(R.string.study_err_gen)
     e is ApiException && (e.code == "bad_attachment" || e.code == "attachment_too_large" || e.code == "too_many_attachments" || e.status == 413) -> ctx.getString(R.string.attach_fail)
     e is ApiException && e.code == "not_found" -> ctx.getString(R.string.ai_voice_gone)
     e is ApiException && (e.code == "voice_unavailable" || e.code == "stt_unavailable") -> ctx.getString(R.string.ai_voice_fail)

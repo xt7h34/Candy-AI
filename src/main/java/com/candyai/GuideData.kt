@@ -110,6 +110,19 @@ object GuideData {
             "notella", t("افتح Notella", "Open Notella"),
         ),
         GuideChapter(
+            "study", "🎓", t("اختبريني: اختبارات من ملفاتك", "Test me: exams from your files"), t("كاندي تعملك اختبار من دفتر في Notella وتصحّحه", "Candy makes an exam from a Notella notebook and grades it"),
+            listOf(
+                GuideStep(t("إيه هو", "What it is"), t("جوه أي دفتر في Notella دوس أيقونة الطاقية 🎓 فوق، وكاندي تعملك اختبار من ملفاتك. ومن شاشة Notella الرئيسية نفس الأيقونة بتفتح قايمة اختباراتك.", "Inside any Notella notebook tap the graduation cap 🎓 at the top and Candy makes an exam from your files. On the main Notella screen the same icon opens your exams."), emoji = "🎓"),
+                GuideStep(t("جهّز الاختبار", "Set up the exam"), t("اختار الملفات (كل ملف زي فصل)، وأنواع الأسئلة: اختيار من متعدد، صح أو خطأ، إكمال الفراغ، تعريف. وبعدها الصعوبة، وعدد الأسئلة من 5 لـ 30، والوقت لو عايز، ودرجة كل نوع.", "Pick the files (each file is like a chapter) and the question types: multiple choice, true or false, fill the blank, definition. Then the difficulty, the number of questions from 5 to 30, the time if you want one, and the points per type."), emoji = "⚙️"),
+                GuideStep(t("كاندي بتعمل الأسئلة", "Candy makes the questions"), t("بتاخد دقيقة أو أكتر. الأسئلة بتتوزع على ملفاتك بنسبة حجمها، وكل سؤال من مقطع في ملفاتك. وفيه حد يومي لعدد الاختبارات.", "It takes a minute or more. Questions are spread over your files by their size, and each question comes from a passage in your files. There is a daily limit on exams."), emoji = "⏳"),
+                GuideStep(t("وإنت بتحل", "While you answer"), t("سؤال سؤال، والأرقام فوق بتورّيك اللي اتحل. التصحيح والإجابات مبتظهرش غير بعد ما تسلّم، والإجابات الصح أصلًا مبتتبعتش لموبايلك قبل كده.", "One question at a time, and the numbers on top show what is answered. Corrections and answers appear only after you hand in, and the right answers are not even sent to your phone before that."), emoji = "✍️"),
+                GuideStep(t("لو الوقت خلص", "If time runs out"), t("الاختبار بيقف مش بيتسلّم لوحده. كاندي بتقترح وقت إضافي من اللي لسه ما اتحلش وسرعتك، ممكن مرتين، أو تسلّم.", "The exam pauses instead of handing in by itself. Candy proposes extra time from what is left and your pace, up to twice, or you can hand in."), emoji = "⏱️"),
+                GuideStep(t("التقرير", "The report"), t("الدرجة النهائية، وعدد الصح والجزئي والخطأ والمتروك، وأداءك حسب الملف وحسب نوع السؤال. دوس أي سؤال تشوف الإجابة الصح وليه. وأسئلة التعريف بتتصحح بالمعنى وفيها درجات جزئية.", "The final score, how many were right, partial, wrong and blank, and your result by file and by question type. Tap any question to see the right answer and why. Definition questions are graded by meaning, with partial points."), emoji = "📊"),
+                GuideStep(t("حاول تاني", "Try again"), t("من التقرير تقدر تعيد نفس الأسئلة أو تعمل اختبار جديد. وكل اختباراتك ونتايجها محفوظة مع حسابك في قايمة اختباراتك.", "From the report you can retry the same questions or make a new exam. All your exams and results are saved with your account in your exams list."), emoji = "🔁"),
+            ),
+            "study", t("افتح اختبريني", "Open Test me"),
+        ),
+        GuideChapter(
             "tools", "🧰", t("شوقر نوت وكود جار والأعمال والمفضلة", "SugarNote, Code Jar, Artifacts and Favorites"), t("الأدوات اللي جنب المحادثات", "The tools next to your chats"),
             listOf(
                 GuideStep(t("شوقر نوت", "SugarNote"), t("ملاحظات سريعة: دوس + أو قول لكاندي سجّلي ملاحظة. تقدر تحط تذكير، ولو الملاحظة فيها ميعاد كاندي بتسألك تفكّرك إمتى. وفيه ودجت للشاشة الرئيسية.", "Quick notes: tap + or tell Candy to note something. You can add a reminder, and if a note mentions a time Candy asks when to remind you. There is also a home screen widget."), 5),

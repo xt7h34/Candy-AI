@@ -2,6 +2,7 @@ package com.candyai
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.activity.compose.BackHandler
@@ -72,7 +73,7 @@ import kotlinx.coroutines.launch
  * [onOpenChat] opens an existing notebook chat, [onNewChat] starts an empty chat that belongs to the notebook.
  */
 @Composable
-fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (String) -> Unit) {
+fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (String) -> Unit, onStudy: (String?) -> Unit = {}) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -132,9 +133,11 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
             dot = open?.let { projectColor(it.color) },
         ) {
             if (open != null) {
+                AppIconButton(Icons.Rounded.School, stringResource(R.string.study_btn), { onStudy(open.id) }, tint = c.subtext)
                 AppIconButton(Icons.Rounded.Person, stringResource(R.string.sp_members_btn), { sharing = open }, tint = c.subtext)
                 if (open.role == "owner") AppIconButton(Icons.Rounded.Edit, stringResource(R.string.notella_edit), { editing = open }, tint = c.subtext)
             } else {
+                AppIconButton(Icons.Rounded.School, stringResource(R.string.study_btn), { onStudy(null) }, tint = c.subtext)
                 AddAction(stringResource(R.string.notella_new)) { creating = true }
             }
         }

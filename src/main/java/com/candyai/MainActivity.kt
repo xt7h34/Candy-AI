@@ -188,6 +188,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var rulesOpen by remember { mutableStateOf(false) }
     var favsOpen by remember { mutableStateOf(false) }
     var tourOpen by remember { mutableStateOf(!Store.tourDone) }
+    // the exam maker: which notebook to start from (null = its home)
+    var studyOpen by remember { mutableStateOf(false) }
+    var studyNotebook by remember { mutableStateOf<String?>(null) }
     // the long guide: which chapter to start in (null = the index)
     var guideOpen by remember { mutableStateOf(false) }
     var guideStart by remember { mutableStateOf<String?>(null) }
@@ -255,6 +258,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             "friends" -> friendsOpen = true
             "projects" -> projectsOpen = true
             "notella" -> notellaOpen = true
+            "study" -> { studyNotebook = null; studyOpen = true }
             "sugar" -> { sugarNew = false; sugarOpen = true }
             "account", "look", "candy", "chat", "voice", "capsule", "phone", "app" -> { settingsStart = k; settingsOpen = true }
         }
@@ -387,6 +391,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 onBack = { notellaOpen = false },
                 onOpenChat = { openChat(it) },
                 onNewChat = { openChat(null, null, it) },
+                onStudy = { studyNotebook = it; studyOpen = true },
             )
         }
         if (artifactsOpen) {
@@ -460,6 +465,11 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                     },
                 )
             }
+        }
+    }
+    if (studyOpen) {
+        Box(Modifier.fillMaxSize().screenBg()) {
+            StudyScreen(onBack = { studyOpen = false; studyNotebook = null }, startNotebookId = studyNotebook)
         }
     }
     if (guideOpen) {

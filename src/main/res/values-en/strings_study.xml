@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_err_limit">You reached today\'s limit of exams. Try tomorrow.</string>
+    <string name="study_err_nosrc">The notebook has no file with enough text to make questions.</string>
+    <string name="study_err_gen">Candy could not make questions right now. Try again or ask for fewer questions.</string>
+    <string name="study_btn">Test me</string>
+</resources>
