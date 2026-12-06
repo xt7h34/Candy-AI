@@ -469,7 +469,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     }
     if (studyOpen) {
         Box(Modifier.fillMaxSize().screenBg()) {
-            StudyScreen(onBack = { studyOpen = false; studyNotebook = null }, startNotebookId = studyNotebook)
+            StudyHub(onBack = { studyOpen = false; studyNotebook = null }, startNotebookId = studyNotebook)
         }
     }
     if (guideOpen) {

@@ -40,6 +40,22 @@ class StudyResult(
     val bySource: List<StudyStat>, val byType: List<StudyStat>, val items: List<StudyItem>,
 )
 
+
+// ───── المذاكرة: مراجعة محاضرتي ─────
+class StudyProfile(val stage: String?, val grade: String)   // stage: "uni", "school" or null (not chosen yet)
+class ReviewCard(val id: String, val q: String, val source: String, val kind: String, val isNew: Boolean, val lapses: Int)
+class ReviewAnswer(val score: Double, val teacher: String?, val aiFailed: Boolean, val answer: String, val explain: String, val dueDays: Double, val level: String, val forgetting: Boolean)
+class ReviewNb(val id: String, val name: String, val cards: Int, val due: Int, val fresh: Int)
+class ReviewToday(val due: Int, val fresh: Int, val notebooks: List<ReviewNb>)
+class ForgetItem(val q: String, val source: String, val lapses: Int)
+class ReviewProgress(
+    val total: Int, val fresh: Int, val learning: Int, val reviewing: Int, val mastered: Int, val dueToday: Int,
+    val forgetting: List<ForgetItem>, val last7: List<Int>, val reviewsTotal: Int,
+)
+class DeckCard(val id: String, val q: String, val a: String, val explain: String, val source: String, val level: String)
+class SourcePoints(val sourceId: String, val name: String, val points: List<String>)
+class BuildResult(val built: Int, val cards: Int, val skipped: Int)
+
 /** [role] is owner, editor or viewer; [ownerName] is empty when it is mine; [members] is how many people it is shared with. */
 data class Notebook(
     val id: String, val name: String, val color: Int, val sources: Int, val chats: Int,
@@ -608,6 +624,77 @@ object Api {
                 )
             },
         )
+    }
+
+
+    // ───── المذاكرة: مراجعة محاضرتي ─────
+    suspend fun reviewProfile(): StudyProfile {
+        val o = json("GET", "/study/profile")
+        return StudyProfile(o.optString("stage").takeIf { it.isNotBlank() && it != "null" }, o.optString("grade"))
+    }
+
+    suspend fun reviewSetProfile(stage: String, grade: String): StudyProfile {
+        val o = json("POST", "/study/profile", JSONObject().put("stage", stage).put("grade", grade))
+        return StudyProfile(o.optString("stage").takeIf { it.isNotBlank() && it != "null" }, o.optString("grade"))
+    }
+
+    /** Candy reads the sources and makes key points and cards. Sources already built are skipped unless [force]. Can take a minute or more. */
+    suspend fun reviewBuild(notebookId: String, sourceIds: List<String> = emptyList(), force: Boolean = false): BuildResult {
+        val o = json("POST", "/study/build", JSONObject().put("notebookId", notebookId).put("sourceIds", org.json.JSONArray(sourceIds)).put("force", force), readTimeoutMs = 300_000)
+        val b = o.optJSONArray("built")
+        val cards = if (b == null) 0 else (0 until b.length()).sumOf { b.getJSONObject(it).optInt("cards") }
+        return BuildResult(b?.length() ?: 0, cards, o.optInt("skipped"))
+    }
+
+    suspend fun reviewToday(): ReviewToday {
+        val o = json("GET", "/study/today")
+        val a = o.getJSONArray("notebooks")
+        return ReviewToday(
+            o.optInt("due"), o.optInt("fresh"),
+            (0 until a.length()).map { val n = a.getJSONObject(it); ReviewNb(n.getString("id"), n.optString("name"), n.optInt("cards"), n.optInt("due"), n.optInt("fresh")) },
+        )
+    }
+
+    /** Today's cards: the ones that are due first (the ones you forget often before the rest), then new ones. [notebookId] null = all notebooks. */
+    suspend fun reviewStart(notebookId: String?, size: Int = 10): Pair<List<ReviewCard>, StudyProfile> {
+        val body = JSONObject().put("size", size).also { if (notebookId != null) it.put("notebookId", notebookId) }
+        val o = json("POST", "/study/review/start", body)
+        val a = o.getJSONArray("cards")
+        val pr = o.optJSONObject("profile")
+        return Pair(
+            (0 until a.length()).map { val c = a.getJSONObject(it); ReviewCard(c.getString("id"), c.getString("q"), c.optString("source"), c.optString("kind"), c.optBoolean("isNew"), c.optInt("lapses")) },
+            StudyProfile(pr?.optString("stage")?.takeIf { it.isNotBlank() && it != "null" }, pr?.optString("grade") ?: ""),
+        )
+    }
+
+    /** Answer a card (or say you do not know). The teacher grades by meaning and replies; the schedule updates on the server. */
+    suspend fun reviewAnswer(cardId: String, answer: String?, dontKnow: Boolean): ReviewAnswer {
+        val o = json("POST", "/study/review/answer", JSONObject().put("cardId", cardId).put("answer", answer ?: "").put("dontKnow", dontKnow), readTimeoutMs = 90_000)
+        return ReviewAnswer(
+            o.optDouble("score"), o.optString("teacher").takeIf { it.isNotBlank() && it != "null" }, o.optBoolean("aiFailed"),
+            o.optString("answer"), o.optString("explain"), o.optDouble("dueDays"), o.optString("level"), o.optBoolean("forgetting"),
+        )
+    }
+
+    suspend fun reviewProgress(notebookId: String?): ReviewProgress {
+        val o = json("GET", "/study/progress" + if (notebookId != null) "?notebookId=$notebookId" else "")
+        val f = o.optJSONArray("forgetting")
+        val l = o.optJSONArray("last7")
+        return ReviewProgress(
+            o.optInt("total"), o.optInt("new"), o.optInt("learning"), o.optInt("reviewing"), o.optInt("mastered"), o.optInt("dueToday"),
+            if (f == null) emptyList() else (0 until f.length()).map { val x = f.getJSONObject(it); ForgetItem(x.optString("q"), x.optString("source"), x.optInt("lapses")) },
+            if (l == null) List(7) { 0 } else (0 until l.length()).map { l.optInt(it) }, o.optInt("reviewsTotal"),
+        )
+    }
+
+    suspend fun reviewDeck(notebookId: String): List<DeckCard> {
+        val a = json("GET", "/study/deck?notebookId=$notebookId").getJSONArray("cards")
+        return (0 until a.length()).map { val c = a.getJSONObject(it); DeckCard(c.getString("id"), c.optString("q"), c.optString("a"), c.optString("explain"), c.optString("source"), c.optString("level")) }
+    }
+
+    suspend fun reviewKeyPoints(notebookId: String): List<SourcePoints> {
+        val a = json("GET", "/study/keypoints?notebookId=$notebookId").getJSONArray("sources")
+        return (0 until a.length()).map { val x = a.getJSONObject(it); SourcePoints(x.getString("sourceId"), x.optString("name"), strList(x.optJSONArray("points"))) }
     }
 
     // ───── Notella ─────
