@@ -21,7 +21,8 @@ data class NoteSuggest(val event: String, val whenText: String, val day: String,
 
 // ───── المذاكرة: اختبريني ─────
 /** One question as the student sees it: no answer, no explanation. [type]: mcq, tf, fill or def. */
-class StudyQuestion(val id: String, val type: String, val q: String, val options: List<String>, val points: Double, val source: String)
+class StudyTable(val headers: List<String>, val rows: List<List<String>>)
+class StudyQuestion(val id: String, val type: String, val q: String, val options: List<String>, val points: Double, val source: String, val table: StudyTable? = null)
 class StudyQuiz(val id: String, val title: String, val notebookId: String, val minutes: Int, val questions: List<StudyQuestion>, val short: Boolean = false)
 class StudyMeta(
     val id: String, val notebookId: String, val title: String, val count: Int, val minutes: Int, val attempts: Int,
@@ -31,7 +32,7 @@ class StudyStat(val name: String, val earned: Double, val max: Double)
 /** [answer] is an Int (mcq), a Boolean (tf), a list of accepted words (fill) or the model answer text (def). [yours] is the same kind, or null when left blank. */
 class StudyItem(
     val id: String, val type: String, val q: String, val options: List<String>, val answer: Any?, val explanation: String, val source: String,
-    val yours: Any?, val points: Double, val earned: Double, val status: String, val feedback: String,
+    val yours: Any?, val points: Double, val earned: Double, val status: String, val feedback: String, val table: StudyTable? = null,
 )
 class StudyResult(
     val attemptId: String, val score: Double, val max: Double, val percent: Int, val seconds: Int,
@@ -513,13 +514,19 @@ object Api {
     // ───── المذاكرة: اختبريني ─────
     private fun strList(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
 
+    private fun tableOf(o: JSONObject?): StudyTable? {
+        if (o == null) return null
+        val rows = o.optJSONArray("rows") ?: return null
+        return StudyTable(strList(o.optJSONArray("headers")), (0 until rows.length()).map { strList(rows.optJSONArray(it)) })
+    }
+
     private fun quizOf(o: JSONObject): StudyQuiz {
         val qs = o.getJSONArray("questions")
         return StudyQuiz(
             o.getString("id"), o.optString("title"), o.optString("notebookId"), o.optInt("minutes", 0),
             (0 until qs.length()).map {
                 val q = qs.getJSONObject(it)
-                StudyQuestion(q.getString("id"), q.getString("type"), q.getString("q"), strList(q.optJSONArray("options")), q.optDouble("points", 1.0), q.optString("source"))
+                StudyQuestion(q.getString("id"), q.getString("type"), q.getString("q"), strList(q.optJSONArray("options")), q.optDouble("points", 1.0), q.optString("source"), tableOf(q.optJSONObject("table")))
             },
             o.optBoolean("short", false),
         )
@@ -528,10 +535,12 @@ object Api {
     /** Candy makes the questions from the notebook's sources; it can take a minute or more. [points] is by type (mcq, tf, fill, def). */
     suspend fun studyCreate(
         notebookId: String, sourceIds: List<String>, types: List<String>, difficulty: String, count: Int, minutes: Int, points: Map<String, Double>,
+        distribution: Map<String, Int> = emptyMap(),
     ): StudyQuiz {
         val body = JSONObject().put("notebookId", notebookId).put("types", org.json.JSONArray(types)).put("difficulty", difficulty)
             .put("count", count).put("minutes", minutes).put("sourceIds", org.json.JSONArray(sourceIds))
             .put("points", JSONObject().also { j -> points.forEach { (k, v) -> j.put(k, v) } })
+            .put("distribution", JSONObject().also { j -> distribution.forEach { (k, v) -> j.put(k, v) } })
         return quizOf(json("POST", "/study/quiz", body, readTimeoutMs = 300_000))
     }
 
@@ -554,8 +563,19 @@ object Api {
     /** [answers]: question id → Int (mcq), Boolean (tf) or String (fill, def). Questions left out count as blank. */
     suspend fun studySubmit(id: String, answers: Map<String, Any>, seconds: Int): StudyResult {
         val a = JSONObject()
-        answers.forEach { (k, v) -> a.put(k, v) }
+        answers.forEach { (k, v) -> a.put(k, if (v is List<*>) org.json.JSONArray(v) else v) }
         return resultOf(json("POST", "/study/quiz/$id/submit", JSONObject().put("answers", a).put("seconds", seconds), readTimeoutMs = 90_000))
+    }
+
+    /** Changes the points of questions before the exam: question id → points. */
+    suspend fun studyPoints(id: String, points: Map<String, Double>) {
+        json("POST", "/study/quiz/$id/points", JSONObject().put("points", JSONObject().also { j -> points.forEach { (k, v) -> j.put(k, v) } }))
+    }
+
+    /** A new exam from the questions you got wrong (or left) in an attempt: new questions on the same ideas. */
+    suspend fun studyMistakes(quizId: String, attemptId: String? = null): StudyQuiz {
+        val body = JSONObject().also { if (attemptId != null) it.put("attemptId", attemptId) }
+        return quizOf(json("POST", "/study/quiz/$quizId/mistakes", body, readTimeoutMs = 300_000))
     }
 
     suspend fun studyAttempt(attemptId: String): StudyResult = resultOf(json("GET", "/study/attempt/$attemptId"))
@@ -576,11 +596,15 @@ object Api {
                     JSONObject.NULL -> null
                     else -> raw
                 }
-                val yours: Any? = x.opt("yours").takeIf { v -> v != null && v != JSONObject.NULL }
+                val yours: Any? = when (val raw = x.opt("yours")) {
+                    null, JSONObject.NULL -> null
+                    is org.json.JSONArray -> strList(raw)
+                    else -> raw
+                }
                 StudyItem(
                     x.getString("id"), x.getString("type"), x.getString("q"), strList(x.optJSONArray("options")), ans,
                     x.optString("explanation"), x.optString("source"), yours, x.optDouble("points"), x.optDouble("earned"),
-                    x.optString("status"), x.optString("feedback"),
+                    x.optString("status"), x.optString("feedback"), tableOf(x.optJSONObject("table")),
                 )
             },
         )
@@ -886,6 +910,7 @@ fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "study_daily_limit" -> ctx.getString(R.string.study_err_limit)
     e is ApiException && e.code == "no_sources" -> ctx.getString(R.string.study_err_nosrc)
     e is ApiException && e.code == "study_generation_failed" -> ctx.getString(R.string.study_err_gen)
+    e is ApiException && e.code == "no_mistakes" -> ctx.getString(R.string.study_err_nomistakes)
     e is ApiException && (e.code == "bad_attachment" || e.code == "attachment_too_large" || e.code == "too_many_attachments" || e.status == 413) -> ctx.getString(R.string.attach_fail)
     e is ApiException && e.code == "not_found" -> ctx.getString(R.string.ai_voice_gone)
     e is ApiException && (e.code == "voice_unavailable" || e.code == "stt_unavailable") -> ctx.getString(R.string.ai_voice_fail)

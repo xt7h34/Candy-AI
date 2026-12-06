@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.max
 
-private enum class Stage { Home, Pick, Setup, Making, Exam, Report }
+private enum class Stage { Home, Pick, Setup, Making, Preview, Exam, Report }
 
 private fun tr(ar: Boolean, a: String, e: String) = if (ar) a else e
 private fun clock(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
@@ -94,6 +94,7 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
     var homeKey by remember { mutableIntStateOf(0) }
     var examKey by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
+    var reportQuizId by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = stage != Stage.Exam) {
         when (stage) {
@@ -101,6 +102,7 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
             Stage.Pick -> stage = Stage.Home
             Stage.Setup -> if (startNotebookId != null) onBack() else stage = Stage.Pick
             Stage.Making -> { job?.cancel(); stage = Stage.Setup }
+            Stage.Preview -> { stage = Stage.Home; homeKey++ }
             Stage.Report -> { homeKey++; stage = Stage.Home }
             else -> {}
         }
@@ -123,8 +125,17 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
                     val id = m.lastAttemptId
                     if (id != null) scope.launch {
                         loading = true; error = null
-                        try { result = Api.studyAttempt(id); stage = Stage.Report } catch (e: Exception) { error = errorMessage(ctx, e) }
+                        try { result = Api.studyAttempt(id); reportQuizId = m.id; stage = Stage.Report } catch (e: Exception) { error = errorMessage(ctx, e) }
                         loading = false
+                    }
+                },
+                onMistakes = { m ->
+                    error = null
+                    stage = Stage.Making
+                    job = scope.launch {
+                        try { quiz = Api.studyMistakes(m.id); examKey++; stage = Stage.Preview }
+                        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (e: Exception) { error = errorMessage(ctx, e); stage = Stage.Home }
                     }
                 },
             )
@@ -132,14 +143,14 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
             Stage.Setup -> StudySetup(
                 ar, notebookId ?: "", error,
                 onBack = { if (startNotebookId != null) onBack() else stage = Stage.Pick },
-            ) { sources, types, diff, count, minutes, points ->
+            ) { sources, types, diff, count, minutes, points, distribution ->
                 error = null
                 stage = Stage.Making
                 job = scope.launch {
                     try {
-                        quiz = Api.studyCreate(notebookId ?: "", sources, types, diff, count, minutes, points)
+                        quiz = Api.studyCreate(notebookId ?: "", sources, types, diff, count, minutes, points, distribution)
                         examKey++
-                        stage = Stage.Exam
+                        stage = Stage.Preview
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -156,6 +167,20 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
                     Text(tr(ar, "ممكن تاخد دقيقة أو أكتر حسب عدد الأسئلة.", "It can take a minute or more depending on the number of questions."), color = c.subtext, textAlign = TextAlign.Center)
                 }
             }
+            Stage.Preview -> {
+                val q = quiz
+                if (q != null) StudyPreview(q, ar, onBack = { homeKey++; stage = Stage.Home }) { newPoints ->
+                    scope.launch {
+                        try {
+                            val changed = newPoints.filter { (id, v) -> q.questions.firstOrNull { it.id == id }?.points != v }
+                            if (changed.isNotEmpty()) Api.studyPoints(q.id, changed)
+                            quiz = StudyQuiz(q.id, q.title, q.notebookId, q.minutes, q.questions.map { StudyQuestion(it.id, it.type, it.q, it.options, newPoints[it.id] ?: it.points, it.source, it.table) }, q.short)
+                            error = null
+                            stage = Stage.Exam
+                        } catch (e: Exception) { error = errorMessage(ctx, e) }
+                    }
+                }
+            }
             Stage.Exam -> {
                 val q = quiz
                 if (q != null) key(examKey) {
@@ -166,6 +191,7 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
                                 loading = true
                                 try {
                                     result = Api.studySubmit(q.id, answers, seconds)
+                                    reportQuizId = q.id
                                     stage = Stage.Report
                                 } catch (e: Exception) {
                                     error = errorMessage(ctx, e)
@@ -183,8 +209,19 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
                 if (r != null) StudyReport(
                     r, ar,
                     onBack = { homeKey++; stage = Stage.Home },
-                    onRetake = if (quiz != null) ({ examKey++; stage = Stage.Exam }) else null,
+                    onRetake = if (quiz != null && quiz?.id == reportQuizId) ({ examKey++; stage = Stage.Exam }) else null,
                     onNewOne = { error = null; stage = if (notebookId != null) Stage.Setup else Stage.Pick },
+                    onMistakes = if (r.wrong + r.partial + r.blank > 0 && reportQuizId != null) ({
+                        val qid = reportQuizId ?: ""
+                        error = null
+                        stage = Stage.Making
+                        job = scope.launch {
+                            try { quiz = Api.studyMistakes(qid, r.attemptId); examKey++; stage = Stage.Preview }
+                            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (e: Exception) { error = errorMessage(ctx, e); stage = Stage.Report }
+                        }
+                    }) else null,
+                    error = error,
                 )
             }
         }
@@ -196,7 +233,7 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
 @Composable
 private fun StudyHome(
     ar: Boolean, reload: Int, loading: Boolean, error: String?,
-    onBack: () -> Unit, onNew: () -> Unit, onTake: (StudyMeta) -> Unit, onReport: (StudyMeta) -> Unit,
+    onBack: () -> Unit, onNew: () -> Unit, onTake: (StudyMeta) -> Unit, onReport: (StudyMeta) -> Unit, onMistakes: (StudyMeta) -> Unit,
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -254,6 +291,7 @@ private fun StudyHome(
                 Column {
                     TextButton(onClick = { menu = null; onTake(m) }) { Text(tr(ar, if (m.attempts == 0) "ابدأ الاختبار" else "حاول تاني", if (m.attempts == 0) "Start the exam" else "Try again")) }
                     if (m.lastAttemptId != null) TextButton(onClick = { menu = null; onReport(m) }) { Text(tr(ar, "آخر تقرير", "Last report")) }
+                    if (m.lastAttemptId != null) TextButton(onClick = { menu = null; onMistakes(m) }) { Text(tr(ar, "اختبار من أخطائي", "Exam from my mistakes")) }
                     TextButton(onClick = {
                         menu = null
                         scope.launch { try { Api.studyDelete(m.id) } catch (_: Exception) { }; bump++ }
@@ -300,11 +338,16 @@ private fun StudyPick(ar: Boolean, onBack: () -> Unit, onPick: (String) -> Unit)
 
 // ───────────────────────── set up the exam ─────────────────────────
 
-private val AllTypes = listOf("mcq", "tf", "fill", "def")
+private val AllTypes = listOf("mcq", "tf", "fill", "term", "order", "table", "def", "compare", "why")
 private fun typeName(ar: Boolean, t: String) = when (t) {
     "mcq" -> tr(ar, "اختيار من متعدد", "Multiple choice")
     "tf" -> tr(ar, "صح أو خطأ", "True or false")
     "fill" -> tr(ar, "إكمال الفراغ", "Fill the blank")
+    "term" -> tr(ar, "مصطلح", "Term")
+    "order" -> tr(ar, "ترتيب خطوات", "Order the steps")
+    "table" -> tr(ar, "إكمال جدول", "Complete a table")
+    "compare" -> tr(ar, "مقارنة", "Compare")
+    "why" -> tr(ar, "تعليل", "Explain why")
     else -> tr(ar, "تعريف", "Definition")
 }
 
@@ -312,7 +355,7 @@ private fun typeName(ar: Boolean, t: String) = when (t) {
 @Composable
 private fun StudySetup(
     ar: Boolean, notebookId: String, error: String?, onBack: () -> Unit,
-    onMake: (List<String>, List<String>, String, Int, Int, Map<String, Double>) -> Unit,
+    onMake: (List<String>, List<String>, String, Int, Int, Map<String, Double>, Map<String, Int>) -> Unit,
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -323,7 +366,9 @@ private fun StudySetup(
     var diff by remember { mutableStateOf("mixed") }
     var count by remember { mutableIntStateOf(10) }
     var minutes by remember { mutableIntStateOf(0) }
-    val points = remember { mutableStateMapOf("mcq" to 1.0, "tf" to 1.0, "fill" to 1.0, "def" to 2.0) }
+    val points = remember { mutableStateMapOf("mcq" to 1.0, "tf" to 1.0, "fill" to 1.0, "term" to 1.0, "order" to 2.0, "table" to 2.0, "def" to 2.0, "compare" to 2.0, "why" to 2.0) }
+    var manual by remember { mutableStateOf(false) }
+    val perFile = remember { mutableStateMapOf<String, Int>() }
     LaunchedEffect(notebookId) {
         try {
             val l = Api.sources(notebookId)
@@ -368,7 +413,22 @@ private fun StudySetup(
             Choice(tr(ar, "صعب", "Hard"), diff == "hard") { diff = "hard" }
             Choice(tr(ar, "متنوع", "Mixed"), diff == "mixed") { diff = "mixed" }
         }
-        Stepper(tr(ar, "عدد الأسئلة", "Number of questions"), count.toString(), { count = (count - 5).coerceAtLeast(5) }, { count = (count + 5).coerceAtMost(30) })
+        StudyLabel(tr(ar, "توزيع الأسئلة على الملفات", "Spreading questions over the files"))
+        Segmented {
+            Choice(tr(ar, "تلقائي", "Automatic"), !manual) { manual = false }
+            Choice(tr(ar, "أنا أحدد", "I choose"), manual) { manual = true }
+        }
+        val chosen = sources.orEmpty().filter { it.id in picked }
+        val manualTotal = chosen.sumOf { perFile[it.id] ?: 0 }
+        if (manual) {
+            chosen.forEach { s ->
+                val n = perFile[s.id] ?: 0
+                Stepper(s.name, n.toString(), { perFile[s.id] = (n - 1).coerceAtLeast(0) }, { if (manualTotal < 30) perFile[s.id] = n + 1 })
+            }
+            Text(tr(ar, "المجموع: $manualTotal سؤال (الحد الأقصى 30)", "Total: $manualTotal questions (max 30)"), color = c.subtext, fontSize = 12.sp)
+        } else {
+            Stepper(tr(ar, "عدد الأسئلة", "Number of questions"), count.toString(), { count = (count - 5).coerceAtLeast(5) }, { count = (count + 5).coerceAtMost(30) })
+        }
         Stepper(
             tr(ar, "الوقت", "Time"), if (minutes == 0) tr(ar, "من غير وقت", "no limit") else tr(ar, "$minutes دقيقة", "$minutes min"),
             { minutes = if (minutes <= 5) 0 else minutes - 5 }, { minutes = if (minutes == 0) 10 else (minutes + 5).coerceAtMost(180) },
@@ -383,8 +443,11 @@ private fun StudySetup(
             color = c.subtext, fontSize = 12.sp,
         )
         GlassButton(
-            onClick = { onMake(picked.toList(), types.toList(), diff, count, minutes, points.toMap()) },
-            enabled = picked.isNotEmpty() && types.isNotEmpty(),
+            onClick = {
+                val dist = if (manual) chosen.associate { it.id to (perFile[it.id] ?: 0) }.filterValues { it > 0 } else emptyMap()
+                onMake(picked.toList(), types.toList(), diff, count, minutes, points.toMap(), dist)
+            },
+            enabled = picked.isNotEmpty() && types.isNotEmpty() && (!manual || manualTotal > 0),
             colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) { Text(tr(ar, "اعمل الاختبار", "Make the exam"), style = MaterialTheme.typography.titleMedium) }
@@ -409,6 +472,45 @@ private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: (
     }
 }
 
+// ───────────────────────── look at the questions, set each one's points ─────────────────────────
+
+@Composable
+private fun StudyPreview(quiz: StudyQuiz, ar: Boolean, onBack: () -> Unit, onStart: (Map<String, Double>) -> Unit) {
+    val c = LocalCandy.current
+    val pts = remember { mutableStateMapOf<String, Double>().also { m -> quiz.questions.forEach { m[it.id] = it.points } } }
+    ScreenHeader(title = tr(ar, "الاختبار جاهز", "The exam is ready"), onBack = onBack)
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        if (quiz.short) Text(tr(ar, "كاندي قدرت تعمل عدد أسئلة أقل من المطلوب.", "Candy could make fewer questions than asked."), color = c.userBubble, fontSize = 13.sp)
+        Text(
+            tr(ar, "${quiz.questions.size} سؤال · ${if (quiz.minutes > 0) "${quiz.minutes} دقيقة" else "من غير وقت"} · المجموع ${num(pts.values.sum())} درجة. تقدر تغيّر درجة أي سؤال قبل ما تبدأ.",
+                "${quiz.questions.size} questions · ${if (quiz.minutes > 0) "${quiz.minutes} min" else "no time limit"} · total ${num(pts.values.sum())} points. You can change the points of any question before you start."),
+            color = c.subtext, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp),
+        )
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(quiz.questions) { i, q ->
+                val v = pts[q.id] ?: q.points
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(14.dp)).padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Text("${i + 1}. ${typeName(ar, q.type)}", color = c.text, fontSize = 14.sp)
+                        Text(q.source, color = c.subtext, fontSize = 11.sp, maxLines = 1)
+                    }
+                    AppIconButton(Icons.Rounded.Remove, "−", { pts[q.id] = (v - 0.5).coerceAtLeast(0.5) }, tint = c.text)
+                    Text(num(v), color = c.text, modifier = Modifier.width(36.dp), textAlign = TextAlign.Center)
+                    AppIconButton(Icons.Rounded.Add, "+", { pts[q.id] = (v + 0.5).coerceAtMost(20.0) }, tint = c.text)
+                }
+            }
+        }
+        GlassButton(
+            onClick = { onStart(pts.toMap()) },
+            colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(56.dp),
+        ) { Text(tr(ar, "ابدأ الاختبار", "Start the exam"), style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
 // ───────────────────────── the exam ─────────────────────────
 
 @Composable
@@ -424,7 +526,17 @@ private fun StudyExam(quiz: StudyQuiz, ar: Boolean, onSubmit: (Map<String, Any>,
     var confirmExit by remember { mutableStateOf(false) }
     val timed = quiz.minutes > 0
     val total = quiz.questions.size
-    fun isAnswered(id: String): Boolean { val a = answers[id]; return a != null && (a !is String || a.isNotBlank()) }
+    fun isAnswered(id: String): Boolean {
+        val a = answers[id]
+        val q0 = quiz.questions.firstOrNull { it.id == id }
+        return when {
+            a == null -> false
+            a is String -> a.isNotBlank()
+            a is List<*> && q0?.type == "order" -> a.size == q0.options.size
+            a is List<*> -> a.any { it is String && it.isNotBlank() }
+            else -> true
+        }
+    }
     val answered = quiz.questions.count { isAnswered(it.id) }
 
     LaunchedEffect(paused) {
@@ -490,12 +602,14 @@ private fun StudyExam(quiz: StudyQuiz, ar: Boolean, onSubmit: (Map<String, Any>,
                         ) { Text(label, color = if (on) c.onCta else c.text, style = MaterialTheme.typography.titleMedium) }
                     }
                 }
-                "fill" -> OutlinedTextField(
+                "fill", "term" -> OutlinedTextField(
                     value = (answers[q.id] as? String) ?: "", onValueChange = { answers[q.id] = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(tr(ar, "الكلمة الناقصة", "The missing word")) },
+                    label = { Text(tr(ar, if (q.type == "term") "المصطلح" else "الكلمة الناقصة", if (q.type == "term") "The term" else "The missing word")) },
                     textStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 16.sp),
                 )
+                "order" -> OrderInput(q, ar, (answers[q.id] as? List<*>)?.filterIsInstance<Int>() ?: emptyList()) { answers[q.id] = it }
+                "table" -> q.table?.let { t -> TableInput(t, (answers[q.id] as? List<*>)?.filterIsInstance<String>() ?: emptyList()) { answers[q.id] = it } }
                 else -> OutlinedTextField(
                     value = (answers[q.id] as? String) ?: "", onValueChange = { answers[q.id] = it },
                     modifier = Modifier.fillMaxWidth(), minLines = 5,
@@ -558,17 +672,73 @@ private fun StudyExam(quiz: StudyQuiz, ar: Boolean, onSubmit: (Map<String, Any>,
     }
 }
 
+@Composable
+private fun OrderInput(q: StudyQuestion, ar: Boolean, value: List<Int>, onChange: (List<Int>) -> Unit) {
+    val c = LocalCandy.current
+    Text(tr(ar, "اضغط الخطوات بالترتيب الصح. اضغط خطوة مختارة لتشيلها.", "Tap the steps in the right order. Tap a chosen step to remove it."), color = c.subtext, fontSize = 12.sp)
+    q.options.forEachIndexed { i, opt ->
+        val pos = value.indexOf(i)
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (pos >= 0) c.cta.copy(alpha = 0.18f) else c.surface)
+                .border(if (pos >= 0) 2.dp else 1.dp, if (pos >= 0) c.cta else c.border, RoundedCornerShape(14.dp))
+                .clickable { onChange(if (pos >= 0) value.filter { it != i } else value + i) }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(if (pos >= 0) c.cta else c.border), contentAlignment = Alignment.Center) {
+                Text(if (pos >= 0) "${pos + 1}" else "", color = c.onCta, fontSize = 13.sp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(opt, color = c.text, style = TextStyle(textDirection = TextDirection.Content), modifier = Modifier.weight(1f))
+        }
+    }
+    if (value.isNotEmpty()) TextButton(onClick = { onChange(emptyList()) }) { Text(tr(ar, "ابدأ الترتيب من جديد", "Start the order again"), color = c.subtext) }
+}
+
+@Composable
+private fun TableInput(t: StudyTable, value: List<String>, onChange: (List<String>) -> Unit) {
+    val c = LocalCandy.current
+    val blanks = t.rows.sumOf { r -> r.count { it == "____" } }
+    val cur = List(blanks) { value.getOrNull(it) ?: "" }
+    var b = 0
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            t.headers.forEach { h ->
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.border).padding(8.dp)) { Text(h, color = c.text, fontSize = 13.sp, style = TextStyle(textDirection = TextDirection.Content)) }
+            }
+        }
+        t.rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                row.forEach { cell ->
+                    if (cell == "____") {
+                        val my = b++
+                        OutlinedTextField(
+                            value = cur[my], onValueChange = { v -> onChange(cur.toMutableList().also { it[my] = v }) },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            textStyle = TextStyle(textDirection = TextDirection.Content, color = c.text, fontSize = 14.sp),
+                        )
+                    } else {
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(10.dp)).padding(8.dp)) {
+                            Text(cell, color = c.text, fontSize = 13.sp, style = TextStyle(textDirection = TextDirection.Content))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // ───────────────────────── the report ─────────────────────────
 
 private fun statusColor(s: String, c: CandyColors) = when (s) { "correct" -> OkColor; "partial" -> PartColor; "wrong" -> BadColor; else -> c.subtext }
 private fun statusMark(s: String) = when (s) { "correct" -> "✓"; "partial" -> "◐"; "wrong" -> "✗"; else -> "—" }
 
 @Composable
-private fun StudyReport(r: StudyResult, ar: Boolean, onBack: () -> Unit, onRetake: (() -> Unit)?, onNewOne: () -> Unit) {
+private fun StudyReport(r: StudyResult, ar: Boolean, onBack: () -> Unit, onRetake: (() -> Unit)?, onNewOne: () -> Unit, onMistakes: (() -> Unit)?, error: String?) {
     val c = LocalCandy.current
     val open = remember { mutableStateMapOf<String, Boolean>() }
     ScreenHeader(title = tr(ar, "تقرير الاختبار", "Exam report"), onBack = onBack)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (error != null) item { Text(error, color = c.userBubble, fontSize = 13.sp) }
         item {
             val color = if (r.percent >= 75) OkColor else if (r.percent >= 50) PartColor else BadColor
             Column(
@@ -624,6 +794,9 @@ private fun StudyReport(r: StudyResult, ar: Boolean, onBack: () -> Unit, onRetak
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                if (onMistakes != null) GlassButton(
+                    onClick = onMistakes, colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text(tr(ar, "اعمل اختبار من أخطائي", "Make an exam from my mistakes")) }
                 if (onRetake != null) GlassButton(
                     onClick = onRetake, colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text(tr(ar, "حاول تاني بنفس الأسئلة", "Try the same questions again")) }
@@ -638,7 +811,7 @@ private fun showValue(ar: Boolean, it: StudyItem, v: Any?, blank: Boolean): Stri
     v == null -> if (blank) tr(ar, "(سبتها فاضية)", "(left blank)") else ""
     it.type == "mcq" -> (v as? Int)?.let { i -> it.options.getOrNull(i) } ?: ""
     it.type == "tf" -> if (v == true) tr(ar, "صح", "True") else tr(ar, "خطأ", "False")
-    v is List<*> -> v.joinToString(" / ")
+    v is List<*> -> v.joinToString(when (it.type) { "order" -> " ← "; "table" -> " | "; else -> " / " })
     else -> v.toString()
 }
 

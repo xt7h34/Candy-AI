@@ -4,4 +4,5 @@
     <string name="study_err_nosrc">The notebook has no file with enough text to make questions.</string>
     <string name="study_err_gen">Candy could not make questions right now. Try again or ask for fewer questions.</string>
     <string name="study_btn">Test me</string>
+    <string name="study_err_nomistakes">No mistakes in that attempt. Well done!</string>
 </resources>

@@ -4,4 +4,5 @@
     <string name="study_err_nosrc">مفيش في الدفتر ملفات فيها نص كفاية لعمل أسئلة.</string>
     <string name="study_err_gen">كاندي ما قدرتش تعمل أسئلة دلوقتي. جرّب تاني أو قلّل عدد الأسئلة.</string>
     <string name="study_btn">اختبريني</string>
+    <string name="study_err_nomistakes">مفيش أخطاء في المحاولة دي. عاش!</string>
 </resources>
