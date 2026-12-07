@@ -123,6 +123,9 @@ internal sealed interface CapAction {
     /** Moves a reminder [minutes] later. */
     class Snooze(val id: String, val minutes: Int) : CapAction
 
+    /** Opens the study planner. */
+    data object OpenPlanner : CapAction
+
     /** An answer about an event from the chat: remember it (and tell the server), then say [reply] if there is one. */
     class Mark(val id: String, val action: String, val reply: String?) : CapAction
 }
@@ -260,6 +263,9 @@ internal object CapsuleBrain {
         // something said in the chat (an exam, an interview...): luck on the day, "how did it go" after
         if (Store.capsuleTypeEvents) CapsuleEvents.pick(ctx)?.let { return shown(it, now, today) }
 
+        // an exam of the study planner within a week: how many days are left, once a day
+        if (Store.capsuleTypeStudy) CapsuleStudy.pick(ctx)?.let { return shown(it, now, today) }
+
         // an occasion the person asked her to mention
         if (Store.capsuleTypeOccasions) CapsuleMine.pickOccasion(ctx)?.let { return shown(it, now, today) }
 
@@ -367,6 +373,7 @@ internal fun CandyCapsule(
     onOpenMemory: () -> Unit = {},
     onNewChat: (() -> Unit)? = null,
     onSeeScreen: (() -> Unit)? = null,
+    onOpenPlanner: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val look = LivePrefs.capsuleLook
@@ -383,7 +390,10 @@ internal fun CandyCapsule(
     LaunchedEffect(look) {
         if (look != 0) return@LaunchedEffect
         delay(1500)
-        if (Store.capsuleCare) CapsuleEvents.refresh() // the server may have noticed something new in the chat
+        if (Store.capsuleCare) {
+            CapsuleEvents.refresh() // the server may have noticed something new in the chat
+            if (Store.capsuleTypeStudy) CapsuleStudy.refresh()
+        }
         if (!busyNow && poseNow == StagePose.Idle && card == null) card = CapsuleBrain.next(ctx)
     }
     // typing, recording or sending: the card steps aside
@@ -482,6 +492,7 @@ internal fun CandyCapsule(
                 when (action) {
                     CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
                     CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
+                    CapAction.OpenPlanner -> { card = null; CapsuleBrain.noteEngaged(); onOpenPlanner() }
                     is CapAction.Answer -> { CapsuleBrain.noteEngaged(); card = Cap.Reply(action.reply) }
                     is CapAction.Shortcut -> {
                         card = null

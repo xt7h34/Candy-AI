@@ -557,10 +557,10 @@ private fun ReviewPoints(ar: Boolean, notebookId: String, onBack: () -> Unit) {
 
 /** The way in: three cards, "revise my lecture", "test me" and the planner. [startNotebookId] comes from inside a Notella notebook. */
 @Composable
-fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null) {
+fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null, startModule: String? = null) {
     val ctx = LocalContext.current
     val ar = Lang.code(ctx) == "ar"
-    var module by remember { mutableStateOf<String?>(null) }
+    var module by remember { mutableStateOf<String?>(startModule) }
     when (module) {
         "exam" -> StudyScreen(onBack = { module = null }, startNotebookId = startNotebookId)
         "review" -> ReviewScreen(onBack = { module = null }, startNotebookId = startNotebookId)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_type_study">Countdown to your exams (from the study planner)</string>
+    <string name="capsule_study_days">%1$s exam in %2$d days</string>
+    <string name="capsule_study_tomorrow">%1$s exam tomorrow</string>
+    <string name="capsule_study_today">%1$s exam today. Good luck 🍀</string>
+    <string name="capsule_study_left">%1$s of study left for today</string>
+    <string name="capsule_study_h">%1$d h</string>
+    <string name="capsule_study_m">%1$d min</string>
+    <string name="capsule_study_hm">%1$d h %2$d min</string>
+    <string name="capsule_study_open">Open the planner</string>
+    <string name="capsule_study_ok">OK</string>
+    <string name="capsule_study_ok_r">Good luck. I\'m with you.</string>
+</resources>

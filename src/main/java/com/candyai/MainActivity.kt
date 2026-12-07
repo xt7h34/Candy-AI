@@ -191,6 +191,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     // the exam maker: which notebook to start from (null = its home)
     var studyOpen by remember { mutableStateOf(false) }
     var studyNotebook by remember { mutableStateOf<String?>(null) }
+    var studyModule by remember { mutableStateOf<String?>(null) }
     // the long guide: which chapter to start in (null = the index)
     var guideOpen by remember { mutableStateOf(false) }
     var guideStart by remember { mutableStateOf<String?>(null) }
@@ -258,7 +259,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             "friends" -> friendsOpen = true
             "projects" -> projectsOpen = true
             "notella" -> notellaOpen = true
-            "study" -> { studyNotebook = null; studyOpen = true }
+            "study" -> { studyNotebook = null; studyModule = null; studyOpen = true }
+            "plan" -> { studyNotebook = null; studyModule = "plan"; studyOpen = true }
             "sugar" -> { sugarNew = false; sugarOpen = true }
             "account", "look", "candy", "chat", "voice", "capsule", "phone", "app" -> { settingsStart = k; settingsOpen = true }
         }
@@ -340,6 +342,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 onOpenMemory = { memoryOpen = true },
                                 onOpenNotes = { sugarNew = false; sugarOpen = true },
                                 onNewChat = { openChat(null) },
+                                onOpenPlanner = { studyNotebook = null; studyModule = "plan"; studyOpen = true },
                             )
                         }
                     }
@@ -469,7 +472,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     }
     if (studyOpen) {
         Box(Modifier.fillMaxSize().screenBg()) {
-            StudyHub(onBack = { studyOpen = false; studyNotebook = null }, startNotebookId = studyNotebook)
+            StudyHub(onBack = { studyOpen = false; studyNotebook = null; studyModule = null }, startNotebookId = studyNotebook, startModule = studyModule)
         }
     }
     if (guideOpen) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_type_study">عدّ تنازلي لامتحاناتك (من مخطط المذاكرة)</string>
+    <string name="capsule_study_days">امتحان %1$s بعد %2$d أيام</string>
+    <string name="capsule_study_tomorrow">امتحان %1$s بكره</string>
+    <string name="capsule_study_today">النهارده امتحان %1$s، بالتوفيق 🍀</string>
+    <string name="capsule_study_left">باقي عليك النهارده %1$s مذاكرة</string>
+    <string name="capsule_study_h">%1$d س</string>
+    <string name="capsule_study_m">%1$d د</string>
+    <string name="capsule_study_hm">%1$d س و%2$d د</string>
+    <string name="capsule_study_open">افتح المخطط</string>
+    <string name="capsule_study_ok">تمام</string>
+    <string name="capsule_study_ok_r">ربنا يوفقك. أنا معاك.</string>
+</resources>

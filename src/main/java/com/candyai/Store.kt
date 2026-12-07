@@ -323,6 +323,16 @@ object Store {
     var capsuleTypeSoon: Boolean
         get() = sp.getBoolean("capsule_t_soon", true)
         set(v) { sp.edit().putBoolean("capsule_t_soon", v).apply() }
+    /** The exams and today's study time from the planner, kept for the capsule (see [CapsuleStudy]). */
+    var capsuleStudyJson: String
+        get() = sp.getString("capsule_study", "") ?: ""
+        set(v) { sp.edit().putString("capsule_study", v).apply() }
+    var capsuleStudyDay: String
+        get() = sp.getString("capsule_study_day", "") ?: ""
+        set(v) { sp.edit().putString("capsule_study_day", v).apply() }
+    var capsuleTypeStudy: Boolean
+        get() = sp.getBoolean("capsule_t_study", true)
+        set(v) { sp.edit().putBoolean("capsule_t_study", v).apply() }
     var capsuleTypeEvents: Boolean
         get() = sp.getBoolean("capsule_t_events", true)
         set(v) { sp.edit().putBoolean("capsule_t_events", v).apply() }
