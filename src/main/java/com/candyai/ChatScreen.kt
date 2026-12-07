@@ -173,6 +173,7 @@ fun ChatScreen(
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var role by remember { mutableStateOf("owner") }                       // my role here: owner, editor or viewer (a shared project or notebook)
+    var candyMode by remember { mutableStateOf<String?>(null) }           // how much Candy talks in this shared space
     var shared by remember { mutableStateOf(false) }                      // the chat is in a space shared with other people
     var error by remember { mutableStateOf("") }
     var errorCanRetry by remember { mutableStateOf(true) }
@@ -261,6 +262,7 @@ fun ChatScreen(
                 val load = Api.messagesFull(id)
                 role = load.role
                 shared = load.shared
+                candyMode = load.candyMode
                 msgs.clear()
                 msgs.addAll(load.msgs)
                 error = ""
@@ -354,6 +356,7 @@ fun ChatScreen(
         if (sending || jobId != null || recording || listening) return
         val load = Api.messagesFull(id)
         role = load.role
+        candyMode = load.candyMode
         val a = load.msgs.lastOrNull()
         val b = msgs.lastOrNull()
         if (load.msgs.size != msgs.size || a?.n != b?.n || a?.text != b?.text) {
@@ -410,7 +413,7 @@ fun ChatScreen(
             var sent = false
             try {
                 val cid = convId ?: Api.createConversation(projectId, notebookId).also { convId = it; onConversation(it) }
-                val job = Api.sendMessage(cid, text, files)
+                val job = Api.sendMessageOrNull(cid, text, files)
                 sent = true
                 msgs.add(
                     AiMsg(
@@ -418,12 +421,15 @@ fun ChatScreen(
                         atts = files.mapIndexed { i, p -> AttRef(-(i + 1).toLong(), p.kind, p.name, p.thumb) },
                     ),
                 )
-                follow(job)
-                // read out loud: always after a voice message, and after every reply when "read replies" is on (while voice is available)
-                val autoRead = Store.autoRead && voice.ttsOn && (voice.ttsLimit == 0 || voice.ttsLeft > 0)
-                if (speakReply || autoRead) {
-                    val last = msgs.lastOrNull()
-                    if (last != null && !last.mine && last.n > 0) speak(last.n)
+                // in a shared space Candy may just listen: then there is no reply to follow
+                if (job != null) {
+                    follow(job)
+                    // read out loud: always after a voice message, and after every reply when "read replies" is on (while voice is available)
+                    val autoRead = Store.autoRead && voice.ttsOn && (voice.ttsLimit == 0 || voice.ttsLeft > 0)
+                    if (speakReply || autoRead) {
+                        val last = msgs.lastOrNull()
+                        if (last != null && !last.mine && last.n > 0) speak(last.n)
+                    }
                 }
             } catch (e: Exception) {
                 // the message never reached the server: it stays in the chat as "not sent", with a button to send it again
@@ -1051,6 +1057,9 @@ fun ChatScreen(
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
                 if (editing) EditBanner { editing = false; input = "" }
                 if (pending.isNotEmpty()) PendingStrip(pending) { pending.remove(it) }
+                if (shared && !sending && input.isBlank() && pending.isEmpty()) {
+                    GroupCandyStrip(candyMode, onCall = { input = ctx.getString(R.string.grp_call) + " " }, onSend = { sendText(it, false) })
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.Bottom,

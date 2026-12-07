@@ -167,6 +167,7 @@ fun SpaceMembersDialog(kind: String, id: String, onDismiss: () -> Unit, onChange
                         }
                     }
                 }
+                if (!picking && i != null) CandyModeSection(i.candyMode, isOwner, busy) { mode -> go { Api.spaceSetCandyMode(kind, id, mode); key++ } }
                 error?.let { ErrorText(it) }
             }
         },

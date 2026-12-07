@@ -128,13 +128,13 @@ data class Project(
 class Author(val name: String, val username: String, val avatar: Int)
 
 /** A chat as opened: its messages, my role in it (owner, editor, viewer), whether it is in a shared space, and a reply someone else is waiting on. */
-class ChatLoad(val msgs: List<AiMsg>, val role: String, val shared: Boolean, val running: String?)
+class ChatLoad(val msgs: List<AiMsg>, val role: String, val shared: Boolean, val running: String?, val candyMode: String? = null)
 
 data class SpaceMember(val card: PersonCard, val role: String)
 data class SpaceInvite(val id: Long, val card: PersonCard, val role: String)
 
 /** [me] is my user id; [invites] are only filled for the owner. */
-data class SpaceInfo(val me: String, val myRole: String, val owner: PersonCard, val members: List<SpaceMember>, val invites: List<SpaceInvite>)
+data class SpaceInfo(val me: String, val myRole: String, val owner: PersonCard, val members: List<SpaceMember>, val invites: List<SpaceInvite>, val candyMode: String = "medium")
 
 /** An invitation to join someone's project or notebook. [kind] is "project" or "notebook". */
 data class IncomingInvite(val id: Long, val kind: String, val name: String, val role: String, val from: PersonCard)
@@ -293,7 +293,13 @@ object Api {
             o.optString("me"), o.optString("my_role"), cardOf(o.getJSONObject("owner")),
             (0 until ms.length()).map { SpaceMember(cardOf(ms.getJSONObject(it)), ms.getJSONObject(it).optString("role")) },
             if (inv == null) emptyList() else (0 until inv.length()).map { SpaceInvite(inv.getJSONObject(it).getLong("id"), cardOf(inv.getJSONObject(it)), inv.getJSONObject(it).optString("role")) },
+            , o.optString("candy_mode", "medium").takeIf { it == "quiet" || it == "active" } ?: "medium"
         )
+    }
+
+    /** How much Candy talks in a shared space: "quiet" (only when called), "medium" or "active". Only the owner can change it. */
+    suspend fun spaceSetCandyMode(kind: String, id: String, mode: String) {
+        json("POST", "/$kind/$id/candy-mode", JSONObject().put("mode", mode))
     }
 
     suspend fun inviteToSpace(kind: String, id: String, friendId: String, role: String) {
@@ -914,11 +920,16 @@ object Api {
             val author = o.optJSONObject("by")?.let { b -> Author(b.optString("name"), b.optString("username"), b.optInt("avatar", 0)) }
             AiMsg(o.getLong("id"), role, content, o.getLong("created_at"), a, r, o.optInt("react", 0), atts, author = author)
         }
-        return ChatLoad(list, root.optString("role", "owner"), root.optBoolean("shared", false), root.optString("running", "").ifBlank { null })
+        return ChatLoad(list, root.optString("role", "owner"), root.optBoolean("shared", false), root.optString("running", "").ifBlank { null },
+            root.optString("candy_mode", "").takeIf { it.isNotBlank() && it != "null" })
     }
 
     // ───── replies (streaming) ─────
-    suspend fun sendMessage(conversationId: String, text: String, files: List<Pending> = emptyList()): String {
+    suspend fun sendMessage(conversationId: String, text: String, files: List<Pending> = emptyList()): String =
+        sendMessageOrNull(conversationId, text, files) ?: throw IllegalStateException("no_job")
+
+    /** Sends a message. In a shared space Candy may only listen: then there is no reply to follow and the result is null. */
+    suspend fun sendMessageOrNull(conversationId: String, text: String, files: List<Pending> = emptyList()): String? {
         Store.recordSend()
         val body = JSONObject().put("text", text)
         // Candy's character (settings): travels beside the message and goes into her instructions on the server
@@ -928,7 +939,8 @@ object Api {
             for (f in files) arr.put(JSONObject().put("kind", f.kind).put("mime", f.mime).put("name", f.name).put("data", f.b64))
             body.put("attachments", arr)
         }
-        return json("POST", "/conversations/$conversationId/messages", body, readTimeoutMs = if (files.any { it.kind == "doc" }) 180000 else 45000).getString("job_id")
+        return json("POST", "/conversations/$conversationId/messages", body, readTimeoutMs = if (files.any { it.kind == "doc" }) 180000 else 45000)
+            .let { if (it.isNull("job_id")) null else it.getString("job_id") }
     }
 
     /** A picture or file attached to a message, as raw bytes. */

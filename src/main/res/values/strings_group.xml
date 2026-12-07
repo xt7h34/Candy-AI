@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grp_title">كاندي في المساحة دي</string>
+    <string name="grp_quiet">هادية</string>
+    <string name="grp_quiet_d">بترد لما تناديها بالاسم بس (@كاندي).</string>
+    <string name="grp_medium">متوسطة</string>
+    <string name="grp_medium_d">بتسمع وبترد لما تناديها، أو حد يسأل سؤال واضح، أو يطلب منها حاجة. ده الافتراضي.</string>
+    <string name="grp_active">نشطة</string>
+    <string name="grp_active_d">زي المتوسطة، وممكن كمان تدخل من نفسها لما النقاش يقف عند معلومة أو قرار (مش أكتر من مرة كل دقيقتين تقريبًا).</string>
+    <string name="grp_owner_only">صاحب المساحة هو اللي بيغيّر الوضع.</string>
+    <string name="grp_hint_quiet">كاندي هادية هنا: ناديها بـ @كاندي لما تحتاجها.</string>
+    <string name="grp_hint_medium">كاندي بتسمع، وبترد لما تناديها أو تسألها.</string>
+    <string name="grp_hint_active">كاندي نشطة هنا: ممكن تدخل من نفسها.</string>
+    <string name="grp_call">@كاندي</string>
+    <string name="grp_sum">لخّصي النقاش</string>
+    <string name="grp_sum_msg">@كاندي لخّصي النقاش اللي فات</string>
+    <string name="grp_tasks">وزّعي المهام</string>
+    <string name="grp_tasks_msg">@كاندي وزّعي المهام علينا حسب اللي اتقال</string>
+</resources>
