@@ -269,6 +269,9 @@ internal object CapsuleBrain {
         // an occasion the person asked her to mention
         if (Store.capsuleTypeOccasions) CapsuleMine.pickOccasion(ctx)?.let { return shown(it, now, today) }
 
+        // an Islamic or Egyptian occasion today (worked out on the phone)
+        if (Store.capsuleTypeHolidays) IslamicDay.capsuleCard(ctx)?.let { return shown(it, now, today) }
+
         // back after some days away
         if (Store.capsuleTypeAbsence && prevOpen > 0 && now - prevOpen >= 3 * 24 * 3600_000L) return shown(absence(ctx), now, today)
 

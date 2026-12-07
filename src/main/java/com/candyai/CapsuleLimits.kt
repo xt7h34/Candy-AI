@@ -49,6 +49,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
     var tSoon by remember { mutableStateOf(Store.capsuleTypeSoon) }
     var tEvents by remember { mutableStateOf(Store.capsuleTypeEvents) }
     var tStudy by remember { mutableStateOf(Store.capsuleTypeStudy) }
+    var tHoli by remember { mutableStateOf(Store.capsuleTypeHolidays) }
     var tAbsence by remember { mutableStateOf(Store.capsuleTypeAbsence) }
     var tOcc by remember { mutableStateOf(Store.capsuleTypeOccasions) }
     var tOwn by remember { mutableStateOf(Store.capsuleTypeOwn) }
@@ -130,6 +131,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
                 LimitRow(stringResource(R.string.capsule_type_soon), tSoon, { tSoon = it; Store.capsuleTypeSoon = it })
                 LimitRow(stringResource(R.string.capsule_type_events), tEvents, { tEvents = it; Store.capsuleTypeEvents = it })
                 LimitRow(stringResource(R.string.capsule_type_study), tStudy, { tStudy = it; Store.capsuleTypeStudy = it })
+                LimitRow(stringResource(R.string.capsule_type_holidays), tHoli, { tHoli = it; Store.capsuleTypeHolidays = it })
                 LimitRow(stringResource(R.string.capsule_type_absence), tAbsence, { tAbsence = it; Store.capsuleTypeAbsence = it })
                 LimitRow(stringResource(R.string.capsule_type_occ), tOcc, { tOcc = it; Store.capsuleTypeOccasions = it })
                 LimitRow(stringResource(R.string.capsule_type_own), tOwn, { tOwn = it; Store.capsuleTypeOwn = it })

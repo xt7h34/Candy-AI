@@ -333,6 +333,23 @@ object Store {
     var capsuleTypeStudy: Boolean
         get() = sp.getBoolean("capsule_t_study", true)
         set(v) { sp.edit().putBoolean("capsule_t_study", v).apply() }
+    /** Islamic and Egyptian occasions on the capsule (see [IslamicDay]): its switch, and the day it was last shown. */
+    /** How the prayer times are worked out ("auto" = by the country of the phone), the Asr shadow (0 auto, 1 most schools, 2 Hanafi) and the Hijri day shift. */
+    var prayerMethod: String
+        get() = sp.getString("prayer_method", "auto") ?: "auto"
+        set(v) { sp.edit().putString("prayer_method", v).apply() }
+    var prayerAsr: Int
+        get() = sp.getInt("prayer_asr", 0)
+        set(v) { sp.edit().putInt("prayer_asr", v.coerceIn(0, 2)).apply() }
+    var hijriAdjust: Int
+        get() = sp.getInt("hijri_adjust", 0).coerceIn(-2, 2)
+        set(v) { sp.edit().putInt("hijri_adjust", v.coerceIn(-2, 2)).apply() }
+    var capsuleTypeHolidays: Boolean
+        get() = sp.getBoolean("capsule_t_holi", true)
+        set(v) { sp.edit().putBoolean("capsule_t_holi", v).apply() }
+    var capsuleHolidayDay: String
+        get() = sp.getString("capsule_holi_day", "") ?: ""
+        set(v) { sp.edit().putString("capsule_holi_day", v).apply() }
     var capsuleTypeEvents: Boolean
         get() = sp.getBoolean("capsule_t_events", true)
         set(v) { sp.edit().putBoolean("capsule_t_events", v).apply() }

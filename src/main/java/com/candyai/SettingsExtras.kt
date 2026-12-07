@@ -93,6 +93,14 @@ fun PersonaSection() {
                 }
             }
             SettingDivider()
+            var prayerOpen by remember { mutableStateOf(false) }
+            SettingRow(
+                stringResource(R.string.prayer_title), stringResource(R.string.prayer_hint),
+                onClick = { prayerOpen = true },
+                trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+            )
+            if (prayerOpen) PrayerSettingsDialog { prayerOpen = false }
+            SettingDivider()
             SettingRow(stringResource(R.string.custom_title), stringResource(R.string.custom_hint)) {
                 OutlinedTextField(
                     value = custom,

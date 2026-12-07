@@ -11,4 +11,7 @@
     <string name="capsule_study_open">Open the planner</string>
     <string name="capsule_study_ok">OK</string>
     <string name="capsule_study_ok_r">Good luck. I\'m with you.</string>
+    <string name="capsule_type_holidays">Religious and national occasions (Eids, Ramadan and more)</string>
+    <string name="prayer_title">Prayer times and Hijri date</string>
+    <string name="prayer_hint">The method for your country, Asr, and a day shift for the Hijri date.</string>
 </resources>

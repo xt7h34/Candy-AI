@@ -11,4 +11,7 @@
     <string name="capsule_study_open">افتح المخطط</string>
     <string name="capsule_study_ok">تمام</string>
     <string name="capsule_study_ok_r">ربنا يوفقك. أنا معاك.</string>
+    <string name="capsule_type_holidays">مناسبات دينية ووطنية (الأعياد ورمضان وغيرها)</string>
+    <string name="prayer_title">الصلاة والتاريخ الهجري</string>
+    <string name="prayer_hint">طريقة الحساب حسب بلدك، والعصر، وضبط يوم التاريخ الهجري.</string>
 </resources>

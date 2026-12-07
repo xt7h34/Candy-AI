@@ -220,6 +220,8 @@ object Api {
             conn.readTimeout = readTimeoutMs
             conn.setRequestProperty("Content-Type", "application/json")
             conn.setRequestProperty("ngrok-skip-browser-warning", "1")
+            // the time zone of the phone: the server counts "today" and "tomorrow" by it
+            try { conn.setRequestProperty("X-Timezone", java.time.ZoneId.systemDefault().id) } catch (_: Exception) { }
             if (auth) Store.token?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
             if (body != null) {
                 conn.doOutput = true
@@ -934,6 +936,8 @@ object Api {
         val body = JSONObject().put("text", text)
         // Candy's character (settings): travels beside the message and goes into her instructions on the server
         Persona.compile().takeIf { it.isNotEmpty() }?.let { body.put("style", it) }
+        // the Hijri date, today's occasions and the prayer times, worked out on the phone (never the place itself)
+        IslamicDay.contextLine(Store.context())?.let { body.put("local", it) }
         if (files.isNotEmpty()) {
             val arr = org.json.JSONArray()
             for (f in files) arr.put(JSONObject().put("kind", f.kind).put("mime", f.mime).put("name", f.name).put("data", f.b64))
@@ -964,7 +968,10 @@ object Api {
     }
 
     suspend fun regenerate(conversationId: String): String =
-        json("POST", "/conversations/$conversationId/regenerate", JSONObject().also { b -> Persona.compile().takeIf { it.isNotEmpty() }?.let { b.put("style", it) } }).getString("job_id")
+        json("POST", "/conversations/$conversationId/regenerate", JSONObject().also { b ->
+            Persona.compile().takeIf { it.isNotEmpty() }?.let { b.put("style", it) }
+            IslamicDay.contextLine(Store.context())?.let { b.put("local", it) }
+        }).getString("job_id")
 
     /** Long-poll: the server holds the request up to ~20s until there is something new. */
     suspend fun poll(jobId: String, since: Int): PollResult {
