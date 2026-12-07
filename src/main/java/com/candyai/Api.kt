@@ -293,7 +293,7 @@ object Api {
             o.optString("me"), o.optString("my_role"), cardOf(o.getJSONObject("owner")),
             (0 until ms.length()).map { SpaceMember(cardOf(ms.getJSONObject(it)), ms.getJSONObject(it).optString("role")) },
             if (inv == null) emptyList() else (0 until inv.length()).map { SpaceInvite(inv.getJSONObject(it).getLong("id"), cardOf(inv.getJSONObject(it)), inv.getJSONObject(it).optString("role")) },
-            , o.optString("candy_mode", "medium").takeIf { it == "quiet" || it == "active" } ?: "medium"
+            o.optString("candy_mode", "medium").takeIf { it == "quiet" || it == "active" } ?: "medium"
         )
     }
 
