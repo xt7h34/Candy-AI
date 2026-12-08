@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_bg_1">#FDBCD5</color>
+    <color name="ic_bg_2">#FD75AD</color>
+    <color name="ic_bg_3">#FD97B7</color>
+    <color name="ic_bg_4">#FD8AB5</color>
+    <color name="ic_bg_5">#FD9BB1</color>
+    <color name="ic_bg_6">#FDA5CD</color>
+    <color name="ic_bg_7">#FEB9D7</color>
+    <color name="ic_bg_8">#FA93BE</color>
+</resources>

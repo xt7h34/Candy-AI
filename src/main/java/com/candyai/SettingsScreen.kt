@@ -273,6 +273,15 @@ fun SettingsScreen(
                     SettingDivider()
                     // text size: the whole app follows at once
                     FontSizeRow()
+                    SettingDivider()
+                    // the app icon on the home screen: one of the nine pictures
+                    var iconOpen by remember { mutableStateOf(false) }
+                    SettingRow(
+                        stringResource(R.string.settings_app_icon), stringResource(R.string.settings_app_icon_hint),
+                        onClick = { iconOpen = true },
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = LocalCandy.current.subtext) },
+                    )
+                    if (iconOpen) AppIconDialog { iconOpen = false }
                 }
             }
 

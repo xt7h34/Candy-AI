@@ -14,4 +14,6 @@
     <string name="capsule_type_holidays">Religious and national occasions (Eids, Ramadan and more)</string>
     <string name="prayer_title">Prayer times and Hijri date</string>
     <string name="prayer_hint">The method for your country, Asr, and a day shift for the Hijri date.</string>
+    <string name="settings_app_icon">App icon</string>
+    <string name="settings_app_icon_hint">Pick how the icon looks on the home screen, from 9 pictures.</string>
 </resources>

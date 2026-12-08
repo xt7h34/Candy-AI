@@ -275,7 +275,7 @@ internal object IslamicDay {
                 if (t != null) parts.add("الصلاة الجاية: فجر بكره ${hm(t.fajr)}")
             }
         }
-        else if (HomeGeo.home(ctx) == null) parts.add("مفيش مكان بيت محفوظ على جهاز المستخدم، فمواعيد الصلاة مش متاحة")
+        else if (HomeGeo.home(ctx) == null) parts.add("مفيش مكان محفوظ على جهاز المستخدم، فمواعيد الصلاة مش متاحة. لو سأل قوليله يفتح الإعدادات ← كاندي ← الصلاة والتاريخ الهجري ← احفظ مكاني الحالي")
         else if (awayFromHome(ctx)) parts.add("المستخدم دلوقتي بعيد عن موقع البيت المحفوظ، فمواعيد الصلاة مش متاحة. لو سأل قوليله يفتح تطبيق أذان أو يحفظ موقع مكانه")
         parts.joinToString(". ") + "."
     } catch (_: Exception) { null }

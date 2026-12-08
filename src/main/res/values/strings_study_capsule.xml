@@ -14,4 +14,6 @@
     <string name="capsule_type_holidays">مناسبات دينية ووطنية (الأعياد ورمضان وغيرها)</string>
     <string name="prayer_title">الصلاة والتاريخ الهجري</string>
     <string name="prayer_hint">طريقة الحساب حسب بلدك، والعصر، وضبط يوم التاريخ الهجري.</string>
+    <string name="settings_app_icon">أيقونة التطبيق</string>
+    <string name="settings_app_icon_hint">اختار شكل الأيقونة على الشاشة الرئيسية من 9 صور.</string>
 </resources>

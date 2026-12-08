@@ -37,6 +37,9 @@ fun PrayerSettingsDialog(onClose: () -> Unit) {
     var asr by remember { mutableStateOf(Store.prayerAsr) }
     var adj by remember { mutableStateOf(Store.hijriAdjust) }
     val inUse = IslamicDay.method()
+    var homeSet by remember { mutableStateOf(HomeGeo.home(ctx) != null) }
+    var homeOpen by remember { mutableStateOf(false) }
+    if (homeOpen) HomeSetupDialog(onDismiss = { homeOpen = false; homeSet = HomeGeo.home(ctx) != null }, onSaved = { homeOpen = false; homeSet = true })
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -47,6 +50,14 @@ fun PrayerSettingsDialog(onClose: () -> Unit) {
                     if (ar) "بلد الجهاز: ${IslamicDay.region()} · الطريقة المستخدمة: ${inUse.ar}" else "Phone country: ${IslamicDay.region()} · method in use: ${inUse.en}",
                     color = c.subtext, style = MaterialTheme.typography.bodySmall,
                 )
+                Text(
+                    if (homeSet) (if (ar) "مكان الصلاة: محفوظ ✓ (هو نفسه مكان البيت لتذكير الخروج من البيت، وبيفضل على جوالك)" else "Prayer place: saved ✓ (the same as the home place for leave-home reminders; it stays on your phone)")
+                    else (if (ar) "مواعيد الصلاة محتاجة تحفظ مكانك الأول (بيفضل على جوالك ومش بيتبعت)." else "Prayer times need your place first (it stays on your phone and is never sent)."),
+                    color = c.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp),
+                )
+                TextButton(onClick = { homeOpen = true }) {
+                    Text(if (homeSet) (if (ar) "حدّث مكاني الحالي" else "Update my current place") else (if (ar) "احفظ مكاني الحالي" else "Save my current place"), color = c.cta)
+                }
                 Text(if (ar) "طريقة حساب الصلاة" else "Calculation method", color = c.text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
                 val rows = listOf("auto" to (if (ar) "تلقائي (حسب بلد الجهاز)" else "Automatic (by the phone's country)")) +
                     IslamicDay.methods.map { it.key to (if (ar) it.ar else it.en) }
