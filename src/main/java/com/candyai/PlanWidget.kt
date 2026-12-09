@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -51,6 +52,9 @@ class PlanWidget : AppWidgetProvider() {
             }
         }
 
+        private val noteBg = intArrayOf(R.drawable.note_bg_0, R.drawable.note_bg_1, R.drawable.note_bg_2, R.drawable.note_bg_3, R.drawable.note_bg_4, R.drawable.note_bg_5)
+        private val notePin = intArrayOf(R.drawable.pin_0, R.drawable.pin_1, R.drawable.pin_2, R.drawable.pin_3, R.drawable.pin_4, R.drawable.pin_5)
+
         private fun render(ctx: Context, m: AppWidgetManager, ids: IntArray) {
             val ar = Lang.code(ctx) == "ar"
             val data = CapsuleStudy.widgetData()
@@ -58,31 +62,48 @@ class PlanWidget : AppWidgetProvider() {
             val upcoming = data?.first?.filter { !it.second.isBefore(today) }?.sortedBy { it.second }?.take(2) ?: emptyList()
             val left = data?.second ?: 0
             val v = RemoteViews(ctx.packageName, R.layout.plan_widget)
-            v.setTextViewText(R.id.plan_title, if (ar) "🗓️ مخطط المذاكرة" else "🗓️ Study planner")
-            fun line(e: Pair<String, LocalDate>): String {
+
+            // what is left to study today, on a small pill by the title
+            if (upcoming.isNotEmpty() && left > 0) {
+                v.setViewVisibility(R.id.pw_pill, View.VISIBLE)
+                v.setTextViewText(R.id.pw_pill, (if (ar) "باقي النهارده: " else "Left today: ") + span(ar, left))
+            } else {
+                v.setViewVisibility(R.id.pw_pill, View.GONE)
+            }
+
+            // the two nearest exams as two note cards; close ones turn orange
+            val cards = listOf(Triple(R.id.pw_c1, R.id.pw_in1, R.id.pw_p1), Triple(R.id.pw_c2, R.id.pw_in2, R.id.pw_p2))
+            val days = listOf(R.id.pw_d1, R.id.pw_d2)
+            val names = listOf(R.id.pw_n1, R.id.pw_n2)
+            for (i in 0..1) {
+                val (card, inner, pin) = cards[i]
+                val e = upcoming.getOrNull(i)
+                if (e == null) { v.setViewVisibility(card, View.INVISIBLE); continue }
                 val d = ChronoUnit.DAYS.between(today, e.second).toInt()
-                val when_ = when (d) {
-                    0 -> if (ar) "النهارده" else "today"
-                    1 -> if (ar) "بكره" else "tomorrow"
-                    else -> if (ar) "بعد $d يوم" else "in $d days"
-                }
-                return e.first + " · " + when_
+                v.setViewVisibility(card, View.VISIBLE)
+                v.setTextViewText(days[i], when (d) {
+                    0 -> if (ar) "النهارده" else "Today"
+                    1 -> if (ar) "بكره" else "Tomorrow"
+                    else -> if (ar) "بعد $d يوم" else "In $d days"
+                })
+                v.setTextViewText(names[i], e.first)
+                val tone = if (d <= 3) 4 else if (i == 0) 1 else 2
+                v.setInt(inner, "setBackgroundResource", noteBg[tone])
+                v.setImageViewResource(pin, notePin[tone])
             }
             if (upcoming.isEmpty()) {
-                v.setTextViewText(R.id.plan_l1, if (ar) "مفيش امتحانات مضافة" else "No exams added")
-                v.setTextViewText(R.id.plan_l2, if (ar) "افتح المخطط وضيف موادك" else "Open the planner and add your subjects")
-                v.setTextViewText(R.id.plan_left, "")
+                v.setViewVisibility(R.id.pw_empty, View.VISIBLE)
+                v.setTextViewText(R.id.pw_empty, if (ar) "ضيف موادك وميعاد امتحاناتك في المخطط" else "Add your subjects and exam dates in the planner")
             } else {
-                v.setTextViewText(R.id.plan_l1, line(upcoming[0]))
-                v.setTextViewText(R.id.plan_l2, if (upcoming.size > 1) line(upcoming[1]) else "")
-                v.setTextViewText(R.id.plan_left, if (left > 0) (if (ar) "باقي النهارده: " else "Left today: ") + span(ar, left) else "")
+                v.setViewVisibility(R.id.pw_empty, View.GONE)
             }
+
             val open = Intent(ctx, MainActivity::class.java).apply {
                 putExtra("open_target", "plan")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
             val pi = PendingIntent.getActivity(ctx, 7201, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            v.setOnClickPendingIntent(R.id.plan_root, pi)
+            v.setOnClickPendingIntent(R.id.pw_root, pi)
             for (id in ids) m.updateAppWidget(id, v)
         }
     }

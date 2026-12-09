@@ -29,4 +29,5 @@
     <string name="capsule_week_later">Later</string>
     <string name="capsule_week_later_r">OK, you will find it in Settings → App.</string>
     <string name="plan_widget_desc">Study planner: your nearest exams and what is left today</string>
+    <string name="plan_widget_title">🗓️ Study planner</string>
 </resources>

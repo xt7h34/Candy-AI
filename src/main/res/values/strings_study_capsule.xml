@@ -29,4 +29,5 @@
     <string name="capsule_week_later">بعدين</string>
     <string name="capsule_week_later_r">تمام، هتلاقيه في الإعدادات ← التطبيق.</string>
     <string name="plan_widget_desc">مخطط المذاكرة: أقرب امتحانات وباقي النهارده</string>
+    <string name="plan_widget_title">🗓️ مخطط المذاكرة</string>
 </resources>
