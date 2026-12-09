@@ -126,6 +126,9 @@ internal sealed interface CapAction {
     /** Opens the study planner. */
     data object OpenPlanner : CapAction
 
+    /** Opens the weekly summary. */
+    data object OpenWeek : CapAction
+
     /** An answer about an event from the chat: remember it (and tell the server), then say [reply] if there is one. */
     class Mark(val id: String, val action: String, val reply: String?) : CapAction
 }
@@ -269,6 +272,9 @@ internal object CapsuleBrain {
         // an occasion the person asked her to mention
         if (Store.capsuleTypeOccasions) CapsuleMine.pickOccasion(ctx)?.let { return shown(it, now, today) }
 
+        // the weekly summary, on the day you picked, only if you turned it on
+        if (Store.capsuleTypeWeekly) CapsuleWeek.pick(ctx)?.let { return shown(it, now, today) }
+
         // an Islamic or Egyptian occasion today (worked out on the phone)
         if (Store.capsuleTypeHolidays) IslamicDay.capsuleCard(ctx)?.let { return shown(it, now, today) }
 
@@ -377,6 +383,7 @@ internal fun CandyCapsule(
     onNewChat: (() -> Unit)? = null,
     onSeeScreen: (() -> Unit)? = null,
     onOpenPlanner: () -> Unit = {},
+    onOpenWeek: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val look = LivePrefs.capsuleLook
@@ -496,6 +503,7 @@ internal fun CandyCapsule(
                     CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
                     CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
                     CapAction.OpenPlanner -> { card = null; CapsuleBrain.noteEngaged(); onOpenPlanner() }
+                    CapAction.OpenWeek -> { card = null; CapsuleBrain.noteEngaged(); onOpenWeek() }
                     is CapAction.Answer -> { CapsuleBrain.noteEngaged(); card = Cap.Reply(action.reply) }
                     is CapAction.Shortcut -> {
                         card = null

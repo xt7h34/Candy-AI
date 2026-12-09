@@ -88,7 +88,7 @@ fun PlannerScreen(onBack: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        try { plan = Api.planGet() } catch (e: Exception) { error = errorMessage(ctx, e) }
+        try { plan = Api.planGet().also { CapsuleStudy.store(it) } } catch (e: Exception) { error = errorMessage(ctx, e) }
         try { notebooks = Api.reviewToday().notebooks } catch (_: Exception) { }
     }
     BackHandler { onBack() }
@@ -96,7 +96,7 @@ fun PlannerScreen(onBack: () -> Unit) {
     fun go(block: suspend () -> PlanState) {
         scope.launch {
             error = null
-            try { plan = block() } catch (e: Exception) { error = errorMessage(ctx, e) }
+            try { plan = block().also { CapsuleStudy.store(it) } } catch (e: Exception) { error = errorMessage(ctx, e) }
         }
     }
 

@@ -248,7 +248,7 @@ private val homePool = listOf(
 fun HomeSuggestions(onPick: (String) -> Unit) {
     val c = LocalCandy.current
     val dark = rememberDark()
-    val cards = remember { homePool.shuffled().take(4) }
+    val cards = remember { pickHome(Store.goalSet()) }
     val icons = LivePrefs.homeIcons
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(22.dp)
@@ -340,4 +340,18 @@ fun EditBanner(onCancel: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel), tint = c.subtext, modifier = Modifier.size(18.dp)) }
     }
+}
+
+// which suggestion cards (positions in homePool) fit each answer to "what do you use Candy for?"
+private val goalCards = mapOf(
+    "study" to setOf(1, 2, 3),
+    "work" to setOf(0, 3, 4, 6),
+    "chat" to setOf(5, 7, 8, 2),
+)
+
+/** Four cards: up to three that fit your goals first, then random ones. With no goals picked it is just random. */
+private fun pickHome(goals: Set<String>): List<HomeCard> {
+    val want = goals.flatMap { goalCards[it] ?: emptySet() }.toSet()
+    val first = homePool.filterIndexed { i, _ -> i in want }.shuffled().take(3)
+    return (first + homePool.shuffled()).distinct().take(4)
 }

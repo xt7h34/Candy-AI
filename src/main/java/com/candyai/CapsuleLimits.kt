@@ -1,6 +1,7 @@
 package com.candyai
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -50,6 +52,8 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
     var tEvents by remember { mutableStateOf(Store.capsuleTypeEvents) }
     var tStudy by remember { mutableStateOf(Store.capsuleTypeStudy) }
     var tHoli by remember { mutableStateOf(Store.capsuleTypeHolidays) }
+    var tWeekly by remember { mutableStateOf(Store.capsuleTypeWeekly) }
+    var weekDay by remember { mutableStateOf(Store.weekDay) }
     var tAbsence by remember { mutableStateOf(Store.capsuleTypeAbsence) }
     var tOcc by remember { mutableStateOf(Store.capsuleTypeOccasions) }
     var tOwn by remember { mutableStateOf(Store.capsuleTypeOwn) }
@@ -132,6 +136,17 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
                 LimitRow(stringResource(R.string.capsule_type_events), tEvents, { tEvents = it; Store.capsuleTypeEvents = it })
                 LimitRow(stringResource(R.string.capsule_type_study), tStudy, { tStudy = it; Store.capsuleTypeStudy = it })
                 LimitRow(stringResource(R.string.capsule_type_holidays), tHoli, { tHoli = it; Store.capsuleTypeHolidays = it })
+                LimitRow(stringResource(R.string.capsule_type_weekly), tWeekly, { tWeekly = it; Store.capsuleTypeWeekly = it })
+                if (tWeekly) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(6, 7, 1, 2, 3, 4, 5).forEach { d ->
+                            ChipPill(
+                                DayOfWeek.of(d).getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), weekDay == d,
+                                { weekDay = d; Store.weekDay = d },
+                            )
+                        }
+                    }
+                }
                 LimitRow(stringResource(R.string.capsule_type_absence), tAbsence, { tAbsence = it; Store.capsuleTypeAbsence = it })
                 LimitRow(stringResource(R.string.capsule_type_occ), tOcc, { tOcc = it; Store.capsuleTypeOccasions = it })
                 LimitRow(stringResource(R.string.capsule_type_own), tOwn, { tOwn = it; Store.capsuleTypeOwn = it })

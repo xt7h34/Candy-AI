@@ -16,4 +16,17 @@
     <string name="prayer_hint">طريقة الحساب حسب بلدك، والعصر، وضبط يوم التاريخ الهجري.</string>
     <string name="settings_app_icon">أيقونة التطبيق</string>
     <string name="settings_app_icon_hint">اختار شكل الأيقونة على الشاشة الرئيسية من 9 صور.</string>
+    <string name="guide_for_you">مناسب لك</string>
+    <string name="acc_export">تصدير بياناتك</string>
+    <string name="acc_export_hint">ملف واحد فيه كل اللي السيرفر مخزّنه عنك (محادثاتك وذاكرتك ومذاكرتك وملاحظاتك). من غير مفاتيح الدخول ولا رسايل غيرك.</string>
+    <string name="settings_goals">اهتماماتك</string>
+    <string name="settings_goals_hint">بتستخدم كاندي في إيه؟ بتظبط الاقتراحات والكبسولة والدليل.</string>
+    <string name="settings_week">ملخص أسبوعك</string>
+    <string name="settings_week_hint">أرقام آخر 7 أيام، وتشاركها كصورة.</string>
+    <string name="capsule_type_weekly">ملخص أسبوعك على الكبسولة (يوم واحد في الأسبوع)</string>
+    <string name="capsule_week_title">ملخص أسبوعك جاهز 📊</string>
+    <string name="capsule_week_open">افتح</string>
+    <string name="capsule_week_later">بعدين</string>
+    <string name="capsule_week_later_r">تمام، هتلاقيه في الإعدادات ← التطبيق.</string>
+    <string name="plan_widget_desc">مخطط المذاكرة: أقرب امتحانات وباقي النهارده</string>
 </resources>

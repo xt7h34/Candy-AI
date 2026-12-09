@@ -30,18 +30,33 @@ internal object CapsuleStudy {
     } catch (_: Exception) { null }
 
     /** Asks the planner for the latest, at most every half hour, and waits only a moment. A failure keeps what is already here. */
-    suspend fun refresh() {
+    suspend fun refresh(force: Boolean = false) {
         try {
             val saved = try { JSONObject(Store.capsuleStudyJson.ifBlank { "{}" }).optLong("at") } catch (_: Exception) { 0L }
-            if (System.currentTimeMillis() - saved < FRESH_MS) return
-            val p = withTimeoutOrNull(2500) { Api.planGet() } ?: return
+            if (!force && System.currentTimeMillis() - saved < FRESH_MS) return
+            val p = withTimeoutOrNull(if (force) 8000 else 2500) { Api.planGet() } ?: return
+            store(p)
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Keeps the exams and today's left study from a fresh planner state (for the capsule and the widget) and redraws the widget. */
+    fun store(p: PlanState) {
+        try {
             val exams = JSONArray()
             for (s in p.subjects) if (s.daysLeft >= 0) exams.put(JSONObject().put("n", s.name).put("d", s.examDay))
             val left = p.todayTasks.filter { !it.done }.sumOf { it.minutes }
             Store.capsuleStudyJson = JSONObject().put("exams", exams).put("left", left).put("day", LocalDate.now().toString())
                 .put("at", System.currentTimeMillis()).toString()
+            PlanWidget.update(Store.context())
         } catch (_: Exception) {
         }
+    }
+
+    /** For the widget: the exams (name and day) and the minutes left today (0 if that number is not from today). */
+    fun widgetData(): Pair<List<Pair<String, LocalDate>>, Int>? {
+        val (exams, left, day) = read() ?: return null
+        return exams.map { it.name to it.day } to (if (day == LocalDate.now().toString()) left else 0)
     }
 
     private fun span(ctx: Context, minutes: Int): String {

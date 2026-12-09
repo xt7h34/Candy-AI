@@ -256,6 +256,18 @@
                 android:resource="@xml/sugar_widget_info" />
         </receiver>
 
+        <!-- study planner home-screen widget: the nearest exams and what is left today -->
+        <receiver
+            android:name=".PlanWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plan_widget_info" />
+        </receiver>
+
         <!-- Candy See: one screenshot taken after the person approves the system's "share your screen" prompt -->
         <service
             android:name=".CaptureService"

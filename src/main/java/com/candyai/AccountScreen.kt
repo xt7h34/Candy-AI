@@ -430,6 +430,24 @@ private fun AccountBody(p: Profile, onProfile: (Profile) -> Unit) {
             }
         }
 
+        // your data, as a file
+        var exporting by remember { mutableStateOf(false) }
+        var exportError by remember { mutableStateOf<String?>(null) }
+        SettingsRows {
+            SettingRow(
+                stringResource(R.string.acc_export), stringResource(R.string.acc_export_hint),
+                onClick = {
+                    if (!exporting) scope.launch {
+                        exporting = true; exportError = null
+                        try { DataExport.share(ctx, Api.exportData()) } catch (e: Exception) { exportError = errorMessage(ctx, e) }
+                        exporting = false
+                    }
+                },
+                trailing = { if (exporting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
+            )
+        }
+        exportError?.let { ErrorText(it) }
+
         // signing out and deleting
         SettingsRows {
             if (google) {

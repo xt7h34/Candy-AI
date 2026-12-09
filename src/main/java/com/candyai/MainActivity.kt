@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
         if (savedInstanceState == null) pendingArtifact = intent?.getStringExtra("open_artifact")
         if (savedInstanceState == null) pendingJar = intent?.getStringExtra("open_jar")
+        if (savedInstanceState == null) Deeplink.target = intent?.getStringExtra("open_target")
         setContent {
             val dark = rememberDark()
             // the bars' icons follow the app's theme, which can differ from the phone's
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra("open_sugar")?.let { pendingSugar = it }
         intent.getStringExtra("open_artifact")?.let { pendingArtifact = it }
         intent.getStringExtra("open_jar")?.let { pendingJar = it }
+        intent.getStringExtra("open_target")?.let { Deeplink.target = it }
     }
 }
 
@@ -192,6 +194,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var studyOpen by remember { mutableStateOf(false) }
     var studyNotebook by remember { mutableStateOf<String?>(null) }
     var studyModule by remember { mutableStateOf<String?>(null) }
+    var weekOpen by remember { mutableStateOf(false) }
+    var goalsTick by remember { mutableStateOf(0) }
     // the long guide: which chapter to start in (null = the index)
     var guideOpen by remember { mutableStateOf(false) }
     var guideStart by remember { mutableStateOf<String?>(null) }
@@ -261,9 +265,14 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             "notella" -> notellaOpen = true
             "study" -> { studyNotebook = null; studyModule = null; studyOpen = true }
             "plan" -> { studyNotebook = null; studyModule = "plan"; studyOpen = true }
+            "week" -> weekOpen = true
             "sugar" -> { sugarNew = false; sugarOpen = true }
             "account", "look", "candy", "chat", "voice", "capsule", "phone", "app" -> { settingsStart = k; settingsOpen = true }
         }
+    }
+    // a tap from outside the app (the study widget): open where it asked
+    LaunchedEffect(Deeplink.target) {
+        Deeplink.target?.let { openTarget(it); Deeplink.target = null }
     }
     val rootBackdrop = rememberGlassBackdrop()
     // dialogs are drawn here, over the whole screen, as glass looking at a recording of everything behind them
@@ -343,6 +352,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 onOpenNotes = { sugarNew = false; sugarOpen = true },
                                 onNewChat = { openChat(null) },
                                 onOpenPlanner = { studyNotebook = null; studyModule = "plan"; studyOpen = true },
+                                onOpenWeek = { weekOpen = true },
                             )
                         }
                     }
@@ -356,6 +366,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             SettingsScreen(
                 initialPage = settingsStart,
                 onOpenGuide = { id -> guideStart = id; guideOpen = true },
+                onOpenWeek = { weekOpen = true },
                 side = side,
                 onSide = {
                     side = it
@@ -475,6 +486,14 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             StudyHub(onBack = { studyOpen = false; studyNotebook = null; studyModule = null }, startNotebookId = studyNotebook, startModule = studyModule)
         }
     }
+    if (weekOpen) {
+        Box(Modifier.fillMaxSize().screenBg()) {
+            WeekScreen(onBack = { weekOpen = false })
+        }
+    }
+    // asked once, after the welcome tour: what do you use Candy for?
+    val goalsRead = goalsTick
+    if (!tourOpen && Store.loginDone && !Store.goalsAsked) GoalsDialog(firstTime = true) { goalsTick = goalsRead + 1 }
     if (guideOpen) {
         Box(Modifier.fillMaxSize().screenBg()) {
             GuideScreen(

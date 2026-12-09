@@ -63,6 +63,13 @@ class PlanSubject(
 )
 class PlanTask(val id: String, val subjectId: String, val name: String, val minutes: Int, val done: Boolean)
 class PlanDay(val day: String, val items: List<PlanTask>)
+
+// the weekly summary: numbers from the last 7 days (no message text)
+class WeekChat(val title: String, val messages: Int)
+class WeekStats(
+    val from: String, val to: String, val messages: Int, val activeDays: Int, val conversations: Int, val topChats: List<WeekChat>,
+    val studyMinutes: Int, val cards: Int, val quizzes: Int, val avgPercent: Int?, val eventsDone: Int, val eventsTotal: Int, val notes: Int,
+)
 class PlanState(
     val today: String, val minutesPerDay: Int, val restDays: List<Int>, val subjects: List<PlanSubject>,
     val todayTasks: List<PlanTask>, val upcoming: List<PlanDay>, val missedMinutes: Int, val restToday: Boolean,
@@ -765,6 +772,23 @@ object Api {
 
     suspend fun planDone(taskId: String, done: Boolean): PlanState =
         planOf(json("POST", "/study/plan/task/$taskId/done", JSONObject().put("done", done)))
+
+    // ───── ملخص الأسبوع وتصدير البيانات ─────
+    suspend fun weekSummary(): WeekStats {
+        val o = json("GET", "/account/week")
+        val st = o.getJSONObject("study")
+        val ev = o.getJSONObject("events")
+        val tc = o.getJSONArray("topChats")
+        return WeekStats(
+            o.optString("from"), o.optString("to"), o.optInt("messages"), o.optInt("activeDays"), o.optInt("conversations"),
+            (0 until tc.length()).map { WeekChat(tc.getJSONObject(it).optString("title"), tc.getJSONObject(it).optInt("messages")) },
+            st.optInt("minutes"), st.optInt("cards"), st.optInt("quizzes"), if (st.isNull("avgPercent")) null else st.optInt("avgPercent"),
+            ev.optInt("done"), ev.optInt("total"), o.optInt("notes"),
+        )
+    }
+
+    /** Everything the server keeps about you, as one JSON text (no sign-in keys, no other members' messages). */
+    suspend fun exportData(): String = json("GET", "/account/export", readTimeoutMs = 180000).toString()
 
     // ───── Notella ─────
     suspend fun notebooks(): List<Notebook> {

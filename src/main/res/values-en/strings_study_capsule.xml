@@ -16,4 +16,17 @@
     <string name="prayer_hint">The method for your country, Asr, and a day shift for the Hijri date.</string>
     <string name="settings_app_icon">App icon</string>
     <string name="settings_app_icon_hint">Pick how the icon looks on the home screen, from 9 pictures.</string>
+    <string name="guide_for_you">for you</string>
+    <string name="acc_export">Export your data</string>
+    <string name="acc_export_hint">One file with everything the server keeps about you (your chats, memory, study and notes). No sign-in keys and no other members\' messages.</string>
+    <string name="settings_goals">Your interests</string>
+    <string name="settings_goals_hint">What do you use Candy for? It tunes the suggestions, the capsule and the guide.</string>
+    <string name="settings_week">Your week</string>
+    <string name="settings_week_hint">The numbers of the last 7 days, to share as a picture.</string>
+    <string name="capsule_type_weekly">Your week on the capsule (one day a week)</string>
+    <string name="capsule_week_title">Your week is ready 📊</string>
+    <string name="capsule_week_open">Open</string>
+    <string name="capsule_week_later">Later</string>
+    <string name="capsule_week_later_r">OK, you will find it in Settings → App.</string>
+    <string name="plan_widget_desc">Study planner: your nearest exams and what is left today</string>
 </resources>

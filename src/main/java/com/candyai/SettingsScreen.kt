@@ -108,6 +108,7 @@ fun SettingsScreen(
     onOpenFriends: () -> Unit = {},
     initialPage: String = "",
     onOpenGuide: (String?) -> Unit = {},
+    onOpenWeek: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -441,6 +442,22 @@ fun SettingsScreen(
                     trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
                 )
             }
+            // what you use Candy for, and the weekly summary
+            var goalsOpen by remember { mutableStateOf(false) }
+            SettingsRows {
+                SettingRow(
+                    stringResource(R.string.settings_goals), stringResource(R.string.settings_goals_hint),
+                    onClick = { goalsOpen = true },
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                )
+                SettingDivider()
+                SettingRow(
+                    stringResource(R.string.settings_week), stringResource(R.string.settings_week_hint),
+                    onClick = onOpenWeek,
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                )
+            }
+            if (goalsOpen) GoalsDialog(firstTime = false) { goalsOpen = false }
 
 
             // app updates

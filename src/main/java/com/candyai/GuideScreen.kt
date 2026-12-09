@@ -78,7 +78,9 @@ private fun GuideIndex(arabic: Boolean, onOpen: (GuideChapter) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.guide_intro), color = c.subtext, style = MaterialTheme.typography.bodyMedium)
-        for (ch in GuideData.chapters) {
+        val goals = Store.goalSet()
+        val mine = GuideData.relevant(goals)
+        for (ch in GuideData.chaptersFor(goals)) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(20.dp))
                     .clickable { onOpen(ch) }.padding(16.dp),
@@ -89,7 +91,7 @@ private fun GuideIndex(arabic: Boolean, onOpen: (GuideChapter) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(ch.title.get(arabic), color = c.text, style = MaterialTheme.typography.titleMedium)
                     Text(ch.sub.get(arabic), color = c.subtext, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.guide_steps, ch.steps.size), color = c.userBubble, style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.guide_steps, ch.steps.size) + if (ch.id in mine) " · " + stringResource(R.string.guide_for_you) else "", color = c.userBubble, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

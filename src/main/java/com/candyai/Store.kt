@@ -344,6 +344,25 @@ object Store {
     var hijriAdjust: Int
         get() = sp.getInt("hijri_adjust", 0).coerceIn(-2, 2)
         set(v) { sp.edit().putInt("hijri_adjust", v.coerceIn(-2, 2)).apply() }
+    /** What you use Candy for ("study", "work", "chat"), asked once; it tunes the capsule, the home suggestions and the order of the guide. */
+    var goalsCsv: String
+        get() = sp.getString("goals", "") ?: ""
+        set(v) { sp.edit().putString("goals", v).apply() }
+    var goalsAsked: Boolean
+        get() = sp.getBoolean("goals_asked", false)
+        set(v) { sp.edit().putBoolean("goals_asked", v).apply() }
+    fun goalSet(): Set<String> = goalsCsv.split(',').filter { it.isNotBlank() }.toSet()
+
+    /** The weekly summary on the capsule: off until you turn it on, on the day you pick (1 = Monday ... 7 = Sunday, default Friday). */
+    var capsuleTypeWeekly: Boolean
+        get() = sp.getBoolean("capsule_t_week", false)
+        set(v) { sp.edit().putBoolean("capsule_t_week", v).apply() }
+    var weekDay: Int
+        get() = sp.getInt("week_day", 5).coerceIn(1, 7)
+        set(v) { sp.edit().putInt("week_day", v.coerceIn(1, 7)).apply() }
+    var capsuleWeekDone: String
+        get() = sp.getString("capsule_week_done", "") ?: ""
+        set(v) { sp.edit().putString("capsule_week_done", v).apply() }
     var capsuleTypeHolidays: Boolean
         get() = sp.getBoolean("capsule_t_holi", true)
         set(v) { sp.edit().putBoolean("capsule_t_holi", v).apply() }

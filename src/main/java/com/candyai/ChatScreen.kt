@@ -157,6 +157,7 @@ fun ChatScreen(
     onOpenNotes: () -> Unit = {},
     onNewChat: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
+    onOpenWeek: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -865,6 +866,7 @@ fun ChatScreen(
                     onNewChat = if (convId != null) onNewChat else null,
                     onSeeScreen = { lookAtScreen(ctx, scope) },
                     onOpenPlanner = onOpenPlanner,
+                    onOpenWeek = onOpenWeek,
                 )
             }
         }
