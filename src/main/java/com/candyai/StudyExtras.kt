@@ -334,7 +334,7 @@ fun ChallengesScreen(onBack: () -> Unit) {
                         xt(ar, "مفيش تحديات لسه. بعد ما تخلّص اختبار من دفتر مشترك مع أصحابك، دوس «تحدّى أصحابك» في التقرير.", "No challenges yet. After an exam from a notebook shared with friends, tap Challenge your friends in the report."),
                         color = c.subtext,
                     )
-                    list.forEach { r ->
+                    list?.forEach { r ->
                         XCard {
                             Row(Modifier.clickable(enabled = !busy) { open(r) }, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

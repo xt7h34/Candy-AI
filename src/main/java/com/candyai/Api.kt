@@ -818,7 +818,7 @@ object Api {
     private fun cardsOf(a: org.json.JSONArray): List<ReviewCard> =
         (0 until a.length()).map { val c = a.getJSONObject(it); ReviewCard(c.getString("id"), c.getString("q"), c.optString("source"), c.optString("kind"), c.optBoolean("isNew"), c.optInt("lapses"), c.optString("reason")) }
 
-    private fun profileOf(o: JSONObject): StudyProfile {
+    private fun studyProfileOf(o: JSONObject): StudyProfile {
         val pr = o.optJSONObject("profile")
         return StudyProfile(pr?.optString("stage")?.takeIf { it.isNotBlank() && it != "null" }, pr?.optString("grade") ?: "")
     }
@@ -850,7 +850,7 @@ object Api {
     suspend fun studySmart(size: Int, notebookId: String?): Pair<List<ReviewCard>, StudyProfile> {
         val body = JSONObject().put("size", size).also { if (notebookId != null) it.put("notebookId", notebookId) }
         val o = json("POST", "/study/smart", body)
-        return Pair(cardsOf(o.getJSONArray("cards")), profileOf(o))
+        return Pair(cardsOf(o.getJSONArray("cards")), studyProfileOf(o))
     }
 
     suspend fun studyNight(notebookId: String): NightData {
