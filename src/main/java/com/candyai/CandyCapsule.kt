@@ -129,6 +129,9 @@ internal sealed interface CapAction {
     /** Opens the weekly summary. */
     data object OpenWeek : CapAction
 
+    /** Runs a small action (the focus session buttons). */
+    class Run(val block: () -> Unit) : CapAction
+
     /** An answer about an event from the chat: remember it (and tell the server), then say [reply] if there is one. */
     class Mark(val id: String, val action: String, val reply: String?) : CapAction
 }
@@ -232,6 +235,7 @@ internal object CapsuleBrain {
      */
     fun next(ctx: Context): Cap.Say? {
         if (!Store.capsuleCare || LivePrefs.capsuleLook != 0) return null
+        if (System.currentTimeMillis() < Store.quietUntil) return null   // exam night: quiet until morning
         val now = System.currentTimeMillis()
         val prevOpen = Store.capsuleLastOpen
         Store.capsuleLastOpen = now
@@ -413,7 +417,7 @@ internal fun CandyCapsule(
             val end = Store.capsuleTimerEnd
             val left = end - System.currentTimeMillis()
             timerLeft = if (end > 0L && left > 0L) left else null
-            if (end > 0L && left <= 0L) Store.capsuleTimerEnd = 0L
+            if (end > 0L && left <= 0L) { Store.capsuleTimerEnd = 0L; Focus.finished(ctx)?.let { card = it } }
             delay(1000)
         }
     }
@@ -502,6 +506,7 @@ internal fun CandyCapsule(
                 when (action) {
                     CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
                     CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
+                    is CapAction.Run -> { card = null; CapsuleBrain.noteEngaged(); action.block() }
                     CapAction.OpenPlanner -> { card = null; CapsuleBrain.noteEngaged(); onOpenPlanner() }
                     CapAction.OpenWeek -> { card = null; CapsuleBrain.noteEngaged(); onOpenWeek() }
                     is CapAction.Answer -> { CapsuleBrain.noteEngaged(); card = Cap.Reply(action.reply) }

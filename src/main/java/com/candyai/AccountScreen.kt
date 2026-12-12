@@ -437,13 +437,14 @@ private fun AccountBody(p: Profile, onProfile: (Profile) -> Unit) {
             SettingRow(
                 stringResource(R.string.acc_export), stringResource(R.string.acc_export_hint),
                 onClick = {
+                    Seen.mark("export")
                     if (!exporting) scope.launch {
                         exporting = true; exportError = null
                         try { DataExport.share(ctx, Api.exportData()) } catch (e: Exception) { exportError = errorMessage(ctx, e) }
                         exporting = false
                     }
                 },
-                trailing = { if (exporting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) },
+                trailing = { Row(verticalAlignment = Alignment.CenterVertically) { NewTag("export"); if (exporting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) } },
             )
         }
         exportError?.let { ErrorText(it) }

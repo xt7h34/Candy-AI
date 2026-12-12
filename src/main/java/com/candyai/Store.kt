@@ -363,6 +363,32 @@ object Store {
     var capsuleWeekDone: String
         get() = sp.getString("capsule_week_done", "") ?: ""
         set(v) { sp.edit().putString("capsule_week_done", v).apply() }
+    /** Quiet until this time (exam night): the capsule shows no cards. */
+    var quietUntil: Long
+        get() = sp.getLong("quiet_until", 0L)
+        set(v) { sp.edit().putLong("quiet_until", v).apply() }
+
+    /** The focus session (25 minutes of study, then a 5 minute break): the phase ("focus" or "break"), the planner task and the subject. */
+    var focusPhase: String
+        get() = sp.getString("focus_phase", "") ?: ""
+        set(v) { sp.edit().putString("focus_phase", v).apply() }
+    var focusTask: String
+        get() = sp.getString("focus_task", "") ?: ""
+        set(v) { sp.edit().putString("focus_task", v).apply() }
+    var focusSubject: String
+        get() = sp.getString("focus_subject", "") ?: ""
+        set(v) { sp.edit().putString("focus_subject", v).apply() }
+    var focusRounds: Int
+        get() = sp.getInt("focus_rounds", 0)
+        set(v) { sp.edit().putInt("focus_rounds", v).apply() }
+
+    /** Which "new" marks you have already seen (see [Seen]). */
+    var seenCsv: String
+        get() = sp.getString("seen_new", "") ?: ""
+        set(v) { sp.edit().putString("seen_new", v).apply() }
+    var badgesInit: Boolean
+        get() = sp.getBoolean("badges_init", false)
+        set(v) { sp.edit().putBoolean("badges_init", v).apply() }
     var capsuleTypeHolidays: Boolean
         get() = sp.getBoolean("capsule_t_holi", true)
         set(v) { sp.edit().putBoolean("capsule_t_holi", v).apply() }

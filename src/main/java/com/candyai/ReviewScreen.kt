@@ -1,6 +1,13 @@
 package com.candyai
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,7 +81,7 @@ private fun levelName(ar: Boolean, l: String) = when (l) {
  * a schedule that learns from your answers, and your progress. The schedule lives on the server with the account.
  */
 @Composable
-fun ReviewScreen(onBack: () -> Unit, startNotebookId: String? = null) {
+fun ReviewScreen(onBack: () -> Unit, startNotebookId: String? = null, smart: Boolean = false) {
     val ctx = LocalContext.current
     val ar = Lang.code(ctx) == "ar"
     val scope = rememberCoroutineScope()
@@ -113,6 +120,20 @@ fun ReviewScreen(onBack: () -> Unit, startNotebookId: String? = null) {
             busy = false
         }
     }
+    // the smart session: your test mistakes first, then what is due, then your weakest files
+    fun beginSmart(nb: String?) {
+        scope.launch {
+            busy = true; error = null
+            try {
+                val (list, pr) = Api.studySmart(12, nb)
+                profile = pr
+                if (list.isEmpty()) { notice = rt(ar, "مفيش حاجة للمراجعة دلوقتي. ابنِ بطاقات أو اعمل اختبار الأول.", "Nothing to review right now. Build cards or take a test first.") }
+                else { cards = list; tally = IntArray(3); stage = RStage.Session }
+            } catch (e: Exception) { error = errorMessage(ctx, e) }
+            busy = false
+        }
+    }
+    LaunchedEffect(smart) { if (smart) beginSmart(startNotebookId) }
     fun build(nb: String) {
         stage = RStage.Building; error = null; notice = null
         job = scope.launch {
@@ -367,10 +388,25 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
     var res by remember { mutableStateOf<ReviewAnswer?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     val card = queue[i]
+    // review by voice: the teacher reads the question, you answer out loud, she grades and reads her reply, then the next card
+    val reader = remember { VoiceReader(ctx) }
+    val live = remember { LiveSpeech(ctx) }
+    var voice by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { live.cancel(); reader.shutdown() } }
     val school = profile?.stage == "school"
     val leads = if (school) listOf("يلا نجرّب السؤال ده:", "السؤال اللي بعده:", "نشوف دي:") else listOf("نبدأ بالسؤال ده:", "سؤال جديد:", "طيب، السؤال ده:")
     val lead = leads[(card.id.hashCode() and 0x7fffffff) % leads.size]
 
+    val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) voice = true }
+    fun toggleVoice() {
+        if (voice) { voice = false; live.cancel(); reader.stop(); listening = false }
+        else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) voice = true
+        else micPerm.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    fun next() {
+        if (i + 1 >= queue.size) onFinish(tally.copyOf()) else { i++; text = ""; res = null; phase = 0 }
+    }
     fun submit(dontKnow: Boolean) {
         scope.launch {
             phase = 1; err = null
@@ -385,12 +421,34 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
         }
     }
 
+    // voice mode: read the question, then listen; after the grade, read the reply and go on
+    LaunchedEffect(voice, i, phase) {
+        if (!voice) return@LaunchedEffect
+        if (phase == 0) {
+            reader.speak(card.q, ar)
+            if (voice && phase == 0) {
+                listening = live.start { listening = false }
+                if (!listening) {
+                    voice = false
+                    err = rt(ar, "التعرف على الصوت مش شغّال. فعّل «الكلمات وإنت بتتكلم» من إعدادات الصوت، واكتب إجابتك.", "Speech recognition is off. Turn on live words in the voice settings, and type your answer.")
+                }
+            }
+        } else if (phase == 2) {
+            val r = res ?: return@LaunchedEffect
+            val verdict = if (r.score >= 1.0) rt(ar, "إجابة صح.", "Right.") else if (r.score > 0.0) rt(ar, "صح جزئيًا.", "Partly right.") else rt(ar, "مش دي.", "Not quite.")
+            reader.speak(verdict + " " + (r.teacher ?: "") + (if (r.score < 1.0) rt(ar, " الإجابة الصح: ", " The right answer: ") + r.answer else ""), ar)
+            delay(500)
+            if (voice && phase == 2) next()
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(teacherName(ar, profile), color = c.text, style = MaterialTheme.typography.titleMedium)
                 Text("${i + 1} / ${queue.size}", color = c.subtext, fontSize = 12.sp)
             }
+            TextButton(onClick = { toggleVoice() }) { Text(if (voice) rt(ar, "🔊 صوت: شغّال", "🔊 Voice: on") else rt(ar, "🎙️ راجع بالصوت", "🎙️ Voice review"), color = c.cta) }
             TextButton(onClick = onExit) { Text(rt(ar, "كفاية كده", "Stop here"), color = c.userBubble) }
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border)) {
@@ -408,13 +466,27 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
                     Text(lead, color = c.subtext, fontSize = 12.sp)
                     Text(card.q, color = c.text, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content))
                     Text(
-                        (if (card.isNew) rt(ar, "جديدة", "new") else rt(ar, "مراجعة", "review")) + " · " + card.source +
+                        when (card.reason) {
+                            "mistake" -> rt(ar, "📝 من أخطائك في الاختبار · ", "📝 From your test mistakes · ")
+                            "weak" -> rt(ar, "🎯 من نقاط ضعفك · ", "🎯 From your weak points · ")
+                            else -> ""
+                        } + (if (card.isNew) rt(ar, "جديدة", "new") else rt(ar, "مراجعة", "review")) + " · " + card.source +
                             if (card.lapses >= 2) rt(ar, " · بتنساها كتير", " · you forget it often") else "",
                         color = c.subtext, fontSize = 11.sp,
                     )
                 }
             }
-            if (phase != 2) {
+            if (phase != 2 && voice) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(16.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(if (phase == 1) rt(ar, "بتتصحّح…", "Grading…") else if (listening) rt(ar, "🎙️ بسمعك… قول إجابتك وبعدين دوس «خلصت».", "🎙️ Listening… say your answer, then tap Done.") else rt(ar, "كاندي بتقرا السؤال…", "Candy is reading the question…"), color = c.subtext, fontSize = 12.sp)
+                    Text(live.text.ifBlank { "…" }, color = c.text, style = TextStyle(textDirection = TextDirection.Content, fontSize = 16.sp))
+                }
+                err?.let { Text(it, color = c.userBubble, fontSize = 13.sp) }
+            }
+            if (phase != 2 && !voice) {
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, enabled = phase == 0,
                     modifier = Modifier.fillMaxWidth(), minLines = 3,
@@ -457,7 +529,19 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (phase == 0) {
+            if (phase == 0 && voice) {
+                TextButton(onClick = { live.cancel(); listening = false; submit(true) }, modifier = Modifier.height(52.dp)) { Text(rt(ar, "مش عارف", "I don't know"), color = c.subtext) }
+                GlassButton(
+                    onClick = {
+                        scope.launch {
+                            val said = if (listening) live.finish() else ""
+                            listening = false
+                            if (said.isNotBlank()) { text = said; submit(false) } else listening = live.start { listening = false }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.weight(1f).height(52.dp),
+                ) { Text(rt(ar, "خلصت", "Done"), style = MaterialTheme.typography.titleMedium) }
+            } else if (phase == 0) {
                 TextButton(onClick = { submit(true) }, modifier = Modifier.height(52.dp)) { Text(rt(ar, "مش عارف", "I don't know"), color = c.subtext) }
                 GlassButton(
                     onClick = { submit(false) }, enabled = text.isNotBlank(),
@@ -465,10 +549,7 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
                 ) { Text(rt(ar, "إجابة", "Answer"), style = MaterialTheme.typography.titleMedium) }
             } else if (phase == 2) {
                 GlassButton(
-                    onClick = {
-                        if (i + 1 >= queue.size) onFinish(tally.copyOf())
-                        else { i++; text = ""; res = null; phase = 0 }
-                    },
+                    onClick = { reader.stop(); next() },
                     colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.weight(1f).height(52.dp),
                 ) { Text(rt(ar, if (i + 1 >= queue.size) "خلصنا" else "التالي", if (i + 1 >= queue.size) "Finish" else "Next"), style = MaterialTheme.typography.titleMedium) }
             }
@@ -561,8 +642,15 @@ fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null, startModule: S
     val ctx = LocalContext.current
     val ar = Lang.code(ctx) == "ar"
     var module by remember { mutableStateOf<String?>(startModule) }
+    var smartNb by remember { mutableStateOf<String?>(null) }
+    var examNb by remember { mutableStateOf(startNotebookId) }
     when (module) {
-        "exam" -> StudyScreen(onBack = { module = null }, startNotebookId = startNotebookId)
+        "exam" -> StudyScreen(onBack = { module = null }, startNotebookId = examNb)
+        "profile" -> ProfileScreen(onBack = { module = null }, onSmart = { nb -> smartNb = nb; module = "smart" })
+        "smart" -> ReviewScreen(onBack = { module = null }, startNotebookId = smartNb, smart = true)
+        "night" -> NightScreen(onBack = { module = null }, onSmart = { nb -> smartNb = nb; module = "smart" })
+        "challenge" -> ChallengesScreen(onBack = { module = null })
+        "scan" -> PageScanScreen(onBack = { module = null }, onTest = { nb -> examNb = nb; module = "exam" })
         "review" -> ReviewScreen(onBack = { module = null }, startNotebookId = startNotebookId)
         "plan" -> PlannerScreen(onBack = { module = null })
         else -> {
@@ -576,13 +664,17 @@ fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null, startModule: S
             BackHandler { onBack() }
             Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
                 ScreenHeader(title = rt(ar, "المذاكرة", "Study"), onBack = onBack)
-                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(rt(ar, "كل حاجة هنا بتتعمل من دفاترك في Notella.", "Everything here is made from your notebooks in Notella."), color = c.subtext, fontSize = 13.sp)
                     HubCard("📚", rt(ar, "مراجعة محاضرتي", "Revise my lecture"), rt(ar, "كاندي تبقى الدكتورة أو الأستاذة وتراجع معاك بجدول بيتعلم منك.", "Candy becomes your doctor or teacher and reviews with a schedule that learns from you."),
                         due?.takeIf { it > 0 }?.let { rt(ar, "$it مستحقة النهارده", "$it due today") }) { module = "review" }
                     HubCard("📝", rt(ar, "اختبريني", "Test me"), rt(ar, "اختبار من ملفاتك بأنواع أسئلة ووقت ودرجات، وتقرير بعده.", "An exam from your files with question types, time and points, and a report after."), null) { module = "exam" }
                     HubCard("🗓️", rt(ar, "مخطط المذاكرة", "Study planner"), rt(ar, "موادك ومواعيد امتحاناتك، وخطة لكل يوم بتتعاد لو فاتك يوم.", "Your subjects and exam dates, with a plan for every day that re-plans if you miss one."),
-                        planLeft?.takeIf { it > 0 }?.let { rt(ar, "باقي النهارده: ${it / 60} س و${it % 60} د", "Left today: ${it / 60} h ${it % 60} min") }) { module = "plan" }
+                        planLeft?.takeIf { it > 0 }?.let { rt(ar, "باقي النهارده: ${it / 60} س و${it % 60} د", "Left today: ${it / 60} h ${it % 60} min") }, key = "plan") { module = "plan" }
+                    HubCard("📊", rt(ar, "ملفي الدراسي", "My study profile"), rt(ar, "إتقانك لكل دفتر وملف، نقاط ضعفك، ونشاطك، وجلسة ذكية تبدأ منها.", "Your mastery per notebook and file, your weak points and activity, and a smart session that starts from them."), null, key = "profile") { module = "profile" }
+                    HubCard("🌙", rt(ar, "ليلة الامتحان", "Exam night"), rt(ar, "النقاط المهمة وأضعف بطاقاتك، وهدوء لحد الصبح.", "Key points, your weakest cards, and quiet until morning."), null, key = "night") { module = "night" }
+                    HubCard("🏆", rt(ar, "تحديات الأصحاب", "Friends' challenges"), rt(ar, "اختبارات من دفاتر مشتركة، كل واحد يحلها مرة والترتيب بيبان.", "Exams from shared notebooks, one try each, with a ranking."), null, key = "challenge") { module = "challenge" }
+                    HubCard("📷", rt(ar, "صوّر صفحة كتاب", "Scan a book page"), rt(ar, "كاندي تقرا الصفحة وتضيفها كمصدر في دفترك.", "Candy reads the page and adds it as a source in your notebook."), null, key = "scan") { module = "scan" }
                 }
             }
         }
@@ -590,16 +682,19 @@ fun StudyHub(onBack: () -> Unit, startNotebookId: String? = null, startModule: S
 }
 
 @Composable
-private fun HubCard(emoji: String, title: String, sub: String, badge: String?, onClick: () -> Unit) {
+private fun HubCard(emoji: String, title: String, sub: String, badge: String?, key: String? = null, onClick: () -> Unit) {
     val c = LocalCandy.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(18.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(22.dp)).clickable { key?.let { Seen.mark(it) }; onClick() }.padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 28.sp) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = c.text, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = c.text, style = MaterialTheme.typography.titleMedium)
+                if (key != null) NewTag(key)
+            }
             Text(sub, color = c.subtext, fontSize = 13.sp)
             if (badge != null) Text(badge, color = c.userBubble, fontSize = 12.sp)
         }

@@ -1,5 +1,7 @@
 package com.candyai
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -96,8 +98,8 @@ fun PersonaSection() {
             var prayerOpen by remember { mutableStateOf(false) }
             SettingRow(
                 stringResource(R.string.prayer_title), stringResource(R.string.prayer_hint),
-                onClick = { prayerOpen = true },
-                trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                onClick = { Seen.mark("prayer"); prayerOpen = true },
+                trailing = { Row(verticalAlignment = Alignment.CenterVertically) { NewTag("prayer"); Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) } },
             )
             if (prayerOpen) PrayerSettingsDialog { prayerOpen = false }
             SettingDivider()

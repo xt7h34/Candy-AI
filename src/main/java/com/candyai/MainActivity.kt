@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Store.init(applicationContext)
+        Seen.init()
         ThemeMode.load()
         Favs.load()
         // not after a restart (language change): the intent still carries the old request

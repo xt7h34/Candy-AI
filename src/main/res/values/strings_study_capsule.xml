@@ -30,4 +30,13 @@
     <string name="capsule_week_later_r">تمام، هتلاقيه في الإعدادات ← التطبيق.</string>
     <string name="plan_widget_desc">مخطط المذاكرة: أقرب امتحانات وباقي النهارده</string>
     <string name="plan_widget_title">🗓️ مخطط المذاكرة</string>
+    <string name="study_err_notshared">الدفتر ده مش مشترك مع أصحابك. شاركه من Notella الأول.</string>
+    <string name="study_err_played">إنت حليت التحدي ده قبل كده. التحدي بمحاولة واحدة.</string>
+    <string name="study_err_nochallenge">التحدي ده مش موجود أو مش متاح ليك.</string>
+    <string name="study_err_nothing">مفيش حاجة تتراجع في الدفتر ده لسه. ابنِ له بطاقات الأول من «مراجعة محاضرتي».</string>
+    <string name="study_err_notext">كاندي ما قدرتش تقرا نص في الصورة. صوّر الصفحة أقرب وفي إضاءة أحسن.</string>
+    <string name="study_err_scanlimit">وصلت للحد اليومي لتصوير الصفحات. كمّل بكره.</string>
+    <string name="study_err_scan">ما قدرتش أقرا الصورة دلوقتي. جرّب تاني بعد شوية.</string>
+    <string name="err_export_soon">استنى دقيقة وجرّب التصدير تاني.</string>
+    <string name="ai_act_why">ليه قلتي كده؟</string>
 </resources>

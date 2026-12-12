@@ -174,6 +174,7 @@ fun ChatScreen(
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var role by remember { mutableStateOf("owner") }                       // my role here: owner, editor or viewer (a shared project or notebook)
+    var whyFor by remember { mutableStateOf<Long?>(null) }               // "why did you say that" for this reply
     var candyMode by remember { mutableStateOf<String?>(null) }           // how much Candy talks in this shared space
     var shared by remember { mutableStateOf(false) }                      // the chat is in a space shared with other people
     var error by remember { mutableStateOf("") }
@@ -976,6 +977,7 @@ fun ChatScreen(
                                 onCopy = { copyAiText(ctx, shown.text) },
                                 onShare = { shareFor = shown },
                                 onShareUpTo = { shareUpTo = m.n },
+                                onWhy = if (oldVersion) null else ({ Seen.mark("why"); whyFor = m.n }),
                                 // answering again only makes sense for the last reply
                                 onResend = if (!sending && role != "viewer" && i == msgs.lastIndex) ({ regenerate() }) else null,
                                 saved = Favs.isSaved(m.n),
@@ -1148,6 +1150,7 @@ fun ChatScreen(
     reminderAsk?.let { a -> NoteReminderFlow(a, onFinished = { reminderAsk = null }) }
     if (agentActions.isNotEmpty()) ActionConfirm(agentActions) { agentActions = emptyList() }
 
+    whyFor?.let { id -> WhyDialog(id) { whyFor = null } }
     shareUpTo?.let { upto ->
         val cid = convId
         if (cid != null) {

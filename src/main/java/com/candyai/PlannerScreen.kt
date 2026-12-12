@@ -86,6 +86,7 @@ fun PlannerScreen(onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<PlanSubject?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var focusMsg by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try { plan = Api.planGet().also { CapsuleStudy.store(it) } } catch (e: Exception) { error = errorMessage(ctx, e) }
@@ -123,7 +124,8 @@ fun PlannerScreen(onBack: () -> Unit) {
                         )
                     }
                 } else {
-                    TodaySection(ar, p) { t -> go { Api.planDone(t.id, !t.done) } }
+                    TodaySection(ar, p, onFocus = { t -> Seen.mark("focus"); Focus.startFocus(ctx, t.id, t.name); focusMsg = true }, onToggle = { t -> go { Api.planDone(t.id, !t.done) } })
+                    if (focusMsg) Text(pt(ar, "بدأت جلسة تركيز 25 دقيقة. المؤقت في الكبسولة، وبعدها راحة 5 دقايق.", "A 25 minute focus session started. The timer is in the capsule, then a 5 minute break."), color = c.subtext, fontSize = 12.sp)
                     SubjectsSection(ar, p) { editing = it }
                     if (p.upcoming.isNotEmpty()) UpcomingSection(ar, p)
                 }
@@ -163,7 +165,7 @@ private fun PlanCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun TodaySection(ar: Boolean, p: PlanState, onToggle: (PlanTask) -> Unit) {
+private fun TodaySection(ar: Boolean, p: PlanState, onFocus: (PlanTask) -> Unit, onToggle: (PlanTask) -> Unit) {
     val c = LocalCandy.current
     val total = p.todayTasks.sumOf { it.minutes }
     val done = p.todayTasks.filter { it.done }.sumOf { it.minutes }
@@ -193,6 +195,7 @@ private fun TodaySection(ar: Boolean, p: PlanState, onToggle: (PlanTask) -> Unit
                     Spacer(Modifier.width(12.dp))
                     Text(t.name, color = if (t.done) c.subtext else c.text, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content))
                     Text(minutesText(ar, t.minutes), color = c.subtext, fontSize = 13.sp)
+                    if (!t.done) TextButton(onClick = { onFocus(t) }) { Text("▶ 25", color = c.cta, fontSize = 12.sp) }
                 }
             }
         }

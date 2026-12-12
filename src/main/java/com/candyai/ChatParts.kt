@@ -354,6 +354,7 @@ internal fun AiActionRow(
     saved: Boolean = false,
     onSave: (() -> Unit)? = null,
     onShareUpTo: (() -> Unit)? = null,
+    onWhy: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     Row(
@@ -390,6 +391,13 @@ internal fun AiActionRow(
                         text = { Text(stringResource(R.string.share_menu_upto)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         onClick = { more = false; onShareUpTo() },
+                    )
+                }
+                if (onWhy != null) {
+                    DropdownMenuItem(
+                        text = { Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.ai_act_why)); NewTag("why") } },
+                        leadingIcon = { Text("💭") },
+                        onClick = { more = false; onWhy() },
                     )
                 }
                 if (onResend != null) {

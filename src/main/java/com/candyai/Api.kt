@@ -43,7 +43,7 @@ class StudyResult(
 
 // ───── المذاكرة: مراجعة محاضرتي ─────
 class StudyProfile(val stage: String?, val grade: String)   // stage: "uni", "school" or null (not chosen yet)
-class ReviewCard(val id: String, val q: String, val source: String, val kind: String, val isNew: Boolean, val lapses: Int)
+class ReviewCard(val id: String, val q: String, val source: String, val kind: String, val isNew: Boolean, val lapses: Int, val reason: String = "")
 class ReviewAnswer(val score: Double, val teacher: String?, val aiFailed: Boolean, val answer: String, val explain: String, val dueDays: Double, val level: String, val forgetting: Boolean)
 class ReviewNb(val id: String, val name: String, val cards: Int, val due: Int, val fresh: Int)
 class ReviewToday(val due: Int, val fresh: Int, val notebooks: List<ReviewNb>)
@@ -63,6 +63,28 @@ class PlanSubject(
 )
 class PlanTask(val id: String, val subjectId: String, val name: String, val minutes: Int, val done: Boolean)
 class PlanDay(val day: String, val items: List<PlanTask>)
+
+// your study profile: mastery per notebook and file, weak points, trend and activity
+class ProfSource(val name: String, val mastery: Int?, val cards: Int, val mastered: Int, val lapses: Int, val quizPercent: Int?)
+class ProfNotebook(val id: String, val name: String, val mastery: Int?, val cards: Int, val mastered: Int, val due: Int, val sources: List<ProfSource>)
+class ProfWeak(val kind: String, val q: String, val source: String, val notebookId: String)
+class ProfDay(val day: String, val reviews: Int, val quizzes: Int, val minutes: Int)
+class StudyMe(
+    val mastery: Int?, val cards: Int, val mastered: Int, val due: Int, val quizzes: Int, val avgPercent: Int?, val streak: Int, val minutes14: Int, val reviews14: Int,
+    val notebooks: List<ProfNotebook>, val weak: List<ProfWeak>, val trend: List<Int>, val activity: List<ProfDay>,
+)
+class NightData(val notebookId: String, val notebookName: String, val points: List<Pair<String, List<String>>>, val cards: List<ReviewCard>)
+
+// quiz challenges between friends of a shared notebook
+class ChallengeRow(val id: String, val title: String, val notebookName: String, val owner: String, val mine: Boolean, val played: Boolean, val myPercent: Int?, val players: Int, val topName: String?, val topPercent: Int?)
+class BoardRow(val rank: Int, val name: String, val percent: Int, val seconds: Int)
+class ChallengeTake(val id: String, val title: String, val played: Boolean, val quiz: StudyQuiz, val board: List<BoardRow>)
+
+// "why did you say that": what Candy had in front of her when she answered
+class WhyInfo(
+    val known: Boolean, val memoryOn: Boolean, val memories: List<String>, val memoryCount: Int, val project: String?, val notebook: String?,
+    val sources: List<String>, val shared: Boolean, val local: Boolean, val style: Boolean,
+)
 
 // the weekly summary: numbers from the last 7 days (no message text)
 class WeekChat(val title: String, val messages: Int)
@@ -790,6 +812,107 @@ object Api {
     /** Everything the server keeps about you, as one JSON text (no sign-in keys, no other members' messages). */
     suspend fun exportData(): String = json("GET", "/account/export", readTimeoutMs = 180000).toString()
 
+    // ───── الملف الدراسي والجلسة الذكية وليلة الامتحان ─────
+    private fun strs(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+
+    private fun cardsOf(a: org.json.JSONArray): List<ReviewCard> =
+        (0 until a.length()).map { val c = a.getJSONObject(it); ReviewCard(c.getString("id"), c.getString("q"), c.optString("source"), c.optString("kind"), c.optBoolean("isNew"), c.optInt("lapses"), c.optString("reason")) }
+
+    private fun profileOf(o: JSONObject): StudyProfile {
+        val pr = o.optJSONObject("profile")
+        return StudyProfile(pr?.optString("stage")?.takeIf { it.isNotBlank() && it != "null" }, pr?.optString("grade") ?: "")
+    }
+
+    private fun intOrNull(o: JSONObject, k: String): Int? = if (o.isNull(k) || !o.has(k)) null else o.optInt(k)
+
+    suspend fun studyMe(): StudyMe {
+        val o = json("GET", "/study/me")
+        val ov = o.getJSONObject("overall")
+        val nbs = o.getJSONArray("notebooks")
+        val wk = o.getJSONArray("weak")
+        val tr = o.getJSONArray("trend")
+        val ac = o.getJSONArray("activity")
+        return StudyMe(
+            intOrNull(ov, "mastery"), ov.optInt("cards"), ov.optInt("mastered"), ov.optInt("due"), ov.optInt("quizzes"), intOrNull(ov, "avgPercent"),
+            ov.optInt("streak"), ov.optInt("minutes14"), ov.optInt("reviews14"),
+            (0 until nbs.length()).map {
+                val n = nbs.getJSONObject(it); val ss = n.getJSONArray("sources")
+                ProfNotebook(n.optString("id"), n.optString("name"), intOrNull(n, "mastery"), n.optInt("cards"), n.optInt("mastered"), n.optInt("due"),
+                    (0 until ss.length()).map { j -> val s = ss.getJSONObject(j); ProfSource(s.optString("name"), intOrNull(s, "mastery"), s.optInt("cards"), s.optInt("mastered"), s.optInt("lapses"), intOrNull(s, "quizPercent")) })
+            },
+            (0 until wk.length()).map { val w = wk.getJSONObject(it); ProfWeak(w.optString("kind"), w.optString("q"), w.optString("source"), w.optString("notebookId")) },
+            (0 until tr.length()).map { tr.getJSONObject(it).optInt("percent") },
+            (0 until ac.length()).map { val d = ac.getJSONObject(it); ProfDay(d.optString("day"), d.optInt("reviews"), d.optInt("quizzes"), d.optInt("minutes")) },
+        )
+    }
+
+    /** A smart session: your quiz mistakes first, then what is due, then your weakest files. [notebookId] null = all notebooks. */
+    suspend fun studySmart(size: Int, notebookId: String?): Pair<List<ReviewCard>, StudyProfile> {
+        val body = JSONObject().put("size", size).also { if (notebookId != null) it.put("notebookId", notebookId) }
+        val o = json("POST", "/study/smart", body)
+        return Pair(cardsOf(o.getJSONArray("cards")), profileOf(o))
+    }
+
+    suspend fun studyNight(notebookId: String): NightData {
+        val o = json("POST", "/study/night", JSONObject().put("notebookId", notebookId))
+        val nb = o.getJSONObject("notebook")
+        val ps = o.getJSONArray("points")
+        return NightData(
+            nb.optString("id"), nb.optString("name"),
+            (0 until ps.length()).map { val p = ps.getJSONObject(it); p.optString("source") to strs(p.optJSONArray("points")) },
+            cardsOf(o.getJSONArray("cards")),
+        )
+    }
+
+    // ───── تحدي الأصحاب ─────
+    private fun boardOf(a: org.json.JSONArray?): List<BoardRow> =
+        if (a == null) emptyList() else (0 until a.length()).map { val b = a.getJSONObject(it); BoardRow(b.optInt("rank"), b.optString("name"), b.optInt("percent"), b.optInt("seconds")) }
+
+    /** Makes a challenge from your quiz. Fails with not_shared if its notebook is not shared with friends. */
+    suspend fun challengeCreate(quizId: String): String = json("POST", "/study/quizzes/$quizId/challenge", JSONObject()).getString("id")
+
+    suspend fun challenges(): List<ChallengeRow> {
+        val a = json("GET", "/study/challenges").getJSONArray("challenges")
+        return (0 until a.length()).map {
+            val c = a.getJSONObject(it); val top = c.optJSONObject("top")
+            ChallengeRow(c.optString("id"), c.optString("title"), c.optString("notebookName"), c.optString("owner"), c.optBoolean("mine"), c.optBoolean("played"),
+                intOrNull(c, "myPercent"), c.optInt("players"), top?.optString("name"), top?.optInt("percent"))
+        }
+    }
+
+    suspend fun challengeTake(id: String): ChallengeTake {
+        val o = json("GET", "/study/challenges/$id")
+        val ch = o.getJSONObject("challenge")
+        return ChallengeTake(ch.optString("id"), ch.optString("title"), ch.optBoolean("played"), quizOf(o.getJSONObject("quiz")), boardOf(o.optJSONArray("board")))
+    }
+
+    suspend fun challengeSubmit(id: String, answers: Map<String, Any>, seconds: Int): Pair<StudyResult, List<BoardRow>> {
+        val a = JSONObject()
+        answers.forEach { (k, v) -> a.put(k, if (v is List<*>) org.json.JSONArray(v) else v) }
+        val o = json("POST", "/study/challenges/$id/submit", JSONObject().put("answers", a).put("seconds", seconds), readTimeoutMs = 90_000)
+        return resultOf(o.getJSONObject("result")) to boardOf(o.optJSONArray("board"))
+    }
+
+    suspend fun challengeBoard(id: String): List<BoardRow> = boardOf(json("GET", "/study/challenges/$id/board").optJSONArray("board"))
+
+    // ───── تصوير صفحة كتاب ─────
+    /** Sends a photo of a book page (JPEG); Candy copies its text into a new source of the notebook. Returns how many characters she read. */
+    suspend fun scanPage(notebookId: String, jpeg: ByteArray): Int {
+        val b64 = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP)
+        return json("POST", "/notebooks/$notebookId/scan", JSONObject().put("mime", "image/jpeg").put("image", b64), readTimeoutMs = 120_000).optInt("chars")
+    }
+
+    // ───── ليه قلتي كده؟ ─────
+    suspend fun whyOf(messageId: Long): WhyInfo {
+        val w = json("GET", "/messages/$messageId/why").optJSONObject("why")
+            ?: return WhyInfo(false, false, emptyList(), 0, null, null, emptyList(), false, false, false)
+        val p = w.optJSONObject("project"); val n = w.optJSONObject("notebook")
+        return WhyInfo(
+            true, w.optBoolean("memoryOn"), strs(w.optJSONArray("memories")), w.optInt("memoryCount"), p?.optString("name"), n?.optString("name"),
+            strs(n?.optJSONArray("sources")), w.optBoolean("shared"), w.optBoolean("local"), w.optBoolean("style"),
+        )
+    }
+
     // ───── Notella ─────
     suspend fun notebooks(): List<Notebook> {
         val arr = json("GET", "/notebooks").getJSONArray("notebooks")
@@ -1102,6 +1225,14 @@ fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "no_sources" -> ctx.getString(R.string.study_err_nosrc)
     e is ApiException && e.code == "study_generation_failed" -> ctx.getString(R.string.study_err_gen)
     e is ApiException && e.code == "no_mistakes" -> ctx.getString(R.string.study_err_nomistakes)
+    e is ApiException && e.code == "not_shared" -> ctx.getString(R.string.study_err_notshared)
+    e is ApiException && e.code == "already_played" -> ctx.getString(R.string.study_err_played)
+    e is ApiException && e.code == "challenge_not_found" -> ctx.getString(R.string.study_err_nochallenge)
+    e is ApiException && e.code == "nothing_to_review" -> ctx.getString(R.string.study_err_nothing)
+    e is ApiException && e.code == "no_text" -> ctx.getString(R.string.study_err_notext)
+    e is ApiException && e.code == "scan_daily_limit" -> ctx.getString(R.string.study_err_scanlimit)
+    e is ApiException && (e.code == "scan_failed" || e.code == "scan_timeout" || e.code == "image_too_large" || e.code == "bad_image") -> ctx.getString(R.string.study_err_scan)
+    e is ApiException && e.code == "export_too_soon" -> ctx.getString(R.string.err_export_soon)
     e is ApiException && (e.code == "bad_attachment" || e.code == "attachment_too_large" || e.code == "too_many_attachments" || e.status == 413) -> ctx.getString(R.string.attach_fail)
     e is ApiException && e.code == "not_found" -> ctx.getString(R.string.ai_voice_gone)
     e is ApiException && (e.code == "voice_unavailable" || e.code == "stt_unavailable") -> ctx.getString(R.string.ai_voice_fail)

@@ -95,6 +95,7 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
     var examKey by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var reportQuizId by remember { mutableStateOf<String?>(null) }
+    var challengeNote by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = stage != Stage.Exam) {
         when (stage) {
@@ -222,6 +223,16 @@ fun StudyScreen(onBack: () -> Unit, startNotebookId: String? = null) {
                         }
                     }) else null,
                     error = error,
+                    onChallenge = if (reportQuizId != null) ({
+                        val qid = reportQuizId ?: ""
+                        scope.launch {
+                            try { Api.challengeCreate(qid); challengeNote = tr(ar, "اتعمل تحدّي! أصحاب الدفتر هيلاقوه في المذاكرة ← تحديات الأصحاب.", "Challenge made! Friends of the notebook find it in Study → Friends' challenges.") }
+                            catch (e: Exception) {
+                                challengeNote = if (e is ApiException && e.code == "not_shared") tr(ar, "الدفتر ده مش مشترك مع أصحابك. شاركه من Notella الأول.", "This notebook is not shared with friends. Share it in Notella first.") else errorMessage(ctx, e)
+                            }
+                        }
+                    }) else null,
+                    note = challengeNote,
                 )
             }
         }
@@ -514,7 +525,7 @@ private fun StudyPreview(quiz: StudyQuiz, ar: Boolean, onBack: () -> Unit, onSta
 // ───────────────────────── the exam ─────────────────────────
 
 @Composable
-private fun StudyExam(quiz: StudyQuiz, ar: Boolean, onSubmit: (Map<String, Any>, Int) -> Unit, onExit: () -> Unit, busy: Boolean, error: String?) {
+internal fun StudyExam(quiz: StudyQuiz, ar: Boolean, onSubmit: (Map<String, Any>, Int) -> Unit, onExit: () -> Unit, busy: Boolean, error: String?) {
     val c = LocalCandy.current
     val answers = remember { mutableStateMapOf<String, Any>() }
     var idx by remember { mutableIntStateOf(0) }
@@ -733,7 +744,7 @@ private fun statusColor(s: String, c: CandyColors) = when (s) { "correct" -> OkC
 private fun statusMark(s: String) = when (s) { "correct" -> "✓"; "partial" -> "◐"; "wrong" -> "✗"; else -> "—" }
 
 @Composable
-private fun StudyReport(r: StudyResult, ar: Boolean, onBack: () -> Unit, onRetake: (() -> Unit)?, onNewOne: () -> Unit, onMistakes: (() -> Unit)?, error: String?) {
+internal fun StudyReport(r: StudyResult, ar: Boolean, onBack: () -> Unit, onRetake: (() -> Unit)?, onNewOne: () -> Unit, onMistakes: (() -> Unit)?, error: String?, onChallenge: (() -> Unit)? = null, note: String? = null) {
     val c = LocalCandy.current
     val open = remember { mutableStateMapOf<String, Boolean>() }
     ScreenHeader(title = tr(ar, "تقرير الاختبار", "Exam report"), onBack = onBack)
@@ -797,6 +808,10 @@ private fun StudyReport(r: StudyResult, ar: Boolean, onBack: () -> Unit, onRetak
                 if (onMistakes != null) GlassButton(
                     onClick = onMistakes, colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text(tr(ar, "اعمل اختبار من أخطائي", "Make an exam from my mistakes")) }
+                if (onChallenge != null) GlassButton(
+                    onClick = onChallenge, colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text(tr(ar, "تحدّى أصحابك بالاختبار ده", "Challenge your friends with this exam")) }
+                if (note != null) Text(note, color = c.subtext, fontSize = 13.sp)
                 if (onRetake != null) GlassButton(
                     onClick = onRetake, colors = ButtonDefaults.buttonColors(containerColor = c.cta, contentColor = c.onCta), modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text(tr(ar, "حاول تاني بنفس الأسئلة", "Try the same questions again")) }

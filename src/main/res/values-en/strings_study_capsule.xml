@@ -30,4 +30,13 @@
     <string name="capsule_week_later_r">OK, you will find it in Settings → App.</string>
     <string name="plan_widget_desc">Study planner: your nearest exams and what is left today</string>
     <string name="plan_widget_title">🗓️ Study planner</string>
+    <string name="study_err_notshared">This notebook is not shared with friends. Share it in Notella first.</string>
+    <string name="study_err_played">You already took this challenge. It is one try only.</string>
+    <string name="study_err_nochallenge">This challenge does not exist or is not available to you.</string>
+    <string name="study_err_nothing">Nothing to review in this notebook yet. Build its cards first from Revise my lecture.</string>
+    <string name="study_err_notext">Candy could not read any text in the picture. Take the page closer and in better light.</string>
+    <string name="study_err_scanlimit">You reached today\'s limit of page scans. Continue tomorrow.</string>
+    <string name="study_err_scan">Could not read the picture right now. Try again in a moment.</string>
+    <string name="err_export_soon">Wait a minute and try the export again.</string>
+    <string name="ai_act_why">Why did you say that?</string>
 </resources>

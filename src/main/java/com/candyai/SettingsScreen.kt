@@ -279,8 +279,8 @@ fun SettingsScreen(
                     var iconOpen by remember { mutableStateOf(false) }
                     SettingRow(
                         stringResource(R.string.settings_app_icon), stringResource(R.string.settings_app_icon_hint),
-                        onClick = { iconOpen = true },
-                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = LocalCandy.current.subtext) },
+                        onClick = { Seen.mark("icon"); iconOpen = true },
+                        trailing = { Row(verticalAlignment = Alignment.CenterVertically) { NewTag("icon"); Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = LocalCandy.current.subtext) } },
                     )
                     if (iconOpen) AppIconDialog { iconOpen = false }
                 }
@@ -447,14 +447,14 @@ fun SettingsScreen(
             SettingsRows {
                 SettingRow(
                     stringResource(R.string.settings_goals), stringResource(R.string.settings_goals_hint),
-                    onClick = { goalsOpen = true },
-                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                    onClick = { Seen.mark("goals"); goalsOpen = true },
+                    trailing = { Row(verticalAlignment = Alignment.CenterVertically) { NewTag("goals"); Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) } },
                 )
                 SettingDivider()
                 SettingRow(
                     stringResource(R.string.settings_week), stringResource(R.string.settings_week_hint),
-                    onClick = onOpenWeek,
-                    trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) },
+                    onClick = { Seen.mark("week"); onOpenWeek() },
+                    trailing = { Row(verticalAlignment = Alignment.CenterVertically) { NewTag("week"); Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.subtext) } },
                 )
             }
             if (goalsOpen) GoalsDialog(firstTime = false) { goalsOpen = false }
