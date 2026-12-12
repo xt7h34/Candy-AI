@@ -53,8 +53,9 @@ fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifie
         Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Search, null, tint = c.subtext, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(hint, color = c.subtext, style = MaterialTheme.typography.bodyMedium)
+            // the hint sits in the middle of the box (it used to hug the top while the typed text had 12dp of padding above it)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) Text(hint, color = c.subtext, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 BasicTextField(
                     value = value,
                     onValueChange = { onChange(it.take(80)) },

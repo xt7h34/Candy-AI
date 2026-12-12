@@ -194,42 +194,6 @@ object AttCache {
     }
 }
 
-@Composable
-fun AttachMenu(expanded: Boolean, onDismiss: () -> Unit, onCamera: () -> Unit, onGallery: () -> Unit, onFile: () -> Unit, onScreen: (() -> Unit)? = null, onCircle: (() -> Unit)? = null) {
-    val cs = MaterialTheme.colorScheme
-    DropdownMenu(shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = expanded, onDismissRequest = onDismiss, containerColor = glassContainer(cs.surfaceContainerHigh)) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.attach_camera), color = cs.onSurface) },
-            leadingIcon = { Icon(Icons.Rounded.CameraAlt, null, tint = cs.onSurfaceVariant) },
-            onClick = { onDismiss(); onCamera() },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.attach_gallery), color = cs.onSurface) },
-            leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null, tint = cs.onSurfaceVariant) },
-            onClick = { onDismiss(); onGallery() },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.attach_file), color = cs.onSurface) },
-            leadingIcon = { Icon(Icons.Rounded.AttachFile, null, tint = cs.onSurfaceVariant) },
-            onClick = { onDismiss(); onFile() },
-        )
-        if (onCircle != null) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.see_circle), color = cs.onSurface) },
-                leadingIcon = { Icon(Icons.Rounded.Gesture, null, tint = cs.onSurfaceVariant) },
-                onClick = { onDismiss(); onCircle() },
-            )
-        }
-        if (onScreen != null) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.see_screenshot), color = cs.onSurface) },
-                leadingIcon = { Icon(Icons.Rounded.Fullscreen, null, tint = cs.onSurfaceVariant) },
-                onClick = { onDismiss(); onScreen() },
-            )
-        }
-    }
-}
-
 /** What is waiting to be sent, above the message box. The x takes one away. */
 @Composable
 fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {

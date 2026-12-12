@@ -90,6 +90,7 @@ object AgentActions {
         "url" -> isHttps(a.arg(0))
         "agent" -> a.arg(0).isNotBlank()
         "settings" -> a.arg(0).isNotBlank()
+        "capsule" -> a.arg(0).isNotBlank()
         else -> false
     }
 
@@ -112,6 +113,7 @@ object AgentActions {
         "search" -> ctx.getString(R.string.agent_search, a.arg(0))
         "agent" -> ctx.getString(R.string.agent_goal, a.arg(0))
         "settings" -> ctx.getString(R.string.agent_settings_open, a.arg(0))
+        "capsule" -> a.arg(0)
         else -> a.type
     }
 

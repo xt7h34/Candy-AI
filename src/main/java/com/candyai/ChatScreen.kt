@@ -328,7 +328,12 @@ fun ChatScreen(
                 }
                 if (p.status == "error") error = ctx.getString(R.string.err_reply)
                 if (p.atts.isNotEmpty()) autoSavePictures(p.atts)
-                if (p.actions.isNotEmpty()) agentActions = p.actions
+                if (p.actions.isNotEmpty()) {
+                    // a message for the capsule goes up at once (no card to confirm); everything else asks first
+                    val (toCapsule, others) = p.actions.partition { it.type == "capsule" }
+                    toCapsule.forEach { CapsuleOutbox.say(it.arg(0), it.arg(1)) }
+                    if (others.isNotEmpty()) agentActions = others
+                }
                 if (p.notes.isNotEmpty()) {
                     val ids = p.notes
                     scope.launch {
@@ -1093,6 +1098,9 @@ fun ChatScreen(
                                         galleryPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                     },
                                     onFile = { filePicker.launch(arrayOf("*/*")) },
+                                    // the newest photos are picked right in the sheet (several at once); the phone's own picker stays as the fallback
+                                    onPhotos = { addImages(it) },
+                                    room = AttachKit.MAX_FILES - pending.size,
                                 )
                             }
                             Box(Modifier.weight(1f).padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {

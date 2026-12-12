@@ -137,6 +137,25 @@ internal sealed interface CapAction {
 }
 
 /**
+ * A message Candy sends to the capsule herself when the person asks her to ("send me one on the capsule"). The chat puts it here
+ * and the capsule shows it as a card at once; there is nothing to confirm, and it does not count against the automatic cards.
+ */
+internal object CapsuleOutbox {
+    class Msg(val title: String, val line: String?)
+
+    var pending by mutableStateOf<Msg?>(null)
+        private set
+
+    fun say(title: String, line: String) {
+        val t = title.trim().take(60)
+        if (t.isEmpty()) return
+        pending = Msg(t, line.trim().take(140).ifEmpty { null })
+    }
+
+    fun take(): Msg? { val m = pending; pending = null; return m }
+}
+
+/**
  * Decides what Candy says on her own. She has no limits of her own: the person picks them (cards a day, a gap, quiet hours, kinds of cards).
  * Each reminder and event is told once, each question of the day once. Her style follows the character in the settings: playful for
  * "friend", calm for the others, and calm for the rest of the day after the person said they were tired.
@@ -412,6 +431,11 @@ internal fun CandyCapsule(
     }
     // typing, recording or sending: the card steps aside
     LaunchedEffect(busy) { if (busy) card = null }
+    // Candy sent something to the capsule herself (the person asked her to): show it at once, with a way to put it away
+    LaunchedEffect(CapsuleOutbox.pending) {
+        val m = CapsuleOutbox.take() ?: return@LaunchedEffect
+        card = Cap.Say(m.title, m.line, listOf(CapChip(ctx.getString(R.string.capsule_ok), false, CapAction.Dismiss)), 12_000, 1)
+    }
     LaunchedEffect(Unit) {
         while (true) {
             val end = Store.capsuleTimerEnd

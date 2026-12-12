@@ -15,6 +15,10 @@
     <!-- lets the app hand a downloaded update to Android's installer -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- the photo picker inside the app (the + sheet): newest photos shown right in the chat -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- saving Candy's pictures to the gallery on Android 9 and older (newer versions need nothing) -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- fast actions: send an SMS the person confirmed, look a name up in their contacts -->

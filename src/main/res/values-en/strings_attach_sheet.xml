@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach_close">Close</string>
+    <string name="attach_all_photos">All photos</string>
+    <string name="attach_photos">Photos</string>
+    <string name="attach_files">Files</string>
+    <string name="attach_add_n">Attach (%1$d)</string>
+    <string name="attach_allow_hint">Let Candy see the photos on your phone so you can pick them here with a tap.</string>
+    <string name="attach_partial_hint">You only allowed some photos. Allow all photos to see every one of them here.</string>
+    <string name="attach_allow">Allow photos</string>
+    <string name="attach_allow_all">Allow all photos</string>
+    <string name="attach_pick_other">Pick from gallery</string>
+</resources>
