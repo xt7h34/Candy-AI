@@ -350,22 +350,10 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     var dontAsk by remember(actions, i) { mutableStateOf(false) }
     var pendingSms by remember(actions, i) { mutableStateOf<AgentAction?>(null) }
     fun next() { i++ }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun doIt(x: AgentAction) {
         if (x.type == "gedit") {
-            // a change to the person's Google file: asked first (this card), then done with their own token
-            Toast.makeText(ctx, R.string.gedit_working, Toast.LENGTH_SHORT).show()
-            scope.launch {
-                try {
-                    val done = GoogleEdit.perform(ctx, x)
-                    Toast.makeText(ctx, done.text, Toast.LENGTH_LONG).show()
-                    done.openLink?.let { link -> try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }
-                } catch (e: GoogleDocs.Failure) {
-                    Toast.makeText(ctx, GoogleEdit.errorText(ctx, e), Toast.LENGTH_LONG).show()
-                } catch (_: Exception) {
-                    Toast.makeText(ctx, R.string.gedit_err_other, Toast.LENGTH_LONG).show()
-                }
-            }
+            // a change to the person's Google file: asked first (this card), then done with their own token, outside this card
+            GoogleEdit.run(ctx, x)
         } else if (!AgentActions.run(ctx, x)) Toast.makeText(ctx, R.string.agent_failed, Toast.LENGTH_SHORT).show()
     }
     val smsPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {

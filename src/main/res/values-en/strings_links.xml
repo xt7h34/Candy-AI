@@ -40,4 +40,6 @@
     <string name="gedit_err_bad">Google did not accept the request: %1$s</string>
     <string name="gedit_err_other">Could not make the change. Check your internet and try again.</string>
     <string name="agent_not_shown">Candy prepared something but I could not show it as a card (data missing, or update the app to the latest version). Ask her again.</string>
+    <string name="gedit_err_http">Google answered with an error (%1$s). Try again in a moment, and if it repeats send this code to the developer.</string>
+    <string name="gedit_err_exc">Could not make the change (%1$s).</string>
 </resources>

@@ -40,4 +40,6 @@
     <string name="gedit_err_bad">جوجل مقبلش الطلب: %1$s</string>
     <string name="gedit_err_other">معرفتش أنفّذ التعديل. اتأكد من النت وجرّب تاني.</string>
     <string name="agent_not_shown">كاندي جهّزت حاجة بس مقدرتش أعرضها كارت (بياناتها ناقصة، أو لازم تحدّث التطبيق لآخر نسخة). اطلب منها تاني.</string>
+    <string name="gedit_err_http">جوجل رد بخطأ (%1$s). جرّب تاني بعد شوية، ولو اتكرر ابعت الكود ده للمطوّر.</string>
+    <string name="gedit_err_exc">معرفتش أنفّذ التعديل (%1$s).</string>
 </resources>

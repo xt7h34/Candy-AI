@@ -1,7 +1,15 @@
 package com.candyai
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,6 +23,33 @@ import java.net.URLEncoder
 internal object GoogleEdit {
     /** What happened: a short sentence for the toast, and the link to open when a new file was made. */
     class Done(val text: String, val openLink: String?)
+
+    // The change runs in the app's own scope, not the card's: the card goes away the moment the person presses "do it",
+    // and anything tied to it would be cancelled in the middle of the request.
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /** Called when the person pressed "do it" on the card. */
+    fun run(ctx: Context, a: AgentAction) {
+        val app = ctx.applicationContext
+        Toast.makeText(app, R.string.gedit_working, Toast.LENGTH_SHORT).show()
+        appScope.launch {
+            try {
+                val done = perform(app, a)
+                Toast.makeText(app, done.text, Toast.LENGTH_LONG).show()
+                done.openLink?.let { link ->
+                    try { app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: GoogleDocs.Failure) {
+                Log.w("GoogleEdit", "failed: ${e.reason}")
+                Toast.makeText(app, errorText(app, e), Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Log.w("GoogleEdit", "failed", e)
+                Toast.makeText(app, app.getString(R.string.gedit_err_exc, e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: "")), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     val OPS = setOf("doc_append", "doc_replace", "doc_new", "sheet_set", "sheet_append", "sheet_new", "slide_add", "slide_replace", "slide_new")
 
@@ -130,7 +165,7 @@ internal object GoogleEdit {
         f.reason == "nothing_found" -> ctx.getString(R.string.gedit_err_nothing)
         f.reason == "not_found" -> ctx.getString(R.string.gedit_err_notfound)
         f.reason.startsWith("bad_request:") -> ctx.getString(R.string.gedit_err_bad, f.reason.removePrefix("bad_request:"))
-        else -> ctx.getString(R.string.gedit_err_other)
+        else -> ctx.getString(R.string.gedit_err_http, f.reason)
     }
 
     private fun enc(range: String) = URLEncoder.encode(range, "UTF-8").replace("+", "%20")
