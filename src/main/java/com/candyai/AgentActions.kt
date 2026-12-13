@@ -37,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -91,6 +92,7 @@ object AgentActions {
         "agent" -> a.arg(0).isNotBlank()
         "settings" -> a.arg(0).isNotBlank()
         "capsule" -> a.arg(0).isNotBlank()
+        "gedit" -> GoogleEdit.isValid(a)
         else -> false
     }
 
@@ -114,6 +116,7 @@ object AgentActions {
         "agent" -> ctx.getString(R.string.agent_goal, a.arg(0))
         "settings" -> ctx.getString(R.string.agent_settings_open, a.arg(0))
         "capsule" -> a.arg(0)
+        "gedit" -> GoogleEdit.describe(ctx, a)
         else -> a.type
     }
 
@@ -343,7 +346,24 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     var dontAsk by remember(actions, i) { mutableStateOf(false) }
     var pendingSms by remember(actions, i) { mutableStateOf<AgentAction?>(null) }
     fun next() { i++ }
-    fun doIt(x: AgentAction) { if (!AgentActions.run(ctx, x)) Toast.makeText(ctx, R.string.agent_failed, Toast.LENGTH_SHORT).show() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun doIt(x: AgentAction) {
+        if (x.type == "gedit") {
+            // a change to the person's Google file: asked first (this card), then done with their own token
+            Toast.makeText(ctx, R.string.gedit_working, Toast.LENGTH_SHORT).show()
+            scope.launch {
+                try {
+                    val done = GoogleEdit.perform(ctx, x)
+                    Toast.makeText(ctx, done.text, Toast.LENGTH_LONG).show()
+                    done.openLink?.let { link -> try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }
+                } catch (e: GoogleDocs.Failure) {
+                    Toast.makeText(ctx, GoogleEdit.errorText(ctx, e), Toast.LENGTH_LONG).show()
+                } catch (_: Exception) {
+                    Toast.makeText(ctx, R.string.gedit_err_other, Toast.LENGTH_LONG).show()
+                }
+            }
+        } else if (!AgentActions.run(ctx, x)) Toast.makeText(ctx, R.string.agent_failed, Toast.LENGTH_SHORT).show()
+    }
     val smsPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
         // granted: sent directly; denied: the composer opens instead (run() falls back by itself)
         pendingSms?.let { doIt(it) }
@@ -362,7 +382,7 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     when {
         ready == null && a.needsContact() -> ContactResolver(a) { r -> if (r == null) { next() } else { cur = r } }
         ready == null -> LaunchedEffect(a) { cur = a }
-        AgentActions.group(ready) in Store.autoActions -> LaunchedEffect(ready) { perform(ready) }
+        ready.type != "gedit" && AgentActions.group(ready) in Store.autoActions -> LaunchedEffect(ready) { perform(ready) }
         else -> AlertDialog(
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { onDone() },
@@ -381,18 +401,20 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
                             style = TextStyle(textDirection = TextDirection.Content),
                         )
                     }
-                    Row(
-                        Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).clickable { dontAsk = !dontAsk },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = dontAsk, onCheckedChange = { dontAsk = it })
-                        Text(stringResource(R.string.agent_dont_ask), color = c.subtext, fontSize = 13.sp)
+                    if (ready.type != "gedit") {
+                        Row(
+                            Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).clickable { dontAsk = !dontAsk },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = dontAsk, onCheckedChange = { dontAsk = it })
+                            Text(stringResource(R.string.agent_dont_ask), color = c.subtext, fontSize = 13.sp)
+                        }
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (dontAsk) Store.autoActions = Store.autoActions + AgentActions.group(ready)
+                    if (dontAsk && ready.type != "gedit") Store.autoActions = Store.autoActions + AgentActions.group(ready)
                     perform(ready)
                 }) { Text(stringResource(R.string.agent_do), color = c.userBubble, fontWeight = FontWeight.Bold) }
             },

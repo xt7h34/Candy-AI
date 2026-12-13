@@ -1,0 +1,171 @@
+package com.candyai
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+
+/**
+ * Edits and new files in the person's Google Docs, Sheets and Slides. Candy only prepares a "gedit" action;
+ * nothing here runs before the person pressed "do it" in the confirmation card.
+ * Action arguments: [operation, file link, title / range / the old text, the content / the new text].
+ */
+internal object GoogleEdit {
+    /** What happened: a short sentence for the toast, and the link to open when a new file was made. */
+    class Done(val text: String, val openLink: String?)
+
+    val OPS = setOf("doc_append", "doc_replace", "doc_new", "sheet_set", "sheet_append", "sheet_new", "slide_add", "slide_replace", "slide_new")
+
+    fun isValid(a: AgentAction): Boolean {
+        val op = a.arg(0)
+        if (op !in OPS) return false
+        if (op.endsWith("_new")) return a.arg(2).isNotBlank() && (op != "slide_new" || a.arg(3).isNotBlank())
+        val kind = GoogleDocs.parse(a.arg(1))?.second ?: return false
+        val want = when (op.substringBefore('_')) { "doc" -> "document"; "sheet" -> "spreadsheets"; else -> "presentation" }
+        if (kind != want) return false
+        return when {
+            op.endsWith("_replace") -> a.arg(2).isNotBlank()
+            op == "sheet_set" -> a.arg(2).isNotBlank() && a.arg(3).isNotBlank()
+            else -> a.arg(3).isNotBlank()
+        }
+    }
+
+    /** The card's sentence for the person: what is about to change, with a short preview of the new text. */
+    fun describe(ctx: Context, a: AgentAction): String {
+        val head = ctx.getString(
+            when (a.arg(0)) {
+                "doc_append" -> R.string.gedit_doc_append
+                "doc_replace" -> R.string.gedit_doc_replace
+                "doc_new" -> R.string.gedit_doc_new
+                "sheet_set" -> R.string.gedit_sheet_set
+                "sheet_append" -> R.string.gedit_sheet_append
+                "sheet_new" -> R.string.gedit_sheet_new
+                "slide_add" -> R.string.gedit_slide_add
+                "slide_replace" -> R.string.gedit_slide_replace
+                else -> R.string.gedit_slide_new
+            },
+        )
+        val what = when {
+            a.arg(0).endsWith("_replace") -> "«${a.arg(2).take(80)}»  ←  «${a.arg(3).take(120)}»"
+            a.arg(0).endsWith("_new") -> "«${a.arg(2).take(80)}»\n" + a.arg(3).take(200)
+            a.arg(0) == "sheet_set" || a.arg(0) == "sheet_append" -> a.arg(2) + "\n" + a.arg(3).take(240)
+            else -> a.arg(3).take(240)
+        }
+        val more = if (a.arg(3).length > 240 && !a.arg(0).endsWith("_replace")) "…" else ""
+        return "$head\n\n$what$more"
+    }
+
+    /** Does it with the person's own token. Throws [GoogleDocs.Failure] when Google says no. */
+    suspend fun perform(ctx: Context, a: AgentAction): Done = withContext(Dispatchers.IO) {
+        val token = Integrations.googleToken(ctx) ?: throw GoogleDocs.Failure("reconnect")
+        val op = a.arg(0)
+        val (fileId, _) = if (op.endsWith("_new")) ("" to "") else (GoogleDocs.parse(a.arg(1)) ?: throw GoogleDocs.Failure("not_a_google_file"))
+        val find = a.arg(2)
+        val text = a.args.getOrNull(3).orEmpty()   // not trimmed: the new text keeps its own spaces and lines
+        when (op) {
+            "doc_append" -> {
+                GoogleDocs.request(token, "POST", "https://docs.googleapis.com/v1/documents/$fileId:batchUpdate",
+                    JSONObject().put("requests", JSONArray().put(JSONObject().put("insertText", JSONObject().put("text", "\n" + text).put("endOfSegmentLocation", JSONObject())))))
+                Done(ctx.getString(R.string.gedit_done_doc_append), null)
+            }
+            "doc_replace", "slide_replace" -> {
+                val url = if (op == "doc_replace") "https://docs.googleapis.com/v1/documents/$fileId:batchUpdate" else "https://slides.googleapis.com/v1/presentations/$fileId:batchUpdate"
+                val r = GoogleDocs.request(token, "POST", url, JSONObject().put("requests", JSONArray().put(JSONObject().put("replaceAllText",
+                    JSONObject().put("containsText", JSONObject().put("text", find).put("matchCase", true)).put("replaceText", text)))))
+                val n = r.optJSONArray("replies")?.optJSONObject(0)?.optJSONObject("replaceAllText")?.optInt("occurrencesChanged", 0) ?: 0
+                if (n == 0) throw GoogleDocs.Failure("nothing_found")
+                Done(ctx.getString(R.string.gedit_done_replace, n), null)
+            }
+            "doc_new" -> {
+                val d = GoogleDocs.request(token, "POST", "https://docs.googleapis.com/v1/documents", JSONObject().put("title", find))
+                val id = d.getString("documentId")
+                if (text.isNotBlank()) {
+                    GoogleDocs.request(token, "POST", "https://docs.googleapis.com/v1/documents/$id:batchUpdate",
+                        JSONObject().put("requests", JSONArray().put(JSONObject().put("insertText", JSONObject().put("text", text).put("location", JSONObject().put("index", 1))))))
+                }
+                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/document/d/$id/edit")
+            }
+            "sheet_set" -> {
+                val r = GoogleDocs.request(token, "PUT", "https://sheets.googleapis.com/v4/spreadsheets/$fileId/values/${enc(find)}?valueInputOption=USER_ENTERED",
+                    JSONObject().put("range", find).put("majorDimension", "ROWS").put("values", rows(text)))
+                Done(ctx.getString(R.string.gedit_done_cells, r.optInt("updatedCells", 0)), null)
+            }
+            "sheet_append" -> {
+                val range = find.ifBlank { "A1" }
+                val r = GoogleDocs.request(token, "POST", "https://sheets.googleapis.com/v4/spreadsheets/$fileId/values/${enc(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+                    JSONObject().put("majorDimension", "ROWS").put("values", rows(text)))
+                Done(ctx.getString(R.string.gedit_done_cells, r.optJSONObject("updates")?.optInt("updatedCells", 0) ?: 0), null)
+            }
+            "sheet_new" -> {
+                val s = GoogleDocs.request(token, "POST", "https://sheets.googleapis.com/v4/spreadsheets", JSONObject().put("properties", JSONObject().put("title", find)))
+                val id = s.getString("spreadsheetId")
+                if (text.isNotBlank()) {
+                    GoogleDocs.request(token, "PUT", "https://sheets.googleapis.com/v4/spreadsheets/$id/values/A1?valueInputOption=USER_ENTERED",
+                        JSONObject().put("range", "A1").put("majorDimension", "ROWS").put("values", rows(text)))
+                }
+                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/spreadsheets/d/$id/edit")
+            }
+            "slide_add" -> {
+                GoogleDocs.request(token, "POST", "https://slides.googleapis.com/v1/presentations/$fileId:batchUpdate", JSONObject().put("requests", slideRequests(text)))
+                Done(ctx.getString(R.string.gedit_done_slides), null)
+            }
+            else -> {   // slide_new
+                val p = GoogleDocs.request(token, "POST", "https://slides.googleapis.com/v1/presentations", JSONObject().put("title", find))
+                val id = p.getString("presentationId")
+                val first = p.optJSONArray("slides")?.optJSONObject(0)?.optString("objectId").orEmpty()   // the empty first slide goes away
+                val reqs = slideRequests(text)
+                if (first.isNotEmpty()) reqs.put(JSONObject().put("deleteObject", JSONObject().put("objectId", first)))
+                GoogleDocs.request(token, "POST", "https://slides.googleapis.com/v1/presentations/$id:batchUpdate", JSONObject().put("requests", reqs))
+                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/presentation/d/$id/edit")
+            }
+        }
+    }
+
+    /** What to tell the person when Google said no (or the permission is missing). */
+    fun errorText(ctx: Context, f: GoogleDocs.Failure): String = when {
+        f.reason == "reconnect" -> ctx.getString(R.string.gedit_err_reconnect)
+        f.reason == "no_access" -> ctx.getString(R.string.gedit_err_access)
+        f.reason == "nothing_found" -> ctx.getString(R.string.gedit_err_nothing)
+        f.reason == "not_found" -> ctx.getString(R.string.gedit_err_notfound)
+        f.reason.startsWith("bad_request:") -> ctx.getString(R.string.gedit_err_bad, f.reason.removePrefix("bad_request:"))
+        else -> ctx.getString(R.string.gedit_err_other)
+    }
+
+    private fun enc(range: String) = URLEncoder.encode(range, "UTF-8").replace("+", "%20")
+
+    /** Tab-separated lines into the rows Sheets wants. */
+    private fun rows(text: String): JSONArray {
+        val out = JSONArray()
+        for (line in text.split('\n')) {
+            val row = JSONArray()
+            for (cell in line.trimEnd('\r').split('\t')) row.put(cell)
+            out.put(row)
+        }
+        return out
+    }
+
+    /** Slides are separated by a line with only "---"; the first line of each is its title and the rest is the body. */
+    private fun slideRequests(text: String): JSONArray {
+        val reqs = JSONArray()
+        val stamp = System.currentTimeMillis()
+        val slides = text.split(Regex("(?m)^\\s*---\\s*$")).map { it.trim() }.filter { it.isNotEmpty() }
+        for ((i, s) in slides.withIndex()) {
+            val title = s.lineSequence().first().trim()
+            val body = s.lineSequence().drop(1).joinToString("\n").trim()
+            val sid = "candy_s${i}_$stamp"
+            val tid = "candy_t${i}_$stamp"
+            val bid = "candy_b${i}_$stamp"
+            reqs.put(JSONObject().put("createSlide", JSONObject()
+                .put("objectId", sid)
+                .put("slideLayoutReference", JSONObject().put("predefinedLayout", "TITLE_AND_BODY"))
+                .put("placeholderIdMappings", JSONArray()
+                    .put(JSONObject().put("layoutPlaceholder", JSONObject().put("type", "TITLE").put("index", 0)).put("objectId", tid))
+                    .put(JSONObject().put("layoutPlaceholder", JSONObject().put("type", "BODY").put("index", 0)).put("objectId", bid)))))
+            reqs.put(JSONObject().put("insertText", JSONObject().put("objectId", tid).put("text", title)))
+            if (body.isNotEmpty()) reqs.put(JSONObject().put("insertText", JSONObject().put("objectId", bid).put("text", body)))
+        }
+        return reqs
+    }
+}

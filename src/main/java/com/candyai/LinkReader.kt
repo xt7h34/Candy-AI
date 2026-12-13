@@ -132,26 +132,38 @@ internal object GoogleDocs {
         }
     }
 
-    private fun get(token: String, url: String): JSONObject {
+    private fun get(token: String, url: String): JSONObject = request(token, "GET", url, null)
+
+    /** One call to a Google API with the person's token. Writes go through here too (always after the person confirmed in the card). */
+    fun request(token: String, method: String, url: String, body: JSONObject?): JSONObject {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "GET"
+            c.requestMethod = method
             c.connectTimeout = 15_000
-            c.readTimeout = 30_000
+            c.readTimeout = 45_000
             c.setRequestProperty("Authorization", "Bearer $token")
+            if (body != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
             val code = c.responseCode
-            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             when {
                 code == 401 -> throw Failure("reconnect")
-                code == 403 -> throw Failure("no_access")   // not shared with this account, or the API is off in the Google project
+                code == 403 -> throw Failure("no_access")   // not allowed for this account (view only?), or the API is off in the Google project, or the permission is read-only
                 code == 404 -> throw Failure("not_found")
+                code == 400 -> throw Failure("bad_request:" + (try { JSONObject(text).optJSONObject("error")?.optString("message") } catch (_: Exception) { null }).orEmpty().take(160))
                 code !in 200..299 -> throw Failure("http_$code")
             }
-            return JSONObject(body)
+            return if (text.isBlank()) JSONObject() else JSONObject(text)
         } finally {
             c.disconnect()
         }
     }
+
+    /** The file id and kind ("document", "spreadsheets", "presentation") of a Google file link. */
+    fun parse(url: String): Pair<String, String>? = FILE.find(url)?.let { it.groupValues[1] to it.groupValues[2] }
 
     // ---- Docs ----
     private fun doc(token: String, id: String): LinkPage {
@@ -201,7 +213,7 @@ internal object GoogleDocs {
         for (name in names.take(if (gid != null) 1 else 5)) {
             val range = URLEncoder.encode("'" + name.replace("'", "''") + "'", "UTF-8").replace("+", "%20")
             val v = get(token, "https://sheets.googleapis.com/v4/spreadsheets/$id/values/$range?valueRenderOption=FORMATTED_VALUE")
-            sb.append("=== ").append(name).append(" ===\n")
+            sb.append("=== ").append(name).append(" (أول سطر = الصف 1، وأول عمود = A) ===\n")
             val rows = v.optJSONArray("values") ?: continue
             for (r in 0 until minOf(rows.length(), 500)) {
                 val row = rows.getJSONArray(r)

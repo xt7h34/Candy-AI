@@ -181,8 +181,9 @@ object Store {
 
     /** "Connections": Candy may open Google Docs, Sheets and Slides through the person's own Google account (read-only). */
     var linkGoogle: Boolean
-        get() = sp.getBoolean("link_google", false)
-        set(v) { sp.edit().putBoolean("link_google", v).apply() }
+        // version 2 = read and edit; someone who connected the old read-only way has to connect again to give the new permission
+        get() = sp.getBoolean("link_google", false) && sp.getInt("link_google_v", 1) >= 2
+        set(v) { sp.edit().putBoolean("link_google", v).putInt("link_google_v", 2).apply() }
 
     /** Read pages the server cannot open (ChatGPT's shared chats) with this phone's own browser before the message is sent. */
     var linkPhoneRead: Boolean

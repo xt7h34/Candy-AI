@@ -34,14 +34,15 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /**
- * "Connections": apps Candy can work with through YOUR own account, so a private link opens without a sign-in
- * (a Google Doc, Sheet or Slides file you can see). The permission is read-only. The phone asks Google for a short-lived
+ * "Connections": apps Candy can work with through YOUR own account: she reads your private Google Docs, Sheets and Slides and,
+ * when you ask, edits them or makes new ones (each change waits for your OK on a card). The phone asks Google for a short-lived
  * token each time it needs one, and the app itself opens the file: the server never gets the token and never sees your account.
  */
 internal object Integrations {
-    const val DOCS = "https://www.googleapis.com/auth/documents.readonly"
-    const val SHEETS = "https://www.googleapis.com/auth/spreadsheets.readonly"
-    const val SLIDES = "https://www.googleapis.com/auth/presentations.readonly"
+    // read AND edit: Candy reads your file, and edits or creates files only after you press "do it" on her card
+    const val DOCS = "https://www.googleapis.com/auth/documents"
+    const val SHEETS = "https://www.googleapis.com/auth/spreadsheets"
+    const val SLIDES = "https://www.googleapis.com/auth/presentations"
 
     fun googleScopes(): List<Scope> = listOf(Scope(DOCS), Scope(SHEETS), Scope(SLIDES))
 
