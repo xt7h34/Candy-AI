@@ -39,4 +39,5 @@
     <string name="gedit_err_notfound">Google cannot find that file with your account.</string>
     <string name="gedit_err_bad">Google did not accept the request: %1$s</string>
     <string name="gedit_err_other">Could not make the change. Check your internet and try again.</string>
+    <string name="agent_not_shown">Candy prepared something but I could not show it as a card (data missing, or update the app to the latest version). Ask her again.</string>
 </resources>

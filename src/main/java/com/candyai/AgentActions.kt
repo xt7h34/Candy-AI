@@ -341,6 +341,10 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val c = LocalCandy.current
     val list = remember(actions) { actions.filter { AgentActions.valid(it) } }
+    // Candy prepared something this version of the app cannot show (an old app, or data missing): say so instead of showing nothing
+    LaunchedEffect(actions) {
+        if (list.size < actions.size) Toast.makeText(ctx, R.string.agent_not_shown, Toast.LENGTH_LONG).show()
+    }
     var i by remember(actions) { mutableIntStateOf(0) }
     var cur by remember(actions, i) { mutableStateOf<AgentAction?>(null) }       // the action with its recipient resolved
     var dontAsk by remember(actions, i) { mutableStateOf(false) }
