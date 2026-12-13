@@ -22,7 +22,7 @@ internal object GoogleEdit {
         val op = a.arg(0)
         if (op !in OPS) return false
         if (op.endsWith("_new")) return a.arg(2).isNotBlank() && (op != "slide_new" || a.arg(3).isNotBlank())
-        val kind = GoogleDocs.parse(a.arg(1))?.second ?: return false
+        val kind = GoogleDocs.parse(a.arg(1))?.first ?: return false   // parse() = (kind, file id)
         val want = when (op.substringBefore('_')) { "doc" -> "document"; "sheet" -> "spreadsheets"; else -> "presentation" }
         if (kind != want) return false
         return when {
@@ -61,7 +61,7 @@ internal object GoogleEdit {
     suspend fun perform(ctx: Context, a: AgentAction): Done = withContext(Dispatchers.IO) {
         val token = Integrations.googleToken(ctx) ?: throw GoogleDocs.Failure("reconnect")
         val op = a.arg(0)
-        val (fileId, _) = if (op.endsWith("_new")) ("" to "") else (GoogleDocs.parse(a.arg(1)) ?: throw GoogleDocs.Failure("not_a_google_file"))
+        val fileId = if (op.endsWith("_new")) "" else (GoogleDocs.parse(a.arg(1))?.second ?: throw GoogleDocs.Failure("not_a_google_file"))
         val find = a.arg(2)
         val text = a.args.getOrNull(3).orEmpty()   // not trimmed: the new text keeps its own spaces and lines
         when (op) {
