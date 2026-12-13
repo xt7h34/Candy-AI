@@ -19,7 +19,7 @@ android {
         applicationId = "com.candyai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 138
+        versionCode = 139
         versionName = "1.27"
         // Address of the Candy server: one line in api-url.txt. It can also be changed inside the app.
         val apiUrl = File(rootDir, "api-url.txt").takeIf { it.exists() }
@@ -80,6 +80,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Sign in with Google
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Connections: a read-only Google token (Docs, Sheets, Slides) asked from the phone when a link needs it
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     // Offline wake word ("Hey Candy")
     implementation("net.java.dev.jna:jna:5.13.0@aar")
     implementation("com.alphacephei:vosk-android:0.3.47")

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_cat_links">التشابك</string>
+    <string name="set_cat_links_h">ربط كاندي بحسابك على جوجل وقراءة الروابط</string>
+    <string name="link_title">التشابك</string>
+    <string name="link_intro">التشابك بيخلّي كاندي تفتح روابط محتاجة حسابك، من غير ما تدخل بيانات دخول. الصلاحية قراءة فقط وإنت اللي بتتحكم فيها.</string>
+    <string name="link_apps">التطبيقات</string>
+    <string name="link_google">جوجل (Docs وSheets وSlides)</string>
+    <string name="link_google_hint">اربط حسابك عشان كاندي تفتح ملفاتك الخاصة لما تلصق رابطها.</string>
+    <string name="link_google_on">متصل. كاندي تفتح روابط Docs وSheets وSlides اللي تقدر تشوفها بحسابك.</string>
+    <string name="link_connect">ربط</string>
+    <string name="link_disconnect">فصل</string>
+    <string name="link_fail">مقدرتش أكمل الربط. اتأكد من النت وجرّب تاني.</string>
+    <string name="link_disconnected">اتفصل. لو عايز تسحب الصلاحية من جوجل نفسها: حساب جوجل ثم الأمان ثم التطبيقات اللي ليها وصول لحسابك.</string>
+    <string name="link_privacy">التطبيق هو اللي بيفتح الملف بحسابك وبيبعت نصه لكاندي مع رسالتك. السيرفر مبيشوفش حسابك ولا الصلاحية.</string>
+    <string name="link_phone_title">قراءة الروابط على جوالك</string>
+    <string name="link_phone_read">اقرا صفحات السيرفر مش بيقدر يفتحها</string>
+    <string name="link_phone_read_hint">زي روابط مشاركة ChatGPT: التطبيق يفتحها في متصفح مخفي على جوالك قبل ما يبعت رسالتك (بياخد كام ثانية).</string>
+    <string name="link_reading">بقرا الرابط قبل ما أبعت…</string>
+</resources>

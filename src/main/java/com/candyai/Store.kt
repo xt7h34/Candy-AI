@@ -169,6 +169,16 @@ object Store {
         get() = sp.getBoolean("auto_read", false)
         set(v) { sp.edit().putBoolean("auto_read", v).apply() }
 
+    /** "Connections": Candy may open Google Docs, Sheets and Slides through the person's own Google account (read-only). */
+    var linkGoogle: Boolean
+        get() = sp.getBoolean("link_google", false)
+        set(v) { sp.edit().putBoolean("link_google", v).apply() }
+
+    /** Read pages the server cannot open (ChatGPT's shared chats) with this phone's own browser before the message is sent. */
+    var linkPhoneRead: Boolean
+        get() = sp.getBoolean("link_phone_read", true)
+        set(v) { sp.edit().putBoolean("link_phone_read", v).apply() }
+
     /** Quick reply chips under Candy's last answer. */
     var quickReplies: Boolean
         get() = sp.getBoolean("quick_replies", true)

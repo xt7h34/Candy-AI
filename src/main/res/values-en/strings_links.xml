@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_cat_links">Connections</string>
+    <string name="set_cat_links_h">Connect Candy to your Google account and read links</string>
+    <string name="link_title">Connections</string>
+    <string name="link_intro">Connections let Candy open links that need your account, without you typing any sign-in. The permission is read-only and you control it.</string>
+    <string name="link_apps">Apps</string>
+    <string name="link_google">Google (Docs, Sheets and Slides)</string>
+    <string name="link_google_hint">Connect your account so Candy can open your private files when you paste their link.</string>
+    <string name="link_google_on">Connected. Candy opens Docs, Sheets and Slides links your account can see.</string>
+    <string name="link_connect">Connect</string>
+    <string name="link_disconnect">Disconnect</string>
+    <string name="link_fail">Could not finish connecting. Check your internet and try again.</string>
+    <string name="link_disconnected">Disconnected. To take the permission away from Google itself: Google Account, then Security, then Third-party apps with account access.</string>
+    <string name="link_privacy">The app opens the file with your account and sends its text to Candy with your message. The server never sees your account or the permission.</string>
+    <string name="link_phone_title">Reading links on your phone</string>
+    <string name="link_phone_read">Read pages the server cannot open</string>
+    <string name="link_phone_read_hint">Like ChatGPT shared chats: the app opens them in a hidden browser on your phone before sending your message (it takes a few seconds).</string>
+    <string name="link_reading">Reading the link before sending…</string>
+</resources>

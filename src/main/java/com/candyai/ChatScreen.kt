@@ -420,12 +420,16 @@ fun ChatScreen(
             var sent = false
             try {
                 val cid = convId ?: Api.createConversation(projectId, notebookId).also { convId = it; onConversation(it) }
-                val job = Api.sendMessageOrNull(cid, text, files)
+                // links this phone reads better than the server (your own Google Docs, ChatGPT's shared chats) travel with the message as text
+                if (LinkReader.wants(text)) showNote(R.string.link_reading)
+                val fromLinks = try { LinkReader.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size) } catch (_: Exception) { emptyList() }
+                val all = files + fromLinks
+                val job = Api.sendMessageOrNull(cid, text, all)
                 sent = true
                 msgs.add(
                     AiMsg(
                         -System.nanoTime(), "user", text, System.currentTimeMillis(),
-                        atts = files.mapIndexed { i, p -> AttRef(-(i + 1).toLong(), p.kind, p.name, p.thumb) },
+                        atts = all.mapIndexed { i, p -> AttRef(-(i + 1).toLong(), p.kind, p.name, p.thumb) },
                     ),
                 )
                 // in a shared space Candy may just listen: then there is no reply to follow
