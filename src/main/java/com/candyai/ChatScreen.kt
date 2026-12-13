@@ -1170,6 +1170,10 @@ fun ChatScreen(
         }
     }
 
+    // after an update: what is new, once
+    var showNew by remember { mutableStateOf(WhatsNew.due(ctx)) }
+    if (showNew) WhatsNewDialog(onDismiss = { WhatsNew.markSeen(ctx); showNew = false })
+
     shareFor?.let { target ->
         AlertDialog(
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),

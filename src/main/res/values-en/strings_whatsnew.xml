@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">What\'s new in Candy</string>
+    <string name="whats_new_1">📎 A new "+" menu: camera and files, and your latest photos right inside the app, several at once with a tap.</string>
+    <string name="whats_new_2">📄 Candy reads almost any file: PDF (even scanned), Word, Excel, zip archives and code, transcribes audio and describes short videos.</string>
+    <string name="whats_new_3">🔗 Paste any link and Candy opens and reads it: pages, PDFs, YouTube and Google files.</string>
+    <string name="whats_new_4">🔌 "Connections" in the settings: connect your Google account (read-only) and Candy opens your private Docs, Sheets and Slides.</string>
+    <string name="whats_new_5">💊 Try telling her: "send me one on the capsule...". Candy now knows her own app and settings and can explain any feature.</string>
+    <string name="whats_new_ok">Got it</string>
+</resources>

@@ -65,6 +65,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -425,6 +426,7 @@ fun SettingsScreen(
                     AgentSettingsCard()
                 }
                 "privacy" -> PrivacyPage()
+                "links" -> LinksPage()
                 "app" -> {
             SettingsRows {
                 SettingRow(
@@ -858,6 +860,7 @@ private fun settingsPageTitle(page: String): Int = when (page) {
     "phone" -> R.string.set_cat_phone
     "app" -> R.string.set_cat_app
     "privacy" -> R.string.privacy_title
+    "links" -> R.string.link_title
     else -> R.string.settings
 }
 
@@ -866,6 +869,7 @@ private fun settingsPageTitle(page: String): Int = when (page) {
 private fun SettingsHome(onPage: (String) -> Unit) {
     val c = LocalCandy.current
     var capsuleNew by remember { mutableStateOf(!Store.capsuleSeen) }
+    var linksNew by remember { mutableStateOf(!Store.linksSeen) }
     val guideNew = !Store.guideSeen
     @Composable
     fun Cat(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, hint: Int, key: String, isNew: Boolean = false) {
@@ -873,6 +877,7 @@ private fun SettingsHome(onPage: (String) -> Unit) {
             stringResource(title), stringResource(hint),
             onClick = {
                 if (key == "capsule") { Store.capsuleSeen = true; capsuleNew = false }
+                if (key == "links") { Store.linksSeen = true; linksNew = false }
                 onPage(key)
             },
             leading = { Icon(icon, null, tint = c.cta, modifier = Modifier.size(28.dp)) },
@@ -903,6 +908,8 @@ private fun SettingsHome(onPage: (String) -> Unit) {
         Cat(Icons.Rounded.NotificationsActive, R.string.set_cat_capsule, R.string.set_cat_capsule_h, "capsule", capsuleNew)
         SettingDivider()
         Cat(Icons.Rounded.PhoneAndroid, R.string.set_cat_phone, R.string.set_cat_phone_h, "phone")
+        SettingDivider()
+        Cat(Icons.Rounded.Link, R.string.set_cat_links, R.string.set_cat_links_h, "links", linksNew)
         SettingDivider()
         Cat(Icons.Rounded.Info, R.string.set_cat_app, R.string.set_cat_app_h, "app", guideNew)
     }

@@ -147,6 +147,16 @@ object Store {
         get() = sp.getBoolean("capsule_seen", false)
         set(v) { sp.edit().putBoolean("capsule_seen", v).apply() }
 
+    /** The Connections page of the settings has been opened once, so its "New" mark goes away. */
+    var linksSeen: Boolean
+        get() = sp.getBoolean("links_seen", false)
+        set(v) { sp.edit().putBoolean("links_seen", v).apply() }
+
+    /** The version code whose "what's new" window the person already saw (0 = none yet). */
+    var whatsNewSeen: Int
+        get() = sp.getInt("whats_new_seen", 0)
+        set(v) { sp.edit().putInt("whats_new_seen", v).apply() }
+
     /** How the surfaces of the app look: "solid" (default), "frosted", "liquid", "tinted", "smoked" or "aurora" (see CandyGlass). */
     var glassStyle: String
         get() = sp.getString("glass_style", "solid") ?: "solid"
