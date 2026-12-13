@@ -30,18 +30,23 @@
   <p>لما تبعت رسالة، السيرفر بيبعت نصها ومرفقاتها لمزوّد موديل ذكاء اصطناعي (أساسًا Anthropic Claude، وكاحتياطي Groq وMistral وGoogle Gemini وOpenRouter) عشان يكتب الرد. مبنبيعش بياناتك لأي حد تاني، ومبنستخدمهاش في إعلانات.</p>
 
   <h2>التشابك مع جوجل (اختياري)</h2>
-  <p>لو ربطت حسابك على جوجل من «الإعدادات ثم التشابك»، التطبيق بيطلب منك الإذن بالصلاحيات دي (قراءة فقط):</p>
+  <p>لو ربطت حسابك على جوجل من «الإعدادات ثم التشابك»، التطبيق بيطلب منك الإذن بالصلاحيات دي:</p>
   <ul>
-    <li><code>documents.readonly</code>: قراءة مستندات Google Docs.</li>
-    <li><code>spreadsheets.readonly</code>: قراءة جداول Google Sheets.</li>
-    <li><code>presentations.readonly</code>: قراءة عروض Google Slides.</li>
+    <li><code>documents</code>: قراءة وتعديل مستندات Google Docs وإنشاء مستندات جديدة.</li>
+    <li><code>spreadsheets</code>: قراءة وتعديل جداول Google Sheets وإنشاء جداول جديدة.</li>
+    <li><code>presentations</code>: قراءة وتعديل عروض Google Slides وإنشاء عروض جديدة.</li>
   </ul>
-  <p><b>إزاي بنستخدمها:</b> بس لما تلصق رابط ملف من دول في رسالة. التطبيق على جوالك بيطلب من جوجل توكن قصير العمر، ويقرا الملف ده بس، ويبعت نصه مع رسالتك لكاندي عشان تجاوبك عنه.</p>
+  <p><b>إزاي بنستخدمها:</b></p>
+  <ul>
+    <li><b>القراءة:</b> بس لما تلصق رابط ملف من دول في رسالة. التطبيق على جوالك بيطلب من جوجل توكن قصير العمر، ويقرا الملف ده بس، ويبعت نصه مع رسالتك لكاندي عشان تجاوبك عنه.</li>
+    <li><b>التعديل وإنشاء الملفات:</b> بس لما إنت تطلب ده صراحة في المحادثة. كاندي بتجهّز التعديل، والتطبيق بيعرضلك كارت بالتغيير بالظبط، ومفيش حاجة بتتغيّر أو بتتعمل في حسابك غير بعد ما إنت توافق من الكارت. مفيش تعديل تلقائي ولا في الخلفية.</li>
+    <li>مبنحذفش ملفات ومبنعدّلش ملفات إنت مطلبتش تعدّلها.</li>
+  </ul>
   <ul>
     <li>التوكن مش بنخزّنه ومش بيتبعت للسيرفر.</li>
     <li>نص الملف بيتخزّن مع رسالتك في المحادثة (زي أي مرفق) لحد ما تمسح المحادثة أو الحساب.</li>
     <li>مبنبيعش بيانات جوجل لحد، ومبنستخدمهاش في إعلانات أو بروفايلات أو تدريب موديلات عامة، ومحدش بيقراها بشريًا إلا لو إنت وافقت، أو لأسباب أمنية، أو التزامًا بالقانون.</li>
-    <li>بنقرا الملفات اللي إنت بتلصق رابطها بس، ومبنفتحش أي ملف تاني في حسابك.</li>
+    <li>بنقرا ونعدّل الملفات اللي إنت بتلصق رابطها أو بتطلب تعملها بس، ومبنفتحش أي ملف تاني في حسابك.</li>
   </ul>
   <p class="note">استخدام Candy AI ونقله لأي تطبيق آخر للمعلومات المستلمة من Google APIs هيلتزم بـ <a href="https://developers.google.com/terms/api-services-user-data-policy">سياسة بيانات المستخدم في خدمات Google API</a>، بما في ذلك متطلبات الاستخدام المحدود (Limited Use).</p>
   <p>تقدر توقف الربط في أي وقت: من «التشابك» اضغط «فصل»، ولسحب الصلاحية من جوجل نفسها: حساب جوجل ← الأمان ← التطبيقات اللي ليها وصول لحسابك.</p>
@@ -63,13 +68,18 @@
     <p>When you send a message, the server sends its text and attachments to an AI model provider (mainly Anthropic Claude, with Groq, Mistral, Google Gemini and OpenRouter as fallbacks) to write the reply. We do not sell your data and do not use it for advertising.</p>
 
     <h2>Google connection (optional)</h2>
-    <p>If you connect your Google account (Settings, then Connections), the app asks for these read-only permissions: <code>documents.readonly</code> (Google Docs), <code>spreadsheets.readonly</code> (Google Sheets) and <code>presentations.readonly</code> (Google Slides).</p>
-    <p><b>How we use them:</b> only when you paste the link of one of your files into a message. The app on your phone asks Google for a short-lived token, reads that one file, and sends its text with your message so Candy can answer about it.</p>
+    <p>If you connect your Google account (Settings, then Connections), the app asks for these permissions: <code>documents</code> (read and edit Google Docs and create new ones), <code>spreadsheets</code> (read and edit Google Sheets and create new ones) and <code>presentations</code> (read and edit Google Slides and create new ones).</p>
+    <p><b>How we use them:</b></p>
+    <ul>
+      <li><b>Reading:</b> only when you paste the link of one of your files into a message. The app on your phone asks Google for a short-lived token, reads that one file, and sends its text with your message so Candy can answer about it.</li>
+      <li><b>Editing and creating files:</b> only when you explicitly ask for it in the chat. Candy prepares the change and the app shows you a card with exactly what will change; nothing is changed or created in your account until you approve the card. There is no automatic or background editing.</li>
+      <li>We do not delete files, and we do not edit files you did not ask us to edit.</li>
+    </ul>
     <ul>
       <li>The token is not stored and is never sent to our server.</li>
       <li>The file's text is stored with your message in the conversation, like any attachment, until you delete the conversation or your account.</li>
       <li>We do not sell Google user data or use it for advertising, profiling or training general AI models, and humans do not read it unless you consent, for security purposes, or to comply with law.</li>
-      <li>We only read files whose link you paste, and no other files in your account.</li>
+      <li>We only read and edit files whose link you paste or that you ask us to create, and no other files in your account.</li>
     </ul>
     <p class="note">Candy AI's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
     <p>You can disconnect anytime in the app (Connections, then Disconnect) and revoke access at Google: Google Account, Security, Third-party apps with account access.</p>
