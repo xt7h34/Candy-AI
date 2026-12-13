@@ -123,12 +123,13 @@ internal object GoogleEdit {
                 Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/document/d/$id/edit")
             }
             "sheet_set" -> {
-                val r = GoogleDocs.request(token, "PUT", "https://sheets.googleapis.com/v4/spreadsheets/$fileId/values/${enc(find)}?valueInputOption=USER_ENTERED",
-                    JSONObject().put("range", find).put("majorDimension", "ROWS").put("values", rows(text)))
+                val range = resolveRange(token, fileId, find)
+                val r = GoogleDocs.request(token, "PUT", "https://sheets.googleapis.com/v4/spreadsheets/$fileId/values/${enc(range)}?valueInputOption=USER_ENTERED",
+                    JSONObject().put("range", range).put("majorDimension", "ROWS").put("values", rows(text)))
                 Done(ctx.getString(R.string.gedit_done_cells, r.optInt("updatedCells", 0)), null)
             }
             "sheet_append" -> {
-                val range = find.ifBlank { "A1" }
+                val range = resolveRange(token, fileId, find.ifBlank { "A1" })
                 val r = GoogleDocs.request(token, "POST", "https://sheets.googleapis.com/v4/spreadsheets/$fileId/values/${enc(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
                     JSONObject().put("majorDimension", "ROWS").put("values", rows(text)))
                 Done(ctx.getString(R.string.gedit_done_cells, r.optJSONObject("updates")?.optInt("updatedCells", 0) ?: 0), null)
@@ -166,6 +167,43 @@ internal object GoogleEdit {
         f.reason == "not_found" -> ctx.getString(R.string.gedit_err_notfound)
         f.reason.startsWith("bad_request:") -> ctx.getString(R.string.gedit_err_bad, f.reason.removePrefix("bad_request:"))
         else -> ctx.getString(R.string.gedit_err_http, f.reason)
+    }
+
+    private val CELLS = Regex("^\\$?[A-Za-z]{1,3}\\$?\\d*(:\\$?[A-Za-z]{1,3}\\$?\\d*)?$")
+
+    /** For comparing tab names loosely: case, spaces, Arabic diacritics and the common letter variants do not matter. */
+    private fun loose(t: String) = t.lowercase()
+        .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640\\u200E\\u200F\\s]"), "")
+        .replace(Regex("[أإآ]"), "ا").replace('ى', 'ي').replace('ة', 'ه')
+
+    /** The tab the model meant: the exact name, else the same name loosely, else the only tab there is. Null when it is ambiguous. */
+    fun matchTab(titles: List<String>, wanted: String): String? =
+        titles.firstOrNull { it == wanted } ?: titles.firstOrNull { loose(it) == loose(wanted) } ?: titles.singleOrNull()
+
+    /**
+     * Turns the range the model wrote ("الصفحة!D17", "Sheet1", "D17") into one Google accepts: the tab name is checked
+     * against the real tabs of the file and always put in quotes. A range with no tab name means the first tab.
+     */
+    private fun resolveRange(token: String, fileId: String, range: String): String {
+        val bang = range.lastIndexOf('!')
+        val wanted: String
+        val cell: String
+        if (bang >= 0) {
+            wanted = range.substring(0, bang).trim().removeSurrounding("'")
+            cell = range.substring(bang + 1).trim()
+        } else if (CELLS.matches(range.trim())) {
+            return range.trim()
+        } else {
+            wanted = range.trim().removeSurrounding("'")
+            cell = ""
+        }
+        val meta = GoogleDocs.request(token, "GET", "https://sheets.googleapis.com/v4/spreadsheets/$fileId?fields=sheets.properties.title", null)
+        val sheets = meta.optJSONArray("sheets") ?: JSONArray()
+        val titles = (0 until sheets.length()).map { sheets.getJSONObject(it).getJSONObject("properties").getString("title") }
+        val tab = matchTab(titles, wanted)
+            ?: throw GoogleDocs.Failure("bad_request:ملقتش ورقة اسمها «$wanted». الأوراق في الملف: " + titles.joinToString("، "))
+        val quoted = "'" + tab.replace("'", "''") + "'"
+        return if (cell.isEmpty()) quoted else "$quoted!$cell"
     }
 
     private fun enc(range: String) = URLEncoder.encode(range, "UTF-8").replace("+", "%20")
