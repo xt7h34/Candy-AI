@@ -213,19 +213,34 @@ internal object GoogleDocs {
         for (name in names.take(if (gid != null) 1 else 5)) {
             val range = URLEncoder.encode("'" + name.replace("'", "''") + "'", "UTF-8").replace("+", "%20")
             val v = get(token, "https://sheets.googleapis.com/v4/spreadsheets/$id/values/$range?valueRenderOption=FORMATTED_VALUE")
-            sb.append("=== ").append(name).append(" (أول سطر = الصف 1، وأول عمود = A) ===\n")
+            // every cell with its own address (B33=...), empty cells left out: a model cannot be trusted to count 33 lines down
+            sb.append("=== ").append(name).append(" (كل سطر = صف، وكل خلية مكتوبة بعنوانها، والخلايا الفاضية مش ظاهرة) ===\n")
             val rows = v.optJSONArray("values") ?: continue
-            for (r in 0 until minOf(rows.length(), 500)) {
+            for (r in 0 until minOf(rows.length(), 1000)) {
                 val row = rows.getJSONArray(r)
+                val line = StringBuilder()
                 for (k in 0 until row.length()) {
-                    if (k > 0) sb.append('\t')
-                    sb.append(row.optString(k))
+                    val cell = row.optString(k)
+                    if (cell.isEmpty()) continue
+                    if (line.isNotEmpty()) line.append(" | ")
+                    line.append(colName(k)).append(r + 1).append('=').append(cell.replace('\n', ' '))
                 }
-                sb.append('\n')
+                if (line.isNotEmpty()) sb.append(line).append('\n')
             }
             if (sb.length > MAX) break
         }
         return LinkPage(meta.optJSONObject("properties")?.optString("title") ?: "", sb.toString().take(MAX))
+    }
+
+    /** 0 -> A, 25 -> Z, 26 -> AA ... */
+    fun colName(index: Int): String {
+        var n = index
+        val sb = StringBuilder()
+        do {
+            sb.insert(0, ('A' + n % 26))
+            n = n / 26 - 1
+        } while (n >= 0)
+        return sb.toString()
     }
 
     // ---- Slides ----

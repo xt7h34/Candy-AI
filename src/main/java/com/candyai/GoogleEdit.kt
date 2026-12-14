@@ -92,6 +92,33 @@ internal object GoogleEdit {
         return "$head\n\n$what$more"
     }
 
+    /** For the card: what is in the cells now, so a wrong cell is obvious before pressing "do it". Empty when there is nothing to show. */
+    suspend fun preview(ctx: Context, a: AgentAction): String {
+        if (a.arg(0) != "sheet_set") return ""
+        return try {
+            withContext(Dispatchers.IO) {
+                val token = Integrations.googleToken(ctx) ?: return@withContext ""
+                val id = GoogleDocs.parse(a.arg(1))?.second ?: return@withContext ""
+                val range = resolveRange(token, id, a.arg(2))
+                val v = GoogleDocs.request(token, "GET", "https://sheets.googleapis.com/v4/spreadsheets/$id/values/${enc(range)}?valueRenderOption=FORMATTED_VALUE", null)
+                val rows = v.optJSONArray("values")
+                val now = if (rows == null || rows.length() == 0) {
+                    ctx.getString(R.string.gedit_cell_empty)
+                } else {
+                    (0 until minOf(rows.length(), 4)).joinToString("\n") { r ->
+                        val row = rows.getJSONArray(r)
+                        (0 until minOf(row.length(), 6)).joinToString(" | ") { row.optString(it) }
+                    }
+                }
+                "\n\n" + ctx.getString(R.string.gedit_current, range.replace("'", ""), now.take(200))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     /** Does it with the person's own token. Throws [GoogleDocs.Failure] when Google says no. */
     suspend fun perform(ctx: Context, a: AgentAction): Done = withContext(Dispatchers.IO) {
         val token = Integrations.googleToken(ctx) ?: throw GoogleDocs.Failure("reconnect")

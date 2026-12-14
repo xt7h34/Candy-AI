@@ -349,6 +349,7 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     var cur by remember(actions, i) { mutableStateOf<AgentAction?>(null) }       // the action with its recipient resolved
     var dontAsk by remember(actions, i) { mutableStateOf(false) }
     var pendingSms by remember(actions, i) { mutableStateOf<AgentAction?>(null) }
+    var extra by remember(actions, i) { mutableStateOf("") }   // for a Google edit: what is in the cell now
     fun next() { i++ }
     fun doIt(x: AgentAction) {
         if (x.type == "gedit") {
@@ -371,6 +372,7 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     if (i >= list.size) { LaunchedEffect(actions, i) { onDone() }; return }
     val a = list[i]
     val ready = cur
+    LaunchedEffect(ready) { if (ready != null && ready.type == "gedit") extra = GoogleEdit.preview(ctx, ready) }
     when {
         ready == null && a.needsContact() -> ContactResolver(a) { r -> if (r == null) { next() } else { cur = r } }
         ready == null -> LaunchedEffect(a) { cur = a }
@@ -389,7 +391,7 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
                             Spacer(Modifier.width(8.dp))
                         }
                         Text(
-                            AgentActions.describe(ctx, ready), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            AgentActions.describe(ctx, ready) + extra, color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                             style = TextStyle(textDirection = TextDirection.Content),
                         )
                     }
