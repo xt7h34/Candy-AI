@@ -1085,6 +1085,7 @@ object Api {
         Persona.compile().takeIf { it.isNotEmpty() }?.let { body.put("style", it) }
         // the Hijri date, today's occasions and the prayer times, worked out on the phone (never the place itself)
         IslamicDay.contextLine(Store.context())?.let { body.put("local", it) }
+        body.put("google", GoogleLink.context())   // which Google services are connected, and how new files should be made
         if (files.isNotEmpty()) {
             val arr = org.json.JSONArray()
             for (f in files) arr.put(JSONObject().put("kind", f.kind).put("mime", f.mime).put("name", f.name).put("data", f.b64))
@@ -1118,6 +1119,7 @@ object Api {
         json("POST", "/conversations/$conversationId/regenerate", JSONObject().also { b ->
             Persona.compile().takeIf { it.isNotEmpty() }?.let { b.put("style", it) }
             IslamicDay.contextLine(Store.context())?.let { b.put("local", it) }
+            b.put("google", GoogleLink.context())
         }).getString("job_id")
 
     /** Long-poll: the server holds the request up to ~20s until there is something new. */

@@ -138,7 +138,13 @@ internal object GoogleDocs {
     fun request(token: String, method: String, url: String, body: JSONObject?): JSONObject {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
-            c.requestMethod = method
+            if (method == "PATCH") {
+                // HttpURLConnection has no PATCH: Google APIs accept a POST with this header instead
+                c.requestMethod = "POST"
+                c.setRequestProperty("X-HTTP-Method-Override", "PATCH")
+            } else {
+                c.requestMethod = method
+            }
             c.connectTimeout = 15_000
             c.readTimeout = 45_000
             c.setRequestProperty("Authorization", "Bearer $token")

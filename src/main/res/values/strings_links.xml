@@ -33,7 +33,7 @@
     <string name="gedit_done_new">اتعمل الملف وهيتفتح ✔</string>
     <string name="gedit_done_cells">اتكتب %1$d خلية ✔</string>
     <string name="gedit_done_slides">اتضافت الشرائح ✔</string>
-    <string name="gedit_err_reconnect">محتاج تربط جوجل تاني من الإعدادات ثم التشابك (الصلاحية اتغيّرت لقراءة وتعديل).</string>
+    <string name="gedit_err_reconnect">اربط الخدمة دي تاني من الإعدادات ثم التشابك (الصلاحية ناقصة أو اتسحبت).</string>
     <string name="gedit_err_access">جوجل رفض التعديل: الملف ممكن يكون للعرض بس بحسابك، أو الـ API مش مفعّل في مشروع جوجل.</string>
     <string name="gedit_err_nothing">ملقتش النص ده في الملف، فمفيش حاجة اتغيّرت.</string>
     <string name="gedit_err_notfound">جوجل مش لاقي الملف ده بحسابك.</string>
@@ -44,4 +44,38 @@
     <string name="gedit_err_exc">معرفتش أنفّذ التعديل (%1$s).</string>
     <string name="gedit_current">الحالي في %1$s:\n%2$s</string>
     <string name="gedit_cell_empty">(فاضية)</string>
+
+    <string name="link_calendar">تقويم جوجل</string>
+    <string name="link_calendar_hint">اربطه عشان كاندي تقرا مواعيدك وتضيف وتعدّل وتلغي مواعيد لما تطلب منها.</string>
+    <string name="link_calendar_on">متصل. كاندي تشوف مواعيدك القادمة وتضيف وتعدّل وتلغي، والتعديل والإلغاء بكارت.</string>
+    <string name="link_tasks">مهام جوجل</string>
+    <string name="link_tasks_hint">اربطها عشان كاندي تقرا قايمة مهامك وتضيف وتعدّل وتكمّل وتمسح مهام.</string>
+    <string name="link_tasks_on">متصل. كاندي تشوف مهامك المفتوحة وتضيف وتعدّل وتكمّل، والتعديل والحذف بكارت.</string>
+    <string name="link_create_title">إنشاء الجديد</string>
+    <string name="link_create_google">عروض ومستندات وجداول جديدة كملفات جوجل</string>
+    <string name="link_create_google_on">لما تطلب عرض أو مستند أو جدول، كاندي تعمله في حسابك على جوجل.</string>
+    <string name="link_create_google_off">كاندي تبنيها artifact جوه التطبيق (أحلى شكلًا بس مش ملف جوجل). تقدر تقولها «اعمليه ملف جوجل» في أي طلب.</string>
+    <string name="link_auto_create">إنشاء الجديد من غير تأكيد</string>
+    <string name="link_auto_create_on">ملف جديد أو مهمة جديدة أو موعد من غير ضيوف بيتعمل فورًا. التعديل والحذف وأي دعوة بتتبعت بيفضلوا بكارت.</string>
+    <string name="link_auto_create_off">كل حاجة جديدة بتظهر في كارت وإنت اللي توافق.</string>
+    <string name="link_open_title">بعد ما كاندي تعمل ملف جديد:</string>
+    <string name="link_open_auto">افتح الملف لوحده</string>
+    <string name="link_open_capsule">زر «فتح» على الكبسولة</string>
+    <string name="link_open_none">متعملش حاجة</string>
+    <string name="gedit_open">فتح</string>
+    <string name="gedit_cal_add">📅 إضافة موعد في تقويم جوجل:</string>
+    <string name="gedit_cal_edit">✏️ تعديل موعد في تقويم جوجل:</string>
+    <string name="gedit_cal_delete">🗑️ حذف موعد من تقويم جوجل:</string>
+    <string name="gedit_task_add">✅ إضافة مهمة في مهام جوجل:</string>
+    <string name="gedit_task_edit">✏️ تعديل مهمة في مهام جوجل:</string>
+    <string name="gedit_task_done">✔️ إنجاز مهمة في مهام جوجل:</string>
+    <string name="gedit_task_delete">🗑️ حذف مهمة من مهام جوجل:</string>
+    <string name="gedit_guests_warn">⚠️ هتتبعت دعوة لـ %1$s</string>
+    <string name="gedit_done_cal_add">اتضاف الموعد ✔</string>
+    <string name="gedit_done_cal_edit">اتعدّل الموعد ✔</string>
+    <string name="gedit_done_cal_delete">اتحذف الموعد ✔</string>
+    <string name="gedit_done_task_add">اتضافت المهمة ✔</string>
+    <string name="gedit_done_task_edit">اتعدّلت المهمة ✔</string>
+    <string name="gedit_done_task_done">اتكمّلت المهمة ✔</string>
+    <string name="gedit_done_task_delete">اتحذفت المهمة ✔</string>
 </resources>

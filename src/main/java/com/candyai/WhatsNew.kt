@@ -16,15 +16,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /**
- * "What's new" window: shown once after an update, with the highlights of the version. The full list is in RELEASE_NOTES.md
- * (the build takes the version name from its first line). To show it again for the next version, change the strings and
- * the version code goes up by itself, so the window comes back once.
+ * "What's new" window: shown once, with the highlights. The full list is in RELEASE_NOTES.md (the build takes the version
+ * name from its first line). It comes back only when [WhatsNew.ID] goes up, so an update with no news does not show it again.
  */
 internal object WhatsNew {
-    fun due(ctx: Context): Boolean = Store.whatsNewSeen < Updater.installedCode(ctx)
+    /** Raise this number whenever the window's text changes, and only then does it show again. */
+    const val ID = 2
 
+    @Suppress("UNUSED_PARAMETER")
+    fun due(ctx: Context): Boolean = Store.whatsNewId < ID
+
+    @Suppress("UNUSED_PARAMETER")
     fun markSeen(ctx: Context) {
-        Store.whatsNewSeen = Updater.installedCode(ctx)
+        Store.whatsNewId = ID
     }
 }
 
@@ -48,6 +52,7 @@ internal fun WhatsNewDialog(onDismiss: () -> Unit) {
                 Text(stringResource(R.string.whats_new_3), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.whats_new_4), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.whats_new_5), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.whats_new_6), style = MaterialTheme.typography.bodyMedium)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.whats_new_ok)) } },

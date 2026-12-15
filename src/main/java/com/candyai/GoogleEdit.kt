@@ -14,6 +14,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 /**
  * Edits and new files in the person's Google Docs, Sheets and Slides. Candy only prepares a "gedit" action;
@@ -22,7 +30,7 @@ import java.net.URLEncoder
  */
 internal object GoogleEdit {
     /** What happened: a short sentence for the toast, and the link to open when a new file was made. */
-    class Done(val text: String, val openLink: String?)
+    class Done(val text: String, val openLink: String?, val name: String = "")
 
     // The change runs in the app's own scope, not the card's: the card goes away the moment the person presses "do it",
     // and anything tied to it would be cancelled in the middle of the request.
@@ -37,7 +45,11 @@ internal object GoogleEdit {
                 val done = perform(app, a)
                 Toast.makeText(app, done.text, Toast.LENGTH_LONG).show()
                 done.openLink?.let { link ->
-                    try { app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                    when (Store.gOpenMode) {
+                        0 -> try { app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+                        1 -> if (Store.capsuleLook != 2) CapsuleOutbox.say(done.text, done.name, link)   // a button on the capsule
+                        else -> { }
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -51,11 +63,52 @@ internal object GoogleEdit {
         }
     }
 
-    val OPS = setOf("doc_append", "doc_replace", "doc_new", "sheet_set", "sheet_append", "sheet_new", "slide_add", "slide_replace", "slide_new")
+    val FILE_OPS = setOf("doc_append", "doc_replace", "doc_new", "sheet_set", "sheet_append", "sheet_new", "slide_add", "slide_replace", "slide_new")
+    val CAL_OPS = setOf("cal_add", "cal_edit", "cal_delete")
+    val TASK_OPS = setOf("task_add", "task_edit", "task_done", "task_delete")
+    val OPS = FILE_OPS + CAL_OPS + TASK_OPS
+
+    /** The "key: value" lines of an event or a task ("start: 2026-12-20T15:00"). */
+    fun fields(body: String): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (line in body.lines()) {
+            val i = line.indexOf(':')
+            if (i <= 0) continue
+            val key = line.substring(0, i).trim().lowercase()
+            if (!key.matches(Regex("[a-z_]+"))) continue
+            out[key] = line.substring(i + 1).trim()
+        }
+        return out
+    }
+
+    /**
+     * Should this action run at once, with no card? New files, new tasks and new events WITHOUT guests (the person can turn
+     * this off in the settings). Changing and deleting always ask, and so does anything that sends an invitation.
+     */
+    fun autoRun(a: AgentAction): Boolean {
+        if (a.type != "gedit" || !Store.gAutoCreate || !isValid(a)) return false
+        val op = a.arg(0)
+        return when {
+            op.endsWith("_new") -> Store.linkGoogle && Store.gCreateGoogle
+            op == "cal_add" -> Store.linkCalendar && fields(a.arg(3))["guests"].isNullOrBlank()
+            op == "task_add" -> Store.linkTasks
+            else -> false
+        }
+    }
 
     fun isValid(a: AgentAction): Boolean {
         val op = a.arg(0)
         if (op !in OPS) return false
+        if (op in CAL_OPS) return when (op) {
+            "cal_add" -> a.arg(2).isNotBlank() && fields(a.arg(3)).let { it.containsKey("start") || it.containsKey("date") }
+            "cal_edit" -> a.arg(1).isNotBlank() && (a.arg(2).isNotBlank() || a.arg(3).isNotBlank())
+            else -> a.arg(1).isNotBlank()
+        }
+        if (op in TASK_OPS) return when (op) {
+            "task_add" -> a.arg(2).isNotBlank()
+            "task_edit" -> a.arg(1).isNotBlank() && (a.arg(2).isNotBlank() || a.arg(3).isNotBlank())
+            else -> a.arg(1).isNotBlank()
+        }
         if (op.endsWith("_new")) return a.arg(2).isNotBlank() && (op != "slide_new" || a.arg(3).isNotBlank())
         val kind = GoogleDocs.parse(a.arg(1))?.first ?: return false   // parse() = (kind, file id)
         val want = when (op.substringBefore('_')) { "doc" -> "document"; "sheet" -> "spreadsheets"; else -> "presentation" }
@@ -69,6 +122,22 @@ internal object GoogleEdit {
 
     /** The card's sentence for the person: what is about to change, with a short preview of the new text. */
     fun describe(ctx: Context, a: AgentAction): String {
+        if (a.arg(0) in CAL_OPS || a.arg(0) in TASK_OPS) {
+            val head = ctx.getString(
+                when (a.arg(0)) {
+                    "cal_add" -> R.string.gedit_cal_add
+                    "cal_edit" -> R.string.gedit_cal_edit
+                    "cal_delete" -> R.string.gedit_cal_delete
+                    "task_add" -> R.string.gedit_task_add
+                    "task_edit" -> R.string.gedit_task_edit
+                    "task_done" -> R.string.gedit_task_done
+                    else -> R.string.gedit_task_delete
+                },
+            )
+            val f = fields(a.arg(3))
+            val warn = f["guests"]?.takeIf { it.isNotBlank() }?.let { "\n\n" + ctx.getString(R.string.gedit_guests_warn, it) }.orEmpty()
+            return "$head\n\n«${a.arg(2)}»" + (if (a.arg(3).isNotBlank()) "\n" + a.arg(3).take(300) else "") + warn
+        }
         val head = ctx.getString(
             when (a.arg(0)) {
                 "doc_append" -> R.string.gedit_doc_append
@@ -121,6 +190,8 @@ internal object GoogleEdit {
 
     /** Does it with the person's own token. Throws [GoogleDocs.Failure] when Google says no. */
     suspend fun perform(ctx: Context, a: AgentAction): Done = withContext(Dispatchers.IO) {
+        if (a.arg(0) in CAL_OPS) return@withContext calendar(ctx, a)
+        if (a.arg(0) in TASK_OPS) return@withContext tasks(ctx, a)
         val token = Integrations.googleToken(ctx) ?: throw GoogleDocs.Failure("reconnect")
         val op = a.arg(0)
         val fileId = if (op.endsWith("_new")) "" else (GoogleDocs.parse(a.arg(1))?.second ?: throw GoogleDocs.Failure("not_a_google_file"))
@@ -147,7 +218,7 @@ internal object GoogleEdit {
                     GoogleDocs.request(token, "POST", "https://docs.googleapis.com/v1/documents/$id:batchUpdate",
                         JSONObject().put("requests", JSONArray().put(JSONObject().put("insertText", JSONObject().put("text", text).put("location", JSONObject().put("index", 1))))))
                 }
-                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/document/d/$id/edit")
+                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/document/d/$id/edit", find)
             }
             "sheet_set" -> {
                 val range = resolveRange(token, fileId, find)
@@ -168,7 +239,7 @@ internal object GoogleEdit {
                     GoogleDocs.request(token, "PUT", "https://sheets.googleapis.com/v4/spreadsheets/$id/values/A1?valueInputOption=USER_ENTERED",
                         JSONObject().put("range", "A1").put("majorDimension", "ROWS").put("values", rows(text)))
                 }
-                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/spreadsheets/d/$id/edit")
+                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/spreadsheets/d/$id/edit", find)
             }
             "slide_add" -> {
                 GoogleDocs.request(token, "POST", "https://slides.googleapis.com/v1/presentations/$fileId:batchUpdate", JSONObject().put("requests", slideRequests(text)))
@@ -181,7 +252,7 @@ internal object GoogleEdit {
                 val reqs = slideRequests(text)
                 if (first.isNotEmpty()) reqs.put(JSONObject().put("deleteObject", JSONObject().put("objectId", first)))
                 GoogleDocs.request(token, "POST", "https://slides.googleapis.com/v1/presentations/$id:batchUpdate", JSONObject().put("requests", reqs))
-                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/presentation/d/$id/edit")
+                Done(ctx.getString(R.string.gedit_done_new), "https://docs.google.com/presentation/d/$id/edit", find)
             }
         }
     }
@@ -231,6 +302,116 @@ internal object GoogleEdit {
             ?: throw GoogleDocs.Failure("bad_request:ملقتش ورقة اسمها «$wanted». الأوراق في الملف: " + titles.joinToString("، "))
         val quoted = "'" + tab.replace("'", "''") + "'"
         return if (cell.isEmpty()) quoted else "$quoted!$cell"
+    }
+
+
+    // ================= Google Calendar and Google Tasks =================
+
+    private const val CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+    private const val TASKS = "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks"
+    private val DT = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
+    fun parseLocal(text: String): LocalDateTime = try {
+        LocalDateTime.parse(text.trim().replace(' ', 'T'))
+    } catch (_: DateTimeParseException) {
+        throw GoogleDocs.Failure("bad_request:وقت مش مفهوم «$text» (لازم شكله 2026-12-20T15:00)")
+    }
+
+    fun parseDay(text: String): LocalDate = try {
+        LocalDate.parse(text.trim())
+    } catch (_: DateTimeParseException) {
+        throw GoogleDocs.Failure("bad_request:تاريخ مش مفهوم «$text» (لازم شكله 2026-12-20)")
+    }
+
+    /** "weekly" -> "RRULE:FREQ=WEEKLY" (and ";COUNT=n" when a count is given), or null. */
+    fun rrule(f: Map<String, String>): String? {
+        val freq = when (f["repeat"]?.trim()?.lowercase()) {
+            "daily" -> "DAILY"; "weekly" -> "WEEKLY"; "monthly" -> "MONTHLY"; "yearly" -> "YEARLY"; else -> return null
+        }
+        val count = f["count"]?.trim()?.toIntOrNull()?.takeIf { it in 1..999 }
+        return "RRULE:FREQ=$freq" + (count?.let { ";COUNT=$it" } ?: "")
+    }
+
+    /** The start and end of an event from its fields, or null when it has none (an edit that does not move it). */
+    private fun times(f: Map<String, String>, fallback: Duration): Pair<JSONObject, JSONObject>? {
+        val day = f["date"]
+        if (day != null) {
+            val first = parseDay(day)
+            val last = f["end_date"]?.let { parseDay(it) } ?: first
+            return JSONObject().put("date", first.toString()) to JSONObject().put("date", last.plusDays(1).toString())   // Google's end day is exclusive
+        }
+        val start = f["start"] ?: return null
+        val s = parseLocal(start)
+        val e = f["end"]?.let { parseLocal(it) } ?: s.plus(fallback)
+        val tz = ZoneId.systemDefault().id
+        return JSONObject().put("dateTime", DT.format(s)).put("timeZone", tz) to JSONObject().put("dateTime", DT.format(e)).put("timeZone", tz)
+    }
+
+    private fun eventBody(f: Map<String, String>, title: String, fallback: Duration): JSONObject {
+        val o = JSONObject()
+        if (title.isNotBlank()) o.put("summary", title)
+        f["location"]?.takeIf { it.isNotBlank() }?.let { o.put("location", it) }
+        (f["notes"] ?: f["description"])?.takeIf { it.isNotBlank() }?.let { o.put("description", it) }
+        times(f, fallback)?.let { (s, e) -> o.put("start", s); o.put("end", e) }
+        rrule(f)?.let { o.put("recurrence", JSONArray().put(it)) }
+        f["reminder"]?.trim()?.toIntOrNull()?.takeIf { it in 0..40320 }?.let {
+            o.put("reminders", JSONObject().put("useDefault", false).put("overrides", JSONArray().put(JSONObject().put("method", "popup").put("minutes", it))))
+        }
+        val guests = f["guests"]?.split(',', ';')?.map { it.trim() }?.filter { it.contains('@') }.orEmpty()
+        if (guests.isNotEmpty()) o.put("attendees", JSONArray().also { arr -> guests.forEach { arr.put(JSONObject().put("email", it)) } })
+        return o
+    }
+
+    private suspend fun calendar(ctx: Context, a: AgentAction): Done {
+        val token = Integrations.token(ctx, "calendar") ?: throw GoogleDocs.Failure("reconnect")
+        val f = fields(a.arg(3))
+        val id = URLEncoder.encode(a.arg(1), "UTF-8")
+        return when (a.arg(0)) {
+            "cal_add" -> {
+                val guests = !f["guests"].isNullOrBlank()
+                GoogleDocs.request(token, "POST", "$CAL?sendUpdates=${if (guests) "all" else "none"}", eventBody(f, a.arg(2), Duration.ofHours(1)))
+                Done(ctx.getString(R.string.gedit_done_cal_add), null)
+            }
+            "cal_edit" -> {
+                // a new start with no end keeps the event as long as it was
+                val keep = if (f.containsKey("start") && !f.containsKey("end")) existingLength(token, id) else Duration.ofHours(1)
+                val guests = !f["guests"].isNullOrBlank()
+                GoogleDocs.request(token, "PATCH", "$CAL/$id?sendUpdates=${if (guests) "all" else "none"}", eventBody(f, a.arg(2), keep))
+                Done(ctx.getString(R.string.gedit_done_cal_edit), null)
+            }
+            else -> {
+                GoogleDocs.request(token, "DELETE", "$CAL/$id", null)
+                Done(ctx.getString(R.string.gedit_done_cal_delete), null)
+            }
+        }
+    }
+
+    private fun existingLength(token: String, encodedId: String): Duration = try {
+        val ev = GoogleDocs.request(token, "GET", "$CAL/$encodedId?fields=start,end", null)
+        val s = ev.optJSONObject("start")?.optString("dateTime").orEmpty()
+        val e = ev.optJSONObject("end")?.optString("dateTime").orEmpty()
+        if (s.isNotEmpty() && e.isNotEmpty()) Duration.between(OffsetDateTime.parse(s), OffsetDateTime.parse(e)) else Duration.ofHours(1)
+    } catch (_: Exception) {
+        Duration.ofHours(1)
+    }
+
+    private suspend fun tasks(ctx: Context, a: AgentAction): Done {
+        val token = Integrations.token(ctx, "tasks") ?: throw GoogleDocs.Failure("reconnect")
+        val f = fields(a.arg(3))
+        val id = URLEncoder.encode(a.arg(1), "UTF-8")
+        fun body(): JSONObject {
+            val o = JSONObject()
+            if (a.arg(2).isNotBlank()) o.put("title", a.arg(2))
+            f["notes"]?.takeIf { it.isNotBlank() }?.let { o.put("notes", it) }
+            f["due"]?.takeIf { it.isNotBlank() }?.let { o.put("due", parseDay(it).toString() + "T00:00:00.000Z") }
+            return o
+        }
+        return when (a.arg(0)) {
+            "task_add" -> { GoogleDocs.request(token, "POST", TASKS, body()); Done(ctx.getString(R.string.gedit_done_task_add), null) }
+            "task_edit" -> { GoogleDocs.request(token, "PATCH", "$TASKS/$id", body()); Done(ctx.getString(R.string.gedit_done_task_edit), null) }
+            "task_done" -> { GoogleDocs.request(token, "PATCH", "$TASKS/$id", JSONObject().put("status", "completed")); Done(ctx.getString(R.string.gedit_done_task_done), null) }
+            else -> { GoogleDocs.request(token, "DELETE", "$TASKS/$id", null); Done(ctx.getString(R.string.gedit_done_task_delete), null) }
+        }
     }
 
     private fun enc(range: String) = URLEncoder.encode(range, "UTF-8").replace("+", "%20")

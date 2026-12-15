@@ -330,8 +330,11 @@ fun ChatScreen(
                 if (p.atts.isNotEmpty()) autoSavePictures(p.atts)
                 if (p.actions.isNotEmpty()) {
                     // a message for the capsule goes up at once (no card to confirm); everything else asks first
-                    val (toCapsule, others) = p.actions.partition { it.type == "capsule" }
+                    val (toCapsule, rest) = p.actions.partition { it.type == "capsule" }
                     toCapsule.forEach { CapsuleOutbox.say(it.arg(0), it.arg(1)) }
+                    // new files, tasks and events without guests are made at once when the person allows it; everything else asks first
+                    val (auto, others) = rest.partition { GoogleEdit.autoRun(it) }
+                    auto.forEach { GoogleEdit.run(ctx, it) }
                     if (others.isNotEmpty()) agentActions = others
                 }
                 if (p.notes.isNotEmpty()) {
@@ -421,9 +424,11 @@ fun ChatScreen(
             try {
                 val cid = convId ?: Api.createConversation(projectId, notebookId).also { convId = it; onConversation(it) }
                 // links this phone reads better than the server (your own Google Docs, ChatGPT's shared chats) travel with the message as text
-                if (LinkReader.wants(text)) showNote(R.string.link_reading)
+                if (LinkReader.wants(text) || GoogleData.wants(text)) showNote(R.string.link_reading)
                 val fromLinks = try { LinkReader.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size) } catch (_: Exception) { emptyList() }
-                val all = files + fromLinks
+                // her Google Calendar / Tasks, when the message is about them (so she can change or delete the right one)
+                val fromGoogle = try { GoogleData.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size - fromLinks.size) } catch (_: Exception) { emptyList() }
+                val all = files + fromLinks + fromGoogle
                 val job = Api.sendMessageOrNull(cid, text, all)
                 sent = true
                 msgs.add(

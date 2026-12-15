@@ -185,6 +185,35 @@ object Store {
         get() = sp.getBoolean("link_google", false) && sp.getInt("link_google_v", 1) >= 2
         set(v) { sp.edit().putBoolean("link_google", v).putInt("link_google_v", 2).apply() }
 
+    /** Google Calendar and Google Tasks connections (each asked for on its own, so connecting one does not need the others). */
+    var linkCalendar: Boolean
+        get() = sp.getBoolean("link_calendar", false)
+        set(v) { sp.edit().putBoolean("link_calendar", v).apply() }
+
+    var linkTasks: Boolean
+        get() = sp.getBoolean("link_tasks", false)
+        set(v) { sp.edit().putBoolean("link_tasks", v).apply() }
+
+    /** New documents, sheets and presentations: true = real Google files (when connected), false = Candy's artifacts. */
+    var gCreateGoogle: Boolean
+        get() = sp.getBoolean("g_create_google", true)
+        set(v) { sp.edit().putBoolean("g_create_google", v).apply() }
+
+    /** New files, events (without guests) and tasks are made at once, with no card. Changing or deleting something always asks. */
+    var gAutoCreate: Boolean
+        get() = sp.getBoolean("g_auto_create", true)
+        set(v) { sp.edit().putBoolean("g_auto_create", v).apply() }
+
+    /** After Candy makes a new file: 0 = open it, 1 = a button on the capsule, 2 = nothing. */
+    var gOpenMode: Int
+        get() = sp.getInt("g_open_mode", 1)
+        set(v) { sp.edit().putInt("g_open_mode", v).apply() }
+
+    /** Which "what's new" window the person has seen (its number changes only when its text does). */
+    var whatsNewId: Int
+        get() = sp.getInt("whats_new_id", 0)
+        set(v) { sp.edit().putInt("whats_new_id", v).apply() }
+
     /** Read pages the server cannot open (ChatGPT's shared chats) with this phone's own browser before the message is sent. */
     var linkPhoneRead: Boolean
         get() = sp.getBoolean("link_phone_read", true)

@@ -141,15 +141,16 @@ internal sealed interface CapAction {
  * and the capsule shows it as a card at once; there is nothing to confirm, and it does not count against the automatic cards.
  */
 internal object CapsuleOutbox {
-    class Msg(val title: String, val line: String?)
+    class Msg(val title: String, val line: String?, val link: String? = null)
 
     var pending by mutableStateOf<Msg?>(null)
         private set
 
-    fun say(title: String, line: String) {
+    /** [link]: a Google file Candy just made; the card then has an "Open" button for it. */
+    fun say(title: String, line: String, link: String? = null) {
         val t = title.trim().take(60)
         if (t.isEmpty()) return
-        pending = Msg(t, line.trim().take(140).ifEmpty { null })
+        pending = Msg(t, line.trim().take(140).ifEmpty { null }, link)
     }
 
     fun take(): Msg? { val m = pending; pending = null; return m }
@@ -434,7 +435,15 @@ internal fun CandyCapsule(
     // Candy sent something to the capsule herself (the person asked her to): show it at once, with a way to put it away
     LaunchedEffect(CapsuleOutbox.pending) {
         val m = CapsuleOutbox.take() ?: return@LaunchedEffect
-        card = Cap.Say(m.title, m.line, listOf(CapChip(ctx.getString(R.string.capsule_ok), false, CapAction.Dismiss)), 12_000, 1)
+        val ok = CapChip(ctx.getString(R.string.capsule_ok), false, CapAction.Dismiss)
+        val link = m.link
+        val chips = if (link == null) listOf(ok) else listOf(
+            CapChip(ctx.getString(R.string.gedit_open), true, CapAction.Run {
+                try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+            }),
+            ok,
+        )
+        card = Cap.Say(m.title, m.line, chips, if (link == null) 12_000 else 30_000, 1)
     }
     LaunchedEffect(Unit) {
         while (true) {
