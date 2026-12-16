@@ -530,10 +530,34 @@ internal object GoogleEdit {
 
     private fun enc(range: String) = URLEncoder.encode(range, "UTF-8").replace("+", "%20")
 
+    /**
+     * A model sometimes writes a table as Markdown ("| a | b |") or as CSV instead of with tabs, and then the whole table lands in one
+     * column. The server already converts those; this is the same safety net on the phone. Text with tabs in it is left as it is.
+     */
+    fun normalizeTable(text: String): String {
+        if (text.isBlank() || text.contains('\t')) return text
+        val lines = text.split('\n')
+        if (lines.any { it.contains('|') }) {
+            val sep = Regex("^\\s*\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)*\\|?\\s*$")
+            return lines.filter { !sep.matches(it) }.joinToString("\n") { l ->
+                var s = l.trim()
+                if (s.startsWith("|")) s = s.drop(1)
+                if (s.endsWith("|")) s = s.dropLast(1)
+                s.split('|').joinToString("\t") { it.trim() }
+            }
+        }
+        val rows = lines.filter { it.isNotBlank() }
+        val commas = rows.map { r -> r.count { it == ',' } }
+        if (rows.size >= 2 && commas[0] >= 1 && commas.all { it == commas[0] }) {
+            return lines.joinToString("\n") { l -> l.split(',').joinToString("\t") { it.trim() } }
+        }
+        return text
+    }
+
     /** Tab-separated lines into the rows Sheets wants. */
     private fun rows(text: String): JSONArray {
         val out = JSONArray()
-        for (line in text.split('\n')) {
+        for (line in normalizeTable(text).split('\n')) {
             val row = JSONArray()
             for (cell in line.trimEnd('\r').split('\t')) row.put(cell)
             out.put(row)
