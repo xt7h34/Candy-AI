@@ -4,8 +4,8 @@
     <string name="whats_new_1">📎 A new "+" menu: camera and files, and your latest photos right inside the app, several at once with a tap.</string>
     <string name="whats_new_2">📄 Candy reads almost any file: PDF (even scanned), Word, Excel, zip archives and code, transcribes audio and describes short videos.</string>
     <string name="whats_new_3">🔗 Paste any link and Candy opens and reads it: pages, PDFs, YouTube and Google files.</string>
-    <string name="whats_new_4">🔌 "Connections" in the settings: connect Google and Candy reads and edits your Docs, Sheets and Slides, makes new presentations, documents and sheets by herself (no card if you like), and works with your Calendar and Tasks.</string>
+    <string name="whats_new_4">🔌 "Connections" in the settings: connect Google and Candy works in your files (Docs, Sheets, Slides), your Calendar, Tasks, Drive and Gmail. She reads, edits, adds and makes new things by herself.</string>
     <string name="whats_new_5">💊 Try telling her: "send me one on the capsule...". Candy now knows her own app and settings and can explain any feature.</string>
-    <string name="whats_new_6">⚙️ You decide: Google files or artifacts, with no card or with one, and whether a new file opens by itself or shows a button on the capsule. Changing or deleting something always asks.</string>
+    <string name="whats_new_6">⚙️ You decide: Google file or artifact, a card or no asking. Only something new can be made without a card. Reading mail and Drive, editing, deleting and sending always use a card, and your mail and Drive content is processed by Claude only.</string>
     <string name="whats_new_ok">Got it</string>
 </resources>

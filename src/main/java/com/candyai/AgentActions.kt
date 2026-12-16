@@ -337,7 +337,7 @@ private fun ContactResolver(a: AgentAction, onResult: (AgentAction?) -> Unit) {
 
 /** The confirmation card: one action at a time. A kind the person allowed with "don't ask again" runs straight away. */
 @Composable
-fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
+fun ActionConfirm(actions: List<AgentAction>, onFollowUp: (String, Pending) -> Unit = { _, _ -> }, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val c = LocalCandy.current
     val list = remember(actions) { actions.filter { AgentActions.valid(it) } }
@@ -352,7 +352,10 @@ fun ActionConfirm(actions: List<AgentAction>, onDone: () -> Unit) {
     var extra by remember(actions, i) { mutableStateOf("") }   // for a Google edit: what is in the cell now
     fun next() { i++ }
     fun doIt(x: AgentAction) {
-        if (x.type == "gedit") {
+        if (x.type == "gedit" && GoogleEdit.isRead(x)) {
+            // a search or a read in Drive or Gmail: after this card the result goes back to Candy as a new message
+            GoogleEdit.runRead(ctx, x, onFollowUp)
+        } else if (x.type == "gedit") {
             // a change to the person's Google file: asked first (this card), then done with their own token, outside this card
             GoogleEdit.run(ctx, x)
         } else if (!AgentActions.run(ctx, x)) Toast.makeText(ctx, R.string.agent_failed, Toast.LENGTH_SHORT).show()

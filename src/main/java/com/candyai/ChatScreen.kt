@@ -1165,7 +1165,13 @@ fun ChatScreen(
     }
 
     reminderAsk?.let { a -> NoteReminderFlow(a, onFinished = { reminderAsk = null }) }
-    if (agentActions.isNotEmpty()) ActionConfirm(agentActions) { agentActions = emptyList() }
+    if (agentActions.isNotEmpty()) {
+        ActionConfirm(
+            agentActions,
+            // what a Drive or Gmail read found goes to Candy as a new message (it appears in the chat with its attachment)
+            onFollowUp = { text, att -> pending.add(att); sendText(text, false) },
+        ) { agentActions = emptyList() }
+    }
 
     whyFor?.let { id -> WhyDialog(id) { whyFor = null } }
     shareUpTo?.let { upto ->

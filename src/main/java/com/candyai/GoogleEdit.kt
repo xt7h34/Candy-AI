@@ -63,10 +63,60 @@ internal object GoogleEdit {
         }
     }
 
+    /**
+     * A read (Drive or Gmail search, or opening one file or message) after the person approved the card. It runs in the app's own scope,
+     * and the result is handed back through [onResult] as the text of a new message plus what was read, which goes to Candy.
+     */
+    fun runRead(ctx: Context, a: AgentAction, onResult: (String, Pending) -> Unit) {
+        val app = ctx.applicationContext
+        Toast.makeText(app, R.string.gedit_working, Toast.LENGTH_SHORT).show()
+        appScope.launch {
+            try {
+                val (text, pending) = when (a.arg(0)) {
+                    "drive_search" -> {
+                        val r = GoogleDrive.search(app, a.arg(1), a.arg(2))
+                        app.getString(R.string.gedit_read_search_drive, a.arg(1).ifBlank { a.arg(2) }) to textAtt("درايف: نتيجة البحث", r)
+                    }
+                    "drive_read" -> {
+                        val r = GoogleDrive.read(app, a.arg(1))
+                        app.getString(R.string.gedit_read_file, r.title) to (r.file ?: textAtt("درايف: ${r.title}", "${r.title}\n\n${r.text.orEmpty()}"))
+                    }
+                    "mail_search" -> {
+                        val r = GoogleMail.search(app, a.arg(1))
+                        app.getString(R.string.gedit_read_search_mail, a.arg(1)) to textAtt("إيميل: نتيجة البحث", r)
+                    }
+                    else -> {
+                        val r = GoogleMail.read(app, a.arg(1))
+                        app.getString(R.string.gedit_read_mail, r.subject) to textAtt("إيميل: ${r.subject}", r.text)
+                    }
+                }
+                onResult(text, pending)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: GoogleDocs.Failure) {
+                Log.w("GoogleEdit", "read failed: ${e.reason}")
+                Toast.makeText(app, errorText(app, e), Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Log.w("GoogleEdit", "read failed", e)
+                Toast.makeText(app, app.getString(R.string.gedit_err_exc, e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: "")), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun textAtt(name: String, body: String) =
+        Pending("text", "text/plain", name.take(80), android.util.Base64.encodeToString(body.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP), null)
+
     val FILE_OPS = setOf("doc_append", "doc_replace", "doc_new", "sheet_set", "sheet_append", "sheet_new", "slide_add", "slide_replace", "slide_new")
     val CAL_OPS = setOf("cal_add", "cal_edit", "cal_delete")
     val TASK_OPS = setOf("task_add", "task_edit", "task_done", "task_delete")
-    val OPS = FILE_OPS + CAL_OPS + TASK_OPS
+    val DRIVE_READ = setOf("drive_search", "drive_read")
+    val DRIVE_WRITE = setOf("drive_new_file", "drive_new_folder", "drive_rename", "drive_move", "drive_copy", "drive_trash")
+    val MAIL_READ = setOf("mail_search", "mail_read")
+    val MAIL_WRITE = setOf("mail_draft", "mail_send", "mail_reply", "mail_trash", "mail_archive")
+    val OPS = FILE_OPS + CAL_OPS + TASK_OPS + DRIVE_READ + DRIVE_WRITE + MAIL_READ + MAIL_WRITE
+
+    /** Reading Drive or Gmail: asks first, then the result goes back to Candy as a new message. */
+    fun isRead(a: AgentAction): Boolean = a.type == "gedit" && (a.arg(0) in DRIVE_READ || a.arg(0) in MAIL_READ)
 
     /** The "key: value" lines of an event or a task ("start: 2026-12-20T15:00"). */
     fun fields(body: String): Map<String, String> {
@@ -92,6 +142,8 @@ internal object GoogleEdit {
             op.endsWith("_new") -> Store.linkGoogle && Store.gCreateGoogle
             op == "cal_add" -> Store.linkCalendar && fields(a.arg(3))["guests"].isNullOrBlank()
             op == "task_add" -> Store.linkTasks
+            op == "drive_new_file" || op == "drive_new_folder" -> Store.linkDrive >= 2
+            op == "mail_draft" -> Store.linkMail >= 2   // a draft is not sent, so it is safe to make at once
             else -> false
         }
     }
@@ -99,6 +151,27 @@ internal object GoogleEdit {
     fun isValid(a: AgentAction): Boolean {
         val op = a.arg(0)
         if (op !in OPS) return false
+        if (op in DRIVE_READ || op in DRIVE_WRITE) {
+            if (Store.linkDrive < (if (op in DRIVE_WRITE) 2 else 1)) return false
+            return when (op) {
+                "drive_search" -> a.arg(1).isNotBlank() || a.arg(2).isNotBlank()
+                "drive_new_file" -> a.arg(2).isNotBlank() && a.arg(3).isNotBlank()
+                "drive_new_folder" -> a.arg(2).isNotBlank()
+                "drive_rename" -> a.arg(1).isNotBlank() && a.arg(2).isNotBlank()
+                "drive_move" -> a.arg(1).isNotBlank() && !fields(a.arg(3))["to"].isNullOrBlank()
+                else -> a.arg(1).isNotBlank()   // drive_read, drive_copy, drive_trash
+            }
+        }
+        if (op in MAIL_READ || op in MAIL_WRITE) {
+            if (Store.linkMail < (if (op in MAIL_WRITE) 2 else 1)) return false
+            val (to, _, text) = GoogleMail.splitCompose(a.args.getOrNull(3).orEmpty())
+            return when (op) {
+                "mail_search" -> a.arg(1).isNotBlank()
+                "mail_draft", "mail_send" -> to.isNotBlank() && a.arg(2).isNotBlank() && text.isNotBlank()
+                "mail_reply" -> a.arg(1).isNotBlank() && text.isNotBlank()
+                else -> a.arg(1).isNotBlank()   // mail_read, mail_trash, mail_archive
+            }
+        }
         if (op in CAL_OPS) return when (op) {
             "cal_add" -> a.arg(2).isNotBlank() && fields(a.arg(3)).let { it.containsKey("start") || it.containsKey("date") }
             "cal_edit" -> a.arg(1).isNotBlank() && (a.arg(2).isNotBlank() || a.arg(3).isNotBlank())
@@ -122,6 +195,44 @@ internal object GoogleEdit {
 
     /** The card's sentence for the person: what is about to change, with a short preview of the new text. */
     fun describe(ctx: Context, a: AgentAction): String {
+        val op = a.arg(0)
+        if (op in DRIVE_READ || op in DRIVE_WRITE || op in MAIL_READ || op in MAIL_WRITE) {
+            val head = ctx.getString(when (op) {
+                "drive_search" -> R.string.gedit_drive_search
+                "drive_read" -> R.string.gedit_drive_read
+                "drive_new_file" -> R.string.gedit_drive_new_file
+                "drive_new_folder" -> R.string.gedit_drive_new_folder
+                "drive_rename" -> R.string.gedit_drive_rename
+                "drive_move" -> R.string.gedit_drive_move
+                "drive_copy" -> R.string.gedit_drive_copy
+                "drive_trash" -> R.string.gedit_drive_trash
+                "mail_search" -> R.string.gedit_mail_search
+                "mail_read" -> R.string.gedit_mail_read
+                "mail_draft" -> R.string.gedit_mail_draft
+                "mail_send" -> R.string.gedit_mail_send
+                "mail_reply" -> R.string.gedit_mail_reply
+                "mail_trash" -> R.string.gedit_mail_trash
+                else -> R.string.gedit_mail_archive
+            })
+            val f = fields(a.arg(3))
+            val what = when (op) {
+                "drive_search" -> "«${a.arg(1).ifBlank { a.arg(2) }}»"
+                "mail_search" -> "«${a.arg(1)}»"
+                "drive_new_file" -> "«${a.arg(2)}»\n" + a.arg(3).take(300)
+                "drive_move" -> "«${a.arg(2)}»  ←  «${f["to_name"].orEmpty().ifBlank { f["to"].orEmpty() }}»"
+                "drive_rename" -> "«${f["was"].orEmpty().ifBlank { a.arg(1) }}»  ←  «${a.arg(2)}»"
+                "mail_draft", "mail_send", "mail_reply" -> {
+                    val (to, cc, text) = GoogleMail.splitCompose(a.args.getOrNull(3).orEmpty())
+                    (if (to.isNotBlank()) ctx.getString(R.string.gedit_mail_to, to) + "\n" else "") +
+                        (if (cc.isNotBlank()) ctx.getString(R.string.gedit_mail_cc, cc) + "\n" else "") +
+                        (if (a.arg(2).isNotBlank()) ctx.getString(R.string.gedit_mail_subject, a.arg(2)) + "\n\n" else "\n") + text.take(1500)
+                }
+                "mail_trash", "mail_archive" -> "«${a.arg(2)}»" + (f["from"]?.takeIf { it.isNotBlank() }?.let { "\n" + it } ?: "")
+                else -> "«${a.arg(2).ifBlank { a.arg(1) }}»"
+            }
+            val warn = if (op == "mail_send" || op == "mail_reply") "\n\n" + ctx.getString(R.string.gedit_mail_send_warn) else ""
+            return "$head\n\n$what$warn"
+        }
         if (a.arg(0) in CAL_OPS || a.arg(0) in TASK_OPS) {
             val head = ctx.getString(
                 when (a.arg(0)) {
@@ -190,6 +301,8 @@ internal object GoogleEdit {
 
     /** Does it with the person's own token. Throws [GoogleDocs.Failure] when Google says no. */
     suspend fun perform(ctx: Context, a: AgentAction): Done = withContext(Dispatchers.IO) {
+        if (a.arg(0) in DRIVE_WRITE) return@withContext GoogleDrive.manage(ctx, a)
+        if (a.arg(0) in MAIL_WRITE) return@withContext GoogleMail.manage(ctx, a)
         if (a.arg(0) in CAL_OPS) return@withContext calendar(ctx, a)
         if (a.arg(0) in TASK_OPS) return@withContext tasks(ctx, a)
         val token = Integrations.googleToken(ctx) ?: throw GoogleDocs.Failure("reconnect")
@@ -263,6 +376,7 @@ internal object GoogleEdit {
         f.reason == "no_access" -> ctx.getString(R.string.gedit_err_access)
         f.reason == "nothing_found" -> ctx.getString(R.string.gedit_err_nothing)
         f.reason == "not_found" -> ctx.getString(R.string.gedit_err_notfound)
+        f.reason == "too_large" -> ctx.getString(R.string.gedit_err_large)
         f.reason.startsWith("bad_request:") -> ctx.getString(R.string.gedit_err_bad, f.reason.removePrefix("bad_request:"))
         else -> ctx.getString(R.string.gedit_err_http, f.reason)
     }

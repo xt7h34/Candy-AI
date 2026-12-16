@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Phonelink
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -52,10 +54,30 @@ internal object Integrations {
     const val SLIDES = "https://www.googleapis.com/auth/presentations"
     const val CALENDAR = "https://www.googleapis.com/auth/calendar.events"
     const val TASKS = "https://www.googleapis.com/auth/tasks"
+    const val DRIVE_READ = "https://www.googleapis.com/auth/drive.readonly"
+    const val DRIVE_FULL = "https://www.googleapis.com/auth/drive"
+    const val MAIL_READ = "https://www.googleapis.com/auth/gmail.readonly"
+    const val MAIL_FULL = "https://www.googleapis.com/auth/gmail.modify"   // read, draft, send, archive, trash; never deletes for good
 
-    fun scopes(service: String): List<Scope> = when (service) {
+    /** Drive and Gmail come in two levels: 1 = read only, 2 = read and change. The scopes follow the level. */
+    fun levelOf(service: String): Int = when (service) {
+        "drive" -> Store.linkDrive
+        "gmail" -> Store.linkMail
+        else -> 0
+    }
+
+    fun setLevel(service: String, level: Int) {
+        when (service) {
+            "drive" -> Store.linkDrive = level
+            "gmail" -> Store.linkMail = level
+        }
+    }
+
+    fun scopes(service: String, level: Int = levelOf(service)): List<Scope> = when (service) {
         "calendar" -> listOf(Scope(CALENDAR))
         "tasks" -> listOf(Scope(TASKS))
+        "drive" -> listOf(Scope(if (level >= 2) DRIVE_FULL else DRIVE_READ))
+        "gmail" -> listOf(Scope(if (level >= 2) MAIL_FULL else MAIL_READ))
         else -> listOf(Scope(DOCS), Scope(SHEETS), Scope(SLIDES))
     }
 
@@ -93,6 +115,8 @@ internal object GoogleLink {
         .put("files", Store.linkGoogle)
         .put("cal", Store.linkCalendar)
         .put("tasks", Store.linkTasks)
+        .put("drive", Store.linkDrive)
+        .put("mail", Store.linkMail)
         .put("create", if (Store.gCreateGoogle) "google" else "artifact")
         .put("auto", Store.gAutoCreate)
 }
@@ -155,6 +179,74 @@ private fun GoogleServiceRow(
     )
 }
 
+/** Drive or Gmail on the "Connections" page: connect (read only), and a switch for the wider permission (change things). */
+@Composable
+private fun GoogleLevelRows(
+    service: String, title: Int, hintOff: Int, hintRead: Int, hintManage: Int, manageTitle: Int, manageHint: Int,
+    icon: ImageVector, level: Int, onLevel: (Int) -> Unit, onMessage: (String) -> Unit,
+) {
+    val c = LocalCandy.current
+    val ctx = LocalContext.current
+    var busy by remember { mutableStateOf(false) }
+    var target by remember { mutableIntStateOf(1) }
+
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
+        busy = false
+        if (res.resultCode == Activity.RESULT_OK) {
+            try {
+                val r = Identity.getAuthorizationClient(ctx).getAuthorizationResultFromIntent(res.data)
+                if (r.accessToken != null) { Integrations.setLevel(service, target); onLevel(target); onMessage("") }
+            } catch (_: Exception) {
+                onMessage(ctx.getString(R.string.link_fail))
+            }
+        }
+    }
+
+    fun request(wanted: Int) {
+        busy = true
+        target = wanted
+        onMessage("")
+        val req = AuthorizationRequest.builder().setRequestedScopes(Integrations.scopes(service, wanted)).build()
+        Identity.getAuthorizationClient(ctx).authorize(req)
+            .addOnSuccessListener { r ->
+                val pi = r.pendingIntent
+                if (r.hasResolution() && pi != null) {
+                    consent.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                } else {
+                    busy = false
+                    if (r.accessToken != null) { Integrations.setLevel(service, wanted); onLevel(wanted) }
+                }
+            }
+            .addOnFailureListener { busy = false; onMessage(ctx.getString(R.string.link_fail)) }
+    }
+
+    SettingRow(
+        title = stringResource(title),
+        hint = stringResource(when (level) { 0 -> hintOff; 1 -> hintRead; else -> hintManage }),
+        leading = { Icon(icon, null, tint = c.cta, modifier = Modifier.size(28.dp)) },
+        trailing = {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(22.dp), color = c.cta, strokeWidth = 2.dp)
+            } else {
+                TextButton(onClick = {
+                    if (level >= 1) { Integrations.setLevel(service, 0); onLevel(0); onMessage(ctx.getString(R.string.link_disconnected)) } else request(1)
+                }) {
+                    Text(stringResource(if (level >= 1) R.string.link_disconnect else R.string.link_connect), color = c.userBubble)
+                }
+            }
+        },
+    )
+    if (level >= 1) {
+        SettingDivider()
+        SettingRow(
+            title = stringResource(manageTitle),
+            hint = stringResource(manageHint),
+            onClick = { if (!busy) { if (level >= 2) { Integrations.setLevel(service, 1); onLevel(1) } else request(2) } },
+            trailing = { Switch(checked = level >= 2, onCheckedChange = null) },
+        )
+    }
+}
+
 /** The "Connections" page of the settings. */
 @Composable
 internal fun LinksPage() {
@@ -162,6 +254,8 @@ internal fun LinksPage() {
     var files by remember { mutableStateOf(Store.linkGoogle) }
     var calendar by remember { mutableStateOf(Store.linkCalendar) }
     var tasks by remember { mutableStateOf(Store.linkTasks) }
+    var drive by remember { mutableIntStateOf(Store.linkDrive) }
+    var mail by remember { mutableIntStateOf(Store.linkMail) }
     var phoneRead by remember { mutableStateOf(Store.linkPhoneRead) }
     var createGoogle by remember { mutableStateOf(Store.gCreateGoogle) }
     var auto by remember { mutableStateOf(Store.gAutoCreate) }
@@ -177,12 +271,17 @@ internal fun LinksPage() {
             GoogleServiceRow("calendar", R.string.link_calendar, R.string.link_calendar_hint, R.string.link_calendar_on, Icons.Rounded.Event, calendar, { calendar = it }, { message = it })
             SettingDivider()
             GoogleServiceRow("tasks", R.string.link_tasks, R.string.link_tasks_hint, R.string.link_tasks_on, Icons.Rounded.Checklist, tasks, { tasks = it }, { message = it })
+            SettingDivider()
+            GoogleLevelRows("drive", R.string.link_drive, R.string.link_drive_hint, R.string.link_drive_read_on, R.string.link_drive_manage_on, R.string.link_drive_manage, R.string.link_drive_manage_hint, Icons.Rounded.Folder, drive, { drive = it }, { message = it })
+            SettingDivider()
+            GoogleLevelRows("gmail", R.string.link_mail, R.string.link_mail_hint, R.string.link_mail_read_on, R.string.link_mail_manage_on, R.string.link_mail_manage, R.string.link_mail_manage_hint, Icons.Rounded.Email, mail, { mail = it }, { message = it })
         }
+        Text(stringResource(R.string.link_private_note), color = c.subtext, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
         if (message.isNotEmpty()) Text(message, color = c.subtext, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
         Text(stringResource(R.string.link_privacy), color = c.subtext, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
     }
 
-    if (files || calendar || tasks) {
+    if (files || calendar || tasks || drive >= 2 || mail >= 2) {
         SettingsSection(stringResource(R.string.link_create_title)) {
             SettingsRows {
                 if (files) {

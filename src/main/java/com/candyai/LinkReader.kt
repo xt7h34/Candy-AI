@@ -168,6 +168,63 @@ internal object GoogleDocs {
         }
     }
 
+    /** What Google's answer means for the person (the same mapping for every call). */
+    fun failureFor(code: Int, text: String): Failure = when (code) {
+        401 -> Failure("reconnect")
+        403 -> Failure("no_access")
+        404 -> Failure("not_found")
+        400 -> Failure("bad_request:" + (try { JSONObject(text).optJSONObject("error")?.optString("message") } catch (_: Exception) { null }).orEmpty().take(160))
+        else -> Failure("http_$code")
+    }
+
+    /** A raw GET (file contents or an export), up to [maxBytes]. */
+    fun download(token: String, url: String, maxBytes: Int): ByteArray {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "GET"
+            c.connectTimeout = 15_000
+            c.readTimeout = 60_000
+            c.setRequestProperty("Authorization", "Bearer $token")
+            val code = c.responseCode
+            if (code !in 200..299) throw failureFor(code, c.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            val out = java.io.ByteArrayOutputStream()
+            c.inputStream.use { ins ->
+                val buf = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val n = ins.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > maxBytes) throw Failure("too_large")
+                    out.write(buf, 0, n)
+                }
+            }
+            return out.toByteArray()
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    /** A POST with a body that is not JSON (a file upload). */
+    fun upload(token: String, url: String, contentType: String, body: ByteArray): JSONObject {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"
+            c.connectTimeout = 15_000
+            c.readTimeout = 60_000
+            c.doOutput = true
+            c.setRequestProperty("Authorization", "Bearer $token")
+            c.setRequestProperty("Content-Type", contentType)
+            c.outputStream.use { it.write(body) }
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw failureFor(code, text)
+            return if (text.isBlank()) JSONObject() else JSONObject(text)
+        } finally {
+            c.disconnect()
+        }
+    }
+
     /** The file id and kind ("document", "spreadsheets", "presentation") of a Google file link. */
     fun parse(url: String): Pair<String, String>? = FILE.find(url)?.let { it.groupValues[1] to it.groupValues[2] }
 

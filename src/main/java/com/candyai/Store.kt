@@ -194,6 +194,15 @@ object Store {
         get() = sp.getBoolean("link_tasks", false)
         set(v) { sp.edit().putBoolean("link_tasks", v).apply() }
 
+    /** Google Drive and Gmail: 0 = not connected, 1 = read only, 2 = read and change (asked for separately, as a wider permission). */
+    var linkDrive: Int
+        get() = sp.getInt("link_drive", 0)
+        set(v) { sp.edit().putInt("link_drive", v).apply() }
+
+    var linkMail: Int
+        get() = sp.getInt("link_mail", 0)
+        set(v) { sp.edit().putInt("link_mail", v).apply() }
+
     /** New documents, sheets and presentations: true = real Google files (when connected), false = Candy's artifacts. */
     var gCreateGoogle: Boolean
         get() = sp.getBoolean("g_create_google", true)

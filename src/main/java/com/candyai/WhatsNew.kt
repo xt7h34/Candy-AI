@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  */
 internal object WhatsNew {
     /** Raise this number whenever the window's text changes, and only then does it show again. */
-    const val ID = 2
+    const val ID = 3
 
     @Suppress("UNUSED_PARAMETER")
     fun due(ctx: Context): Boolean = Store.whatsNewId < ID
