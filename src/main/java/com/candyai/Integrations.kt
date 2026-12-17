@@ -44,7 +44,8 @@ import kotlin.coroutines.resume
  * Calendar does not need Docs and the other way round:
  *  - "files": Docs, Sheets and Slides: she reads them, edits them and makes new ones;
  *  - "calendar": your events: she reads them and adds, changes or deletes them;
- *  - "tasks": your task list: she reads it and adds, changes, completes or deletes tasks.
+ *  - "tasks": your task list: she reads it and adds, changes, completes or deletes tasks;
+ *  - "forms": Google Forms: she makes forms and quizzes, adds questions, and reads the responses (she never deletes anything).
  * Changing or deleting something always waits for your OK on a card. The phone asks Google for a short-lived token each time
  * it needs one, and the app itself does the work: the server never gets the token and never sees your account.
  */
@@ -54,6 +55,8 @@ internal object Integrations {
     const val SLIDES = "https://www.googleapis.com/auth/presentations"
     const val CALENDAR = "https://www.googleapis.com/auth/calendar.events"
     const val TASKS = "https://www.googleapis.com/auth/tasks"
+    const val FORMS = "https://www.googleapis.com/auth/forms.body"
+    const val FORMS_RESPONSES = "https://www.googleapis.com/auth/forms.responses.readonly"
     const val DRIVE_READ = "https://www.googleapis.com/auth/drive.readonly"
     const val DRIVE_FULL = "https://www.googleapis.com/auth/drive"
     const val MAIL_READ = "https://www.googleapis.com/auth/gmail.readonly"
@@ -76,6 +79,7 @@ internal object Integrations {
     fun scopes(service: String, level: Int = levelOf(service)): List<Scope> = when (service) {
         "calendar" -> listOf(Scope(CALENDAR))
         "tasks" -> listOf(Scope(TASKS))
+        "forms" -> listOf(Scope(FORMS), Scope(FORMS_RESPONSES))
         "drive" -> listOf(Scope(if (level >= 2) DRIVE_FULL else DRIVE_READ))
         "gmail" -> listOf(Scope(if (level >= 2) MAIL_FULL else MAIL_READ))
         else -> listOf(Scope(DOCS), Scope(SHEETS), Scope(SLIDES))
@@ -97,6 +101,7 @@ internal object Integrations {
     fun isOn(service: String): Boolean = when (service) {
         "calendar" -> Store.linkCalendar
         "tasks" -> Store.linkTasks
+        "forms" -> Store.linkForms
         else -> Store.linkGoogle
     }
 
@@ -104,6 +109,7 @@ internal object Integrations {
         when (service) {
             "calendar" -> Store.linkCalendar = on
             "tasks" -> Store.linkTasks = on
+            "forms" -> Store.linkForms = on
             else -> Store.linkGoogle = on
         }
     }
@@ -115,6 +121,7 @@ internal object GoogleLink {
         .put("files", Store.linkGoogle)
         .put("cal", Store.linkCalendar)
         .put("tasks", Store.linkTasks)
+        .put("forms", Store.linkForms)
         .put("drive", Store.linkDrive)
         .put("mail", Store.linkMail)
         .put("create", if (Store.gCreateGoogle) "google" else "artifact")
@@ -254,6 +261,7 @@ internal fun LinksPage() {
     var files by remember { mutableStateOf(Store.linkGoogle) }
     var calendar by remember { mutableStateOf(Store.linkCalendar) }
     var tasks by remember { mutableStateOf(Store.linkTasks) }
+    var forms by remember { mutableStateOf(Store.linkForms) }
     var drive by remember { mutableIntStateOf(Store.linkDrive) }
     var mail by remember { mutableIntStateOf(Store.linkMail) }
     var phoneRead by remember { mutableStateOf(Store.linkPhoneRead) }
@@ -272,6 +280,8 @@ internal fun LinksPage() {
             SettingDivider()
             GoogleServiceRow("tasks", R.string.link_tasks, R.string.link_tasks_hint, R.string.link_tasks_on, Icons.Rounded.Checklist, tasks, { tasks = it }, { message = it })
             SettingDivider()
+            GoogleServiceRow("forms", R.string.link_forms, R.string.link_forms_hint, R.string.link_forms_on, Icons.Rounded.Checklist, forms, { forms = it }, { message = it })
+            SettingDivider()
             GoogleLevelRows("drive", R.string.link_drive, R.string.link_drive_hint, R.string.link_drive_read_on, R.string.link_drive_manage_on, R.string.link_drive_manage, R.string.link_drive_manage_hint, Icons.Rounded.Folder, drive, { drive = it }, { message = it })
             SettingDivider()
             GoogleLevelRows("gmail", R.string.link_mail, R.string.link_mail_hint, R.string.link_mail_read_on, R.string.link_mail_manage_on, R.string.link_mail_manage, R.string.link_mail_manage_hint, Icons.Rounded.Email, mail, { mail = it }, { message = it })
@@ -281,7 +291,7 @@ internal fun LinksPage() {
         Text(stringResource(R.string.link_privacy), color = c.subtext, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
     }
 
-    if (files || calendar || tasks || drive >= 2 || mail >= 2) {
+    if (files || calendar || tasks || forms || drive >= 2 || mail >= 2) {
         SettingsSection(stringResource(R.string.link_create_title)) {
             SettingsRows {
                 if (files) {

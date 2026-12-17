@@ -67,6 +67,9 @@ object AgentActions {
 
     private fun isHttps(s: String) = Regex("^https://\\S+$", RegexOption.IGNORE_CASE).matches(s.trim())
 
+    /** Never run without the card, and never offered "don't ask again": Google changes, a change of an app setting, and a report to the developer. */
+    fun alwaysAsk(a: AgentAction): Boolean = a.type == "gedit" || a.type == "toggle" || a.type == "report"
+
     /** The kinds the person can allow without asking (Settings → agent). */
     val GROUPS = listOf("clock", "calendar", "phone", "sms", "open", "agent")
 
@@ -93,6 +96,8 @@ object AgentActions {
         "settings" -> a.arg(0).isNotBlank()
         "capsule" -> a.arg(0).isNotBlank()
         "gedit" -> GoogleEdit.isValid(a)
+        "toggle" -> AppSettings.isValid(a)
+        "report" -> a.arg(0).length >= 5
         else -> false
     }
 
@@ -117,6 +122,8 @@ object AgentActions {
         "settings" -> ctx.getString(R.string.agent_settings_open, a.arg(0))
         "capsule" -> a.arg(0)
         "gedit" -> GoogleEdit.describe(ctx, a)
+        "toggle" -> AppSettings.describe(a)
+        "report" -> ctx.getString(R.string.agent_report_card, a.arg(0).take(600))
         else -> a.type
     }
 
@@ -162,6 +169,8 @@ object AgentActions {
         "open" -> openApp(ctx, a.arg(0)) || (settingsAction(a.arg(0)) != null && openSettings(ctx, a.arg(0)))
         "agent" -> startAgent(ctx, a.arg(0))
         "settings" -> openSettings(ctx, a.arg(0))
+        "toggle" -> AppSettings.apply(a.arg(0), a.arg(1)).also { if (it) Toast.makeText(ctx, R.string.agent_toggle_done, Toast.LENGTH_SHORT).show() }
+        "report" -> DevReport.send(ctx, a.arg(0))
         "url" -> go(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(a.arg(0))))
         "map" -> go(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.arg(0)))))
         "search" -> go(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(a.arg(0)))))
@@ -379,7 +388,7 @@ fun ActionConfirm(actions: List<AgentAction>, onFollowUp: (String, Pending) -> U
     when {
         ready == null && a.needsContact() -> ContactResolver(a) { r -> if (r == null) { next() } else { cur = r } }
         ready == null -> LaunchedEffect(a) { cur = a }
-        ready.type != "gedit" && AgentActions.group(ready) in Store.autoActions -> LaunchedEffect(ready) { perform(ready) }
+        !AgentActions.alwaysAsk(ready) && AgentActions.group(ready) in Store.autoActions -> LaunchedEffect(ready) { perform(ready) }
         else -> AlertDialog(
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { onDone() },
@@ -398,7 +407,7 @@ fun ActionConfirm(actions: List<AgentAction>, onFollowUp: (String, Pending) -> U
                             style = TextStyle(textDirection = TextDirection.Content),
                         )
                     }
-                    if (ready.type != "gedit") {
+                    if (!AgentActions.alwaysAsk(ready)) {
                         Row(
                             Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).clickable { dontAsk = !dontAsk },
                             verticalAlignment = Alignment.CenterVertically,
@@ -411,7 +420,7 @@ fun ActionConfirm(actions: List<AgentAction>, onFollowUp: (String, Pending) -> U
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (dontAsk && ready.type != "gedit") Store.autoActions = Store.autoActions + AgentActions.group(ready)
+                    if (dontAsk && !AgentActions.alwaysAsk(ready)) Store.autoActions = Store.autoActions + AgentActions.group(ready)
                     perform(ready)
                 }) { Text(stringResource(R.string.agent_do), color = c.userBubble, fontWeight = FontWeight.Bold) }
             },

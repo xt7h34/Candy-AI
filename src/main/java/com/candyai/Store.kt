@@ -194,6 +194,16 @@ object Store {
         get() = sp.getBoolean("link_tasks", false)
         set(v) { sp.edit().putBoolean("link_tasks", v).apply() }
 
+    /** Google Forms connection (forms and quizzes: make them, add questions, read the responses). */
+    var linkForms: Boolean
+        get() = sp.getBoolean("link_forms", false)
+        set(v) { sp.edit().putBoolean("link_forms", v).apply() }
+
+    /** The last thing that failed in a Google action or a report, with its time: added to a report Candy sends to the developer. Never holds a chat. */
+    var lastError: String
+        get() = if (System.currentTimeMillis() - sp.getLong("last_error_at", 0L) < 24 * 3600_000L) sp.getString("last_error", "") ?: "" else ""
+        set(v) { sp.edit().putString("last_error", v.take(300)).putLong("last_error_at", System.currentTimeMillis()).apply() }
+
     /** Google Drive and Gmail: 0 = not connected, 1 = read only, 2 = read and change (asked for separately, as a wider permission). */
     var linkDrive: Int
         get() = sp.getInt("link_drive", 0)

@@ -54,10 +54,10 @@ internal object GoogleEdit {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GoogleDocs.Failure) {
-                Log.w("GoogleEdit", "failed: ${e.reason}")
+                Log.w("GoogleEdit", "failed: ${e.reason}"); Store.lastError = "${a.arg(0)}: ${e.reason.take(120)}"
                 Toast.makeText(app, errorText(app, e), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Log.w("GoogleEdit", "failed", e)
+                Log.w("GoogleEdit", "failed", e); Store.lastError = "${a.arg(0)}: ${e.javaClass.simpleName}"
                 Toast.makeText(app, app.getString(R.string.gedit_err_exc, e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: "")), Toast.LENGTH_LONG).show()
             }
         }
@@ -85,6 +85,10 @@ internal object GoogleEdit {
                         val r = GoogleMail.search(app, a.arg(1))
                         app.getString(R.string.gedit_read_search_mail, a.arg(1)) to textAtt("إيميل: نتيجة البحث", r)
                     }
+                    "form_read" -> {
+                        val (t, body) = GoogleForms.read(app, a.arg(1))
+                        app.getString(R.string.gedit_read_form, t) to textAtt("فورم: $t", body)
+                    }
                     else -> {
                         val r = GoogleMail.read(app, a.arg(1))
                         app.getString(R.string.gedit_read_mail, r.subject) to textAtt("إيميل: ${r.subject}", r.text)
@@ -94,10 +98,10 @@ internal object GoogleEdit {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GoogleDocs.Failure) {
-                Log.w("GoogleEdit", "read failed: ${e.reason}")
+                Log.w("GoogleEdit", "read failed: ${e.reason}"); Store.lastError = "${a.arg(0)}: ${e.reason.take(120)}"
                 Toast.makeText(app, errorText(app, e), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Log.w("GoogleEdit", "read failed", e)
+                Log.w("GoogleEdit", "read failed", e); Store.lastError = "${a.arg(0)}: ${e.javaClass.simpleName}"
                 Toast.makeText(app, app.getString(R.string.gedit_err_exc, e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: "")), Toast.LENGTH_LONG).show()
             }
         }
@@ -113,10 +117,12 @@ internal object GoogleEdit {
     val DRIVE_WRITE = setOf("drive_new_file", "drive_new_folder", "drive_rename", "drive_move", "drive_copy", "drive_trash")
     val MAIL_READ = setOf("mail_search", "mail_read")
     val MAIL_WRITE = setOf("mail_draft", "mail_send", "mail_reply", "mail_trash", "mail_archive")
-    val OPS = FILE_OPS + CAL_OPS + TASK_OPS + DRIVE_READ + DRIVE_WRITE + MAIL_READ + MAIL_WRITE
+    val FORM_READ = setOf("form_read")
+    val FORM_WRITE = setOf("form_new", "form_add", "form_edit")
+    val OPS = FILE_OPS + CAL_OPS + TASK_OPS + DRIVE_READ + DRIVE_WRITE + MAIL_READ + MAIL_WRITE + FORM_READ + FORM_WRITE
 
     /** Reading Drive or Gmail: asks first, then the result goes back to Candy as a new message. */
-    fun isRead(a: AgentAction): Boolean = a.type == "gedit" && (a.arg(0) in DRIVE_READ || a.arg(0) in MAIL_READ)
+    fun isRead(a: AgentAction): Boolean = a.type == "gedit" && (a.arg(0) in DRIVE_READ || a.arg(0) in MAIL_READ || a.arg(0) in FORM_READ)
 
     /** The "key: value" lines of an event or a task ("start: 2026-12-20T15:00"). */
     fun fields(body: String): Map<String, String> {
@@ -139,6 +145,7 @@ internal object GoogleEdit {
         if (a.type != "gedit" || !Store.gAutoCreate || !isValid(a)) return false
         val op = a.arg(0)
         return when {
+            op == "form_new" -> Store.linkForms   // a new form changes nothing that exists
             op.endsWith("_new") -> Store.linkGoogle && Store.gCreateGoogle
             op == "cal_add" -> Store.linkCalendar && fields(a.arg(3))["guests"].isNullOrBlank()
             op == "task_add" -> Store.linkTasks
@@ -151,6 +158,15 @@ internal object GoogleEdit {
     fun isValid(a: AgentAction): Boolean {
         val op = a.arg(0)
         if (op !in OPS) return false
+        if (op in FORM_READ || op in FORM_WRITE) {
+            if (!Store.linkForms) return false
+            return when (op) {
+                "form_new" -> a.arg(2).isNotBlank() && a.arg(3).isNotBlank()
+                "form_add" -> a.arg(1).isNotBlank() && a.arg(3).isNotBlank()
+                "form_edit" -> a.arg(1).isNotBlank() && a.arg(2).isNotBlank() && a.args.size > 3
+                else -> a.arg(1).isNotBlank()   // form_read
+            }
+        }
         if (op in DRIVE_READ || op in DRIVE_WRITE) {
             if (Store.linkDrive < (if (op in DRIVE_WRITE) 2 else 1)) return false
             return when (op) {
@@ -196,6 +212,22 @@ internal object GoogleEdit {
     /** The card's sentence for the person: what is about to change, with a short preview of the new text. */
     fun describe(ctx: Context, a: AgentAction): String {
         val op = a.arg(0)
+        if (op in FORM_READ || op in FORM_WRITE) {
+            val head = ctx.getString(when (op) {
+                "form_new" -> R.string.gedit_form_new
+                "form_add" -> R.string.gedit_form_add
+                "form_edit" -> R.string.gedit_form_edit
+                else -> R.string.gedit_form_read
+            })
+            val what = when (op) {
+                "form_new" -> "«${a.arg(2).take(80)}»\n" + GoogleForms.preview(a.arg(3))
+                "form_add" -> GoogleForms.preview(a.arg(3))
+                "form_edit" -> "«${a.arg(2).take(80)}»  ←  «${a.arg(3).take(120)}»"
+                else -> ""
+            }
+            val warn = if (op == "form_new" || op == "form_add") GoogleForms.problem(a.arg(3))?.let { "\n\n⚠️ $it" }.orEmpty() else ""
+            return (head + (if (what.isNotBlank()) "\n\n$what" else "") + warn).trim()
+        }
         if (op in DRIVE_READ || op in DRIVE_WRITE || op in MAIL_READ || op in MAIL_WRITE) {
             val head = ctx.getString(when (op) {
                 "drive_search" -> R.string.gedit_drive_search
@@ -301,6 +333,11 @@ internal object GoogleEdit {
 
     /** Does it with the person's own token. Throws [GoogleDocs.Failure] when Google says no. */
     suspend fun perform(ctx: Context, a: AgentAction): Done = withContext(Dispatchers.IO) {
+        when (a.arg(0)) {
+            "form_new" -> return@withContext GoogleForms.create(ctx, a.arg(2), a.arg(3))
+            "form_add" -> return@withContext GoogleForms.add(ctx, a.arg(1), a.arg(3))
+            "form_edit" -> return@withContext GoogleForms.edit(ctx, a.arg(1), a.arg(2), a.arg(3))
+        }
         if (a.arg(0) in DRIVE_WRITE) return@withContext GoogleDrive.manage(ctx, a)
         if (a.arg(0) in MAIL_WRITE) return@withContext GoogleMail.manage(ctx, a)
         if (a.arg(0) in CAL_OPS) return@withContext calendar(ctx, a)
@@ -377,6 +414,7 @@ internal object GoogleEdit {
         f.reason == "nothing_found" -> ctx.getString(R.string.gedit_err_nothing)
         f.reason == "not_found" -> ctx.getString(R.string.gedit_err_notfound)
         f.reason == "too_large" -> ctx.getString(R.string.gedit_err_large)
+        f.reason == "forms_responses" -> ctx.getString(R.string.gedit_err_forms_responses)
         f.reason.startsWith("bad_request:") -> ctx.getString(R.string.gedit_err_bad, f.reason.removePrefix("bad_request:"))
         else -> ctx.getString(R.string.gedit_err_http, f.reason)
     }

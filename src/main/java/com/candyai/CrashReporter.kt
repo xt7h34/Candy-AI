@@ -44,14 +44,17 @@ class CandyApp : Application() {
 object CrashReporter {
     private const val FILE = "last_crash.txt"
 
+    /** The first lines of every report: app version, phone and Android. No name, no account, no chat. */
+    fun header(app: Context): String = try {
+        @Suppress("DEPRECATION")
+        val pkg = app.packageManager.getPackageInfo(app.packageName, 0)
+        @Suppress("DEPRECATION")
+        val code = if (Build.VERSION.SDK_INT >= 28) pkg.longVersionCode else pkg.versionCode.toLong()
+        "version: ${pkg.versionName} ($code)\ndevice: ${Build.MANUFACTURER} ${Build.MODEL}\nandroid: ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n"
+    } catch (_: Throwable) { "version: ?\n" }
+
     fun install(app: Application) {
-        val header = try {
-            @Suppress("DEPRECATION")
-            val pkg = app.packageManager.getPackageInfo(app.packageName, 0)
-            @Suppress("DEPRECATION")
-            val code = if (Build.VERSION.SDK_INT >= 28) pkg.longVersionCode else pkg.versionCode.toLong()
-            "version: ${pkg.versionName} ($code)\ndevice: ${Build.MANUFACTURER} ${Build.MODEL}\nandroid: ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n"
-        } catch (_: Throwable) { "version: ?\n" }
+        val header = header(app)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
