@@ -417,12 +417,12 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         }
         viewJar?.let { jid ->
             Box(Modifier.fillMaxSize().screenBg()) {
-                JarViewer(jid, onBack = { viewJar = null }, onChanged = { jarsKey++ })
+                JarViewer(jid, onBack = { viewJar = null }, onChanged = { jarsKey++ }, onContinue = { conv, text -> ChatHandoff.set(conv, text); openChat(conv) })
             }
         }
         viewArtifact?.let { aid ->
             Box(Modifier.fillMaxSize().screenBg()) {
-                ArtifactViewer(aid, onBack = { viewArtifact = null }, onChanged = { artifactsKey++ })
+                ArtifactViewer(aid, onBack = { viewArtifact = null }, onChanged = { artifactsKey++ }, onContinue = { conv, text -> ChatHandoff.set(conv, text); openChat(conv) })
             }
         }
         if (memoryOpen) {

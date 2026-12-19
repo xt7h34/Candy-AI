@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -185,7 +186,7 @@ private fun zipOf(files: List<JarFile>): ByteArray {
 }
 
 @Composable
-fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
+fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onContinue: (conversationId: String?, text: String) -> Unit = { _, _ -> }) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -202,6 +203,11 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     var diffMode by remember(id) { mutableStateOf(false) }
     var prevFiles by remember(id) { mutableStateOf<List<JarFile>?>(null) }   // the version before the one on screen
     BackHandler { onBack() }
+    var running by remember(id) { mutableStateOf(false) }
+    var runLines by remember(id) { mutableStateOf<List<RunKit.RunLine>?>(null) }      // what a JavaScript file printed when it ran here
+    var runForCandy by remember(id) { mutableStateOf<List<String>>(emptyList()) }
+    var runPath by remember(id) { mutableStateOf("") }
+    var pagePreview by remember(id) { mutableStateOf<String?>(null) }                 // a page of the jar running full screen
 
     LaunchedEffect(id, reload) {
         try { jar = Api.jar(id); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
@@ -229,6 +235,27 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(j?.title ?: "", onBack) {
             if (j != null) {
+                val entry = RunKit.entryOf(files)
+                val lower = file?.path?.lowercase().orEmpty()
+                val partOfPage = entry != null && (lower.endsWith(".css") || lower.endsWith(".js") || lower.endsWith(".mjs"))
+                if (file != null && (CodeRunner.previewable(file.path) || partOfPage || CodeRunner.runnable(file.path))) {
+                    IconButton(enabled = !running, onClick = {
+                        if (CodeRunner.previewable(file.path)) pagePreview = CodeRunner.inlineAssets(files, file)
+                        else if (partOfPage && entry != null) pagePreview = CodeRunner.inlineAssets(files, entry)
+                        else {
+                            running = true
+                            runPath = file.path
+                            scope.launch {
+                                try {
+                                    val r = CodeRunner.run(ctx, files, file)
+                                    runLines = CodeRunner.panelLines(r)
+                                    runForCandy = r.forCandy(ctx)
+                                } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
+                                running = false
+                            }
+                        }
+                    }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.run_button), tint = c.subtext) }
+                }
                 IconButton(onClick = { if (file != null) copyRawText(ctx, file.content) }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.artifact_copy), tint = c.subtext) }
                 IconButton(onClick = { saver.launch("${j.title.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().ifBlank { "candy-jar" }}.zip") }) {
                     Icon(Icons.Rounded.Download, stringResource(R.string.jar_export), tint = c.subtext)
@@ -313,8 +340,22 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                     }
                     }
                 }
+                runLines?.let { rl ->
+                    RunOutputPanel(rl, onClear = { runLines = null }, onFix = { onContinue(j.conversationId.ifBlank { null }, AskKit.fixJar(ctx, j.title, j.id, runPath, runForCandy)) })
+                }
+                if (viewV == 0 && !diffMode) {
+                    ContinueBar(onSend = { reqs -> onContinue(j.conversationId.ifBlank { null }, AskKit.request(ctx, j.title, j.id, "jar", reqs)) })
+                }
             }
         }
+    }
+
+    pagePreview?.let { page ->
+        val jj = jar
+        RunScreen(jj?.title ?: "", page, onBack = { pagePreview = null }, onFix = { errors ->
+            pagePreview = null
+            if (jj != null) onContinue(jj.conversationId.ifBlank { null }, AskKit.fixPage(ctx, jj.title, jj.id, errors, "jar"))
+        })
     }
 
     if (versionsMenu && j != null) {

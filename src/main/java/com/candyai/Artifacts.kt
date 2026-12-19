@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -334,12 +336,12 @@ internal fun artifactPage(type: String, content: String, extraHead: String = "")
 }
 
 /** Lets the viewer reach the WebView that is on the screen (to turn an SVG drawing into a picture). */
-private class SandboxHolder { var view: WebView? = null }
+internal class SandboxHolder { var view: WebView? = null }
 
 /** A WebView that runs the work with JavaScript but without any way out: no network, no files, no bridge, no popups. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun SandboxView(
+internal fun SandboxView(
     type: String,
     content: String,
     modifier: Modifier,
@@ -347,6 +349,7 @@ private fun SandboxView(
     transparent: Boolean = false,
     extraHead: String = "",
     onHeight: ((Int) -> Unit)? = null,
+    onConsole: ((RunKit.RunLine) -> Unit)? = null,   // what the page prints and the errors it throws (the viewer shows them and offers "fix")
 ) {
     val page = remember(type, content, extraHead) { artifactPage(type, content, extraHead) }
     AndroidView(
@@ -373,6 +376,14 @@ private fun SandboxView(
                 @Suppress("DEPRECATION")
                 settings.allowUniversalAccessFromFileURLs = false
                 try { settings.blockNetworkLoads = true } catch (_: Exception) { }
+                if (onConsole != null) {
+                    webChromeClient = object : android.webkit.WebChromeClient() {
+                        override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                            onConsole(RunKit.RunLine(m.messageLevel().name, m.message().orEmpty(), m.lineNumber()))
+                            return true
+                        }
+                    }
+                }
                 webViewClient = object : WebViewClient() {
                     // inline widgets: ask the page how tall it is, a few times because it may still be laying out
                     override fun onPageFinished(view: WebView, url: String?) {
@@ -434,7 +445,7 @@ private fun extFor(type: String, lang: String): String = when (type) {
 }
 
 @Composable
-fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
+fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onContinue: (conversationId: String?, text: String) -> Unit = { _, _ -> }) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -449,6 +460,13 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     BackHandler { onBack() }
+
+    // what the preview printed or broke on (HTML works), and a run of a JavaScript file (code works)
+    val lines = remember(id) { mutableStateListOf<RunKit.RunLine>() }
+    var showOutput by remember(id) { mutableStateOf(false) }
+    var runLines by remember(id) { mutableStateOf<List<RunKit.RunLine>?>(null) }
+    var runForCandy by remember(id) { mutableStateOf<List<String>>(emptyList()) }
+    var running by remember(id) { mutableStateOf(false) }
 
     // an SVG drawing as a picture: saved to the gallery (1) or shared (2); it is taken from the preview that is on the screen
     val holder = remember(id) { SandboxHolder() }
@@ -479,6 +497,12 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
     }
     val a = art
     val content = if (viewV != 0 && oldContent != null) oldContent!! else a?.content ?: ""
+    LaunchedEffect(content) { lines.clear() }
+    // asks Candy (in the chat this work came from) to fix what went wrong: the errors are the message
+    fun askFix(errors: List<String>) {
+        val w = art ?: return
+        onContinue(w.conversationId.ifBlank { null }, AskKit.fixPage(ctx, w.title, w.id, errors))
+    }
     val savedMsg = stringResource(R.string.artifact_saved)
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         if (uri != null) {
@@ -494,6 +518,20 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
             if (a != null) {
                 if (a.type == "svg") {
                     IconButton(onClick = { requestCapture(1) }) { Icon(Icons.Rounded.PhotoLibrary, stringResource(R.string.img_save), tint = c.subtext) }
+                }
+                if (a.type == "code" && CodeRunner.runnable("x." + extFor(a.type, a.lang))) {
+                    IconButton(enabled = !running, onClick = {
+                        running = true
+                        scope.launch {
+                            val f = JarFile("main." + extFor(a.type, a.lang), content)
+                            try {
+                                val r = CodeRunner.run(ctx, listOf(f), f)
+                                runLines = CodeRunner.panelLines(r)
+                                runForCandy = r.forCandy(ctx)
+                            } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
+                            running = false
+                        }
+                    }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.run_button), tint = c.subtext) }
                 }
                 IconButton(onClick = { copyRawText(ctx, content) }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.artifact_copy), tint = c.subtext) }
                 IconButton(onClick = { saver.launch("${a.title.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().ifBlank { "candy" }}.${extFor(a.type, a.lang)}") }) {
@@ -567,9 +605,12 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                 if (canPreview) {
                     PillTabs(listOf(stringResource(R.string.artifact_preview), stringResource(R.string.artifact_code)), tab) { tab = it }
                 }
+                if (canPreview && tab == 0 && a.type != "svg" && lines.any { it.isError }) {
+                    RunBanner(RunKit.errorText(lines), onFix = { askFix(RunKit.errorLines(lines)) }, onShow = { showOutput = !showOutput })
+                }
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
                     if (canPreview && tab == 0) {
-                        SandboxView(a.type, content, Modifier.fillMaxSize(), holder)
+                        SandboxView(a.type, content, Modifier.fillMaxSize(), holder, onConsole = if (a.type == "svg") null else ({ l: RunKit.RunLine -> RunKit.push(lines, l) }))
                     } else {
                         // code always reads left to right, and scrolls both ways
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -580,6 +621,15 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}) {
                             }
                         }
                     }
+                }
+                if (showOutput && canPreview && tab == 0 && lines.isNotEmpty()) {
+                    RunOutputPanel(lines, onClear = { lines.clear() }, onFix = { askFix(RunKit.errorLines(lines)) })
+                }
+                runLines?.let { rl ->
+                    RunOutputPanel(rl, onClear = { runLines = null }, onFix = { askFix(runForCandy) })
+                }
+                if (viewV == 0) {
+                    ContinueBar(onSend = { reqs -> onContinue(a.conversationId.ifBlank { null }, AskKit.request(ctx, a.title, a.id, "artifact", reqs)) })
                 }
             }
         }

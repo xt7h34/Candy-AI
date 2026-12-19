@@ -113,8 +113,8 @@ class AgentStep(
 data class ArtifactItem(val id: String, val title: String, val type: String, val updatedAt: Long)
 data class JarItem(val id: String, val title: String, val files: Int, val updatedAt: Long)
 data class JarFile(val path: String, val content: String)
-data class JarFull(val id: String, val title: String, val current: Int, val files: List<JarFile>, val versions: List<Pair<Int, Long>>)
-data class ArtifactFull(val id: String, val title: String, val type: String, val lang: String, val current: Int, val content: String, val versions: List<Pair<Int, Long>>)
+data class JarFull(val id: String, val title: String, val current: Int, val files: List<JarFile>, val versions: List<Pair<Int, Long>>, val conversationId: String = "")
+data class ArtifactFull(val id: String, val title: String, val type: String, val lang: String, val current: Int, val content: String, val versions: List<Pair<Int, Long>>, val conversationId: String = "")
 /** The signed-in person: [kind] is "guest" or "google"; [gender] is "m", "f", "n" (prefers not to say) or empty (never asked). */
 data class Profile(
     val id: String, val kind: String, val name: String, val username: String, val gender: String, val avatar: Int, val email: String,
@@ -976,7 +976,7 @@ object Api {
     private fun parseArtifact(o: JSONObject): ArtifactFull {
         val vs = o.optJSONArray("versions")
         val versions = if (vs == null) emptyList() else (0 until vs.length()).map { vs.getJSONObject(it).let { v -> v.getInt("v") to v.optLong("created_at") } }
-        return ArtifactFull(o.getString("id"), o.getString("title"), o.optString("type", "code"), o.optString("lang", ""), o.optInt("current", 1), o.optString("content", ""), versions)
+        return ArtifactFull(o.getString("id"), o.getString("title"), o.optString("type", "code"), o.optString("lang", ""), o.optInt("current", 1), o.optString("content", ""), versions, if (o.isNull("conversation_id")) "" else o.optString("conversation_id", ""))
     }
 
     suspend fun artifact(id: String): ArtifactFull = parseArtifact(json("GET", "/artifacts/$id", null, 30000))
@@ -1005,7 +1005,7 @@ object Api {
         val o = json("GET", "/jars/$id", null, 30000)
         val vs = o.optJSONArray("versions")
         val versions = if (vs == null) emptyList() else (0 until vs.length()).map { vs.getJSONObject(it).let { v -> v.getInt("v") to v.optLong("created_at") } }
-        return JarFull(o.getString("id"), o.getString("title"), o.optInt("current", 1), parseJarFiles(o.optJSONArray("files")), versions)
+        return JarFull(o.getString("id"), o.getString("title"), o.optInt("current", 1), parseJarFiles(o.optJSONArray("files")), versions, if (o.isNull("conversation_id")) "" else o.optString("conversation_id", ""))
     }
 
     suspend fun jarVersion(id: String, v: Int): List<JarFile> = parseJarFiles(json("GET", "/jars/$id/versions/$v", null, 30000).optJSONArray("files"))

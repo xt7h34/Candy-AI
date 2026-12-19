@@ -12,7 +12,15 @@ object Persona {
     private val oldBlock = Regex("\\s*\\[\\[candy-style\\]\\].*?\\[\\[/candy-style\\]\\]", RegexOption.DOT_MATCHES_ALL)
 
     /** The text of a message without any old hidden instructions. */
-    fun strip(text: String): String = if (text.contains("[[candy-style]]")) oldBlock.replace(text, "").trim() else text
+    private val workMarker = Regex("\\s*\\[العمل:\\s*(?:artifact|jar):[a-z0-9]+\\]")
+
+    fun strip(text: String): String {
+        var t = text
+        if (t.contains("[[candy-style]]")) t = oldBlock.replace(t, "").trim()
+        // the line that tells the server which work or jar a message is about (added by the work's screen) is not shown
+        if (t.contains("[العمل:")) t = workMarker.replace(t, "").trim()
+        return t
+    }
 
     /** The instructions as plain sentences, or "" when everything is at its default. */
     fun compile(): String {

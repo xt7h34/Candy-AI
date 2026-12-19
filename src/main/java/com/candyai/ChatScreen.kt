@@ -433,7 +433,7 @@ fun ChatScreen(
                 sent = true
                 msgs.add(
                     AiMsg(
-                        -System.nanoTime(), "user", text, System.currentTimeMillis(),
+                        -System.nanoTime(), "user", Persona.strip(text), System.currentTimeMillis(),
                         atts = all.mapIndexed { i, p -> AttRef(-(i + 1).toLong(), p.kind, p.name, p.thumb) },
                     ),
                 )
@@ -715,6 +715,11 @@ fun ChatScreen(
     LaunchedEffect(Unit) {
         reload()
         refreshVoice()
+    }
+
+    // a message a work's screen handed over ("fix this error", or the changes asked for in its bar): sent once, when this chat is ready
+    LaunchedEffect(loading, convId) {
+        if (!loading && !sending) ChatHandoff.take(convId)?.let { sendText(it, false) }
     }
 
     LaunchedEffect(convId, shared) {
