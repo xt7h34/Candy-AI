@@ -176,6 +176,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var sugarNew by remember { mutableStateOf(false) }
     var artifactsOpen by rememberSaveable { mutableStateOf(false) }
     var viewArtifact by rememberSaveable { mutableStateOf<String?>(null) }
+    // a capsule card asked to open a tool
+    LaunchedEffect(WorkOpen.request) { WorkOpen.request?.let { viewArtifact = it; artifactsOpen = false; WorkOpen.request = null } }
     var artifactsKey by remember { mutableIntStateOf(0) }
     var jarsOpen by rememberSaveable { mutableStateOf(false) }
     var viewJar by rememberSaveable { mutableStateOf<String?>(null) }

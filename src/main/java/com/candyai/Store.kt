@@ -426,6 +426,16 @@ object Store {
     var capsuleTypeWeekly: Boolean
         get() = sp.getBoolean("capsule_t_week", false)
         set(v) { sp.edit().putBoolean("capsule_t_week", v).apply() }
+    /** A card on the capsule about a tool (html work) you use often and have not opened for a day or more. On by default. */
+    var capsuleTypeTools: Boolean
+        get() = sp.getBoolean("capsule_t_tools", true)
+        set(v) { sp.edit().putBoolean("capsule_t_tools", v).apply() }
+
+    /** When a work throws an error while it runs, ask Candy to fix it without waiting for a tap (at most twice a day for the same work). Off until you turn it on. */
+    var artifactAutoFix: Boolean
+        get() = sp.getBoolean("artifact_auto_fix", false)
+        set(v) { sp.edit().putBoolean("artifact_auto_fix", v).apply() }
+
     var weekDay: Int
         get() = sp.getInt("week_day", 5).coerceIn(1, 7)
         set(v) { sp.edit().putInt("week_day", v.coerceIn(1, 7)).apply() }

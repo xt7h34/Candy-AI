@@ -53,6 +53,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
     var tStudy by remember { mutableStateOf(Store.capsuleTypeStudy) }
     var tHoli by remember { mutableStateOf(Store.capsuleTypeHolidays) }
     var tWeekly by remember { mutableStateOf(Store.capsuleTypeWeekly) }
+    var tTools by remember { mutableStateOf(Store.capsuleTypeTools) }
     var weekDay by remember { mutableStateOf(Store.weekDay) }
     var tAbsence by remember { mutableStateOf(Store.capsuleTypeAbsence) }
     var tOcc by remember { mutableStateOf(Store.capsuleTypeOccasions) }
@@ -137,6 +138,7 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
                 LimitRow(stringResource(R.string.capsule_type_study), tStudy, { tStudy = it; Store.capsuleTypeStudy = it })
                 LimitRow(stringResource(R.string.capsule_type_holidays), tHoli, { tHoli = it; Store.capsuleTypeHolidays = it })
                 LimitRow(stringResource(R.string.capsule_type_weekly), tWeekly, { tWeekly = it; Store.capsuleTypeWeekly = it })
+                LimitRow(stringResource(R.string.capsule_type_tools), tTools, { tTools = it; Store.capsuleTypeTools = it })
                 if (tWeekly) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(6, 7, 1, 2, 3, 4, 5).forEach { d ->

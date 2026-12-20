@@ -525,6 +525,22 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
         val w = art ?: return
         onContinue(w.conversationId.ifBlank { null }, AskKit.fixPage(ctx, w.title, w.id, errors))
     }
+    // remember which tools the person opens (for the capsule card "you have not opened your tool since yesterday")
+    LaunchedEffect(a?.id) { if (a != null && a.type == "html") ToolUse.note(ctx, a.id, a.title) }
+    // automatic fixing (if turned on): the page threw an error while running, so ask Candy once; at most twice a day for the same work
+    var autoSent by remember(id, a?.current) { mutableStateOf(false) }
+    var autoFix by remember { mutableStateOf(Store.artifactAutoFix) }
+    LaunchedEffect(lines.size) {
+        val w = art ?: return@LaunchedEffect
+        if (!autoFix || autoSent || viewV != 0 || w.type != "html" || !lines.any { it.isError }) return@LaunchedEffect
+        if (!ToolUseLogic.canAutoFix(ToolUse.autoTries(ctx, w.id))) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)   // let the page finish, so one message carries all the errors
+        if (!lines.any { it.isError }) return@LaunchedEffect
+        autoSent = true
+        ToolUse.bumpAutoTries(ctx, w.id)
+        Toast.makeText(ctx, R.string.run_auto_fixing, Toast.LENGTH_LONG).show()
+        askFix(RunKit.errorLines(lines))
+    }
     val savedMsg = stringResource(R.string.artifact_saved)
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         if (uri != null) {
@@ -575,6 +591,11 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                             text = { Text(stringResource(R.string.artifact_share_png)) },
                             leadingIcon = { Icon(Icons.Rounded.Share, null) },
                             onClick = { menu = false; requestCapture(2) },
+                        )
+                        if (a.type == "html") DropdownMenuItem(
+                            text = { Text(stringResource(if (autoFix) R.string.artifact_autofix_on else R.string.artifact_autofix_off)) },
+                            leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) },
+                            onClick = { autoFix = !autoFix; Store.artifactAutoFix = autoFix; menu = false },
                         )
                         if (Store.linkDrive >= 2) DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_to_drive)) },
@@ -740,7 +761,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                 TextButton(onClick = {
                     deleting = false
                     scope.launch {
-                        try { Api.deleteArtifact(a.id); onChanged(); onBack() } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
+                        try { Api.deleteArtifact(a.id); ToolUse.forget(ctx, a.id); onChanged(); onBack() } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
                     }
                 }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },

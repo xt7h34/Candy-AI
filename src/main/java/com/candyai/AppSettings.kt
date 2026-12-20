@@ -60,6 +60,8 @@ internal object AppSettings {
         Def("capsule_occasions", "bool", "كروت الكبسولة: مناسباتي", "Cards: my occasions"),
         Def("capsule_own", "bool", "كروت الكبسولة: أسئلتي", "Cards: my questions"),
         Def("capsule_absence", "bool", "كروت الكبسولة: وحشتيني", "Cards: absence"),
+        Def("capsule_tools", "bool", "كروت الكبسولة: أدواتي (أداة بتستخدمها وما فتحتهاش)", "Cards: my tools"),
+        Def("auto_fix_works", "bool", "تصليح الأعمال تلقائيًا لما تطلّع خطأ (مرتين في اليوم للعمل)", "Fix works automatically when they error"),
         Def("capsule_weekly", "bool", "ملخص الأسبوع على الكبسولة", "Weekly summary"),
         Def("week_day", "choice", "يوم ملخص الأسبوع", "Weekly summary day", ch("1:الاتنين", "2:التلات", "3:الأربع", "4:الخميس", "5:الجمعة", "6:السبت", "7:الأحد")),
     )
@@ -146,6 +148,8 @@ internal object AppSettings {
         "capsule_occasions" -> onOff(Store.capsuleTypeOccasions)
         "capsule_own" -> onOff(Store.capsuleTypeOwn)
         "capsule_absence" -> onOff(Store.capsuleTypeAbsence)
+        "capsule_tools" -> onOff(Store.capsuleTypeTools)
+        "auto_fix_works" -> onOff(Store.artifactAutoFix)
         "capsule_weekly" -> onOff(Store.capsuleTypeWeekly)
         "week_day" -> Store.weekDay.toString()
         else -> ""
@@ -202,6 +206,8 @@ internal object AppSettings {
             "capsule_occasions" -> Store.capsuleTypeOccasions = on
             "capsule_own" -> Store.capsuleTypeOwn = on
             "capsule_absence" -> Store.capsuleTypeAbsence = on
+            "capsule_tools" -> Store.capsuleTypeTools = on
+            "auto_fix_works" -> Store.artifactAutoFix = on
             "capsule_weekly" -> Store.capsuleTypeWeekly = on
             "week_day" -> Store.weekDay = n
             else -> return false

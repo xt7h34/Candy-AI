@@ -305,6 +305,9 @@ internal object CapsuleBrain {
         // back after some days away
         if (Store.capsuleTypeAbsence && prevOpen > 0 && now - prevOpen >= 3 * 24 * 3600_000L) return shown(absence(ctx), now, today)
 
+        // a tool you use often that has been idle for a day or more (one card a day)
+        if (Store.capsuleTypeTools) ToolUse.pick(ctx)?.let { return shown(it, now, today) }
+
         val part = when (hour) {
             in 5..11 -> "m"
             in 12..16 -> "l"
