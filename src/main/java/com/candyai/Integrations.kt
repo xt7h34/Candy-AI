@@ -291,6 +291,11 @@ internal fun LinksPage() {
         Text(stringResource(R.string.link_privacy), color = c.subtext, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
     }
 
+    SettingsSection(stringResource(R.string.gh_section)) {
+        SettingsRows { GitHubRow() }
+        Text(stringResource(R.string.gh_privacy_note), color = c.subtext, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp))
+    }
+
     if (files || calendar || tasks || forms || drive >= 2 || mail >= 2) {
         SettingsSection(stringResource(R.string.link_create_title)) {
             SettingsRows {

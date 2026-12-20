@@ -145,6 +145,7 @@ fun JarsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0,
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
     var pins by remember { mutableStateOf(Pins.all(ctx)) }
+    var ghImport by remember { mutableStateOf(false) }
     BackHandler { onBack() }
     LaunchedEffect(reload, reloadKey, query) {
         if (query.isNotBlank()) kotlinx.coroutines.delay(350)   // wait for the typing to stop; the server looks inside the files too
@@ -154,6 +155,12 @@ fun JarsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0,
         ScreenHeader(stringResource(R.string.jars), onBack)
         WorkSearchField(query, { query = it }, stringResource(R.string.jars_search_hint))
         WorkFilters(listOf("all" to stringResource(R.string.works_all), "pinned" to stringResource(R.string.works_pinned)), filter, { filter = it })
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            ChipPill(stringResource(R.string.gh_import_chip), false, {
+                if (GitHubStore.connected(ctx)) ghImport = true else Toast.makeText(ctx, R.string.gh_not_connected, Toast.LENGTH_LONG).show()
+            })
+        }
+        if (ghImport) GitHubImportDialog(onImported = { newId -> ghImport = false; onOpen(newId) }, onClose = { ghImport = false })
         val list = items
         when {
             list == null && error != null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -222,6 +229,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     var runPath by remember(id) { mutableStateOf("") }
     var pagePreview by remember(id) { mutableStateOf<String?>(null) }                 // a page of the jar running full screen
     var searching by remember(id) { mutableStateOf(false) }
+    var ghPush by remember(id) { mutableStateOf(false) }
     var searchQ by remember(id) { mutableStateOf("") }
 
     LaunchedEffect(id, reload) {
@@ -279,6 +287,14 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = c.subtext) }
                     DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.gh_push_menu)) },
+                            leadingIcon = { Icon(Icons.Rounded.Download, null) },
+                            onClick = {
+                                menu = false
+                                if (GitHubStore.connected(ctx)) ghPush = true else Toast.makeText(ctx, R.string.gh_not_connected, Toast.LENGTH_LONG).show()
+                            },
+                        )
                         if (j.versions.size > 1) DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_versions)) },
                             leadingIcon = { Icon(Icons.Rounded.History, null) },
@@ -365,6 +381,8 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
             }
         }
     }
+
+    if (ghPush && j != null) GitHubPushDialog(j) { ghPush = false }
 
     if (searching) {
         val hits = remember(searchQ, files) { JarSearch.find(files, searchQ) }

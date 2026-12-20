@@ -1005,6 +1005,16 @@ object Api {
     private fun parseJarFiles(a: org.json.JSONArray?): List<JarFile> =
         if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it).let { f -> JarFile(f.getString("path"), f.optString("content", "")) } }
 
+    /** Makes a jar from ready files (from GitHub), or a new version of the jar [id]. Returns the jar's id. */
+    suspend fun importJar(title: String, files: Map<String, String>, id: String = ""): String {
+        val f = JSONObject()
+        for ((k, v) in files) f.put(k, v)
+        val o = json("POST", "/jars/import", JSONObject().put("title", title).put("files", f).put("id", id), 60000)
+        val got = o.optString("id")
+        if (got.isBlank()) throw IllegalStateException("import_empty")
+        return got
+    }
+
     suspend fun jar(id: String): JarFull {
         val o = json("GET", "/jars/$id", null, 30000)
         val vs = o.optJSONArray("versions")

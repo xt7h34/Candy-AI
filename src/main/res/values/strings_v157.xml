@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.42: ربط البراطمين بـ GitHub -->
+    <string name="gh_section">GitHub</string>
+    <string name="gh_title">GitHub (البراطمين)</string>
+    <string name="gh_hint">ارفع براطمين الأكواد على repo أو استورد مشروع منه. بيحتاج توكن بتحطه مرة واحدة.</string>
+    <string name="gh_connected">متصل كـ %1$s</string>
+    <string name="gh_connect">ربط</string>
+    <string name="gh_disconnect">فصل</string>
+    <string name="gh_disconnected">اتفصل GitHub</string>
+    <string name="gh_connect_title">ربط GitHub</string>
+    <string name="gh_connect_help">اعمل Fine-grained personal access token من GitHub (Settings ← Developer settings ← Personal access tokens)، واختار الـrepos اللي عايزها وصلاحية Contents: Read and write، وألصقه هنا. بيتخزّن مشفّر على موبايلك بس، ومبيروحش لكاندي ولا لسيرفرها.</string>
+    <string name="gh_privacy_note">التوكن بيتخزّن مشفّر على موبايلك. الرفع والاستيراد بيحصلوا من التطبيق مباشرة لـGitHub، وكاندي ولا السيرفر بيشوفوا التوكن.</string>
+    <string name="gh_push_menu">ابعت على GitHub</string>
+    <string name="gh_push_title">رفع على GitHub</string>
+    <string name="gh_repo">الـrepo (owner/name أو رابطه)</string>
+    <string name="gh_branch">الفرع (branch)</string>
+    <string name="gh_folder">فولدر جوا الـrepo (فاضي = الجذر)</string>
+    <string name="gh_folder_optional">فولدر (اختياري)</string>
+    <string name="gh_message">رسالة الـcommit</string>
+    <string name="gh_default_message">تحديث «%1$s» من كاندي</string>
+    <string name="gh_push_note">%1$d ملف هيتكتبوا في commit واحد على الفرع اللي اخترته. الفرع لازم يكون موجود.</string>
+    <string name="gh_push">ارفع</string>
+    <string name="gh_working">بشتغل…</string>
+    <string name="gh_pushed">اترفع ✔ (commit %1$s)</string>
+    <string name="gh_import_chip">⬇️ استيراد من GitHub</string>
+    <string name="gh_import_title">استيراد من GitHub</string>
+    <string name="gh_import_note">بنجيب ملفات النص بس (لحد %1$d ملف، كل واحد أقل من 200KB) ونتخطّى الصور والملفات الثنائية وnode_modules.</string>
+    <string name="gh_import">استورد</string>
+    <string name="gh_imported">اتستورد %1$d ملف (اتخطّينا %2$d)</string>
+    <string name="gh_import_none">مفيش ملفات نصية في المكان ده</string>
+    <string name="gh_not_connected">اربط GitHub الأول من الإعدادات ← التشابك</string>
+    <string name="gh_bad_repo">اسم الـrepo غلط (اكتبه owner/name أو الصق رابطه)</string>
+    <string name="gh_bad_branch">اسم الفرع غلط</string>
+    <string name="gh_bad_folder">اسم الفولدر غلط (من غير .. ولا رموز غريبة)</string>
+    <string name="gh_err_token">التوكن مش مقبول أو انتهى. اعمل واحد جديد وأعد الربط.</string>
+    <string name="gh_err_forbidden">GitHub رفض: التوكن ملوش صلاحية Contents: Read and write على الـrepo ده.</string>
+    <string name="gh_err_rate">وصلت لحد الطلبات عند GitHub. جرّب بعد شوية.</string>
+    <string name="gh_err_not_found">مش لاقي الـrepo أو الفرع، أو التوكن ملوش وصول للـrepo ده.</string>
+    <string name="gh_err_empty">الـrepo فاضي. اعمل أول commit (مثلًا README) من GitHub وبعدين جرّب.</string>
+    <string name="gh_err_conflict">GitHub رفض التعديل (%1$s). جرّب تاني.</string>
+    <string name="gh_err_nothing">مفيش ملفات فيها محتوى للرفع</string>
+    <string name="gh_err_http">خطأ من GitHub (%1$s)</string>
+    <string name="gh_err_net">مفيش اتصال بـGitHub. اتأكد من النت.</string>
+</resources>
