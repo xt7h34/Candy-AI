@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -135,18 +136,24 @@ internal fun JarCard(id: String, title: String, changed: Int, failed: Int) {
 // ───────────── the list ─────────────
 
 @Composable
-fun JarsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0) {
+fun JarsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0, onStartChat: (String) -> Unit = {}) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     var items by remember { mutableStateOf<List<JarItem>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("all") }
+    var pins by remember { mutableStateOf(Pins.all(ctx)) }
     BackHandler { onBack() }
-    LaunchedEffect(reload, reloadKey) {
-        try { items = Api.jars(); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
+    LaunchedEffect(reload, reloadKey, query) {
+        if (query.isNotBlank()) kotlinx.coroutines.delay(350)   // wait for the typing to stop; the server looks inside the files too
+        try { items = Api.jars(query); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
     }
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.jars), onBack)
+        WorkSearchField(query, { query = it }, stringResource(R.string.jars_search_hint))
+        WorkFilters(listOf("all" to stringResource(R.string.works_all), "pinned" to stringResource(R.string.works_pinned)), filter, { filter = it })
         val list = items
         when {
             list == null && error != null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -154,19 +161,25 @@ fun JarsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0)
                 TextButton(onClick = { reload++ }) { Text(stringResource(R.string.retry), color = c.userBubble) }
             }
             list == null -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = c.accent, strokeWidth = 3.dp) }
-            list.isEmpty() -> EmptyState(
-                icon = { JarIcon(56) },
-                message = stringResource(R.string.jars_empty),
-                modifier = Modifier.fillMaxSize(),
-            )
-            else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(list, key = { it.id }) { a ->
-                    ListCard(
-                        title = a.title,
-                        subtitle = "${stringResource(R.string.jar_files_n, a.files)} · ${timeText(a.updatedAt)}",
-                        onClick = { onOpen(a.id) },
-                        icon = { JarIcon(44) },
-                    )
+            else -> {
+                val shown = Pins.pinnedFirst(list.filter { filter == "all" || Pins.key("j", it.id) in pins }, pins) { Pins.key("j", it.id) }
+                LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (query.isBlank() && filter == "all") item(key = "templates") { TemplatesRow(WorkTemplates.jars, onStartChat) }
+                    if (shown.isEmpty()) item(key = "empty") {
+                        Text(
+                            stringResource(if (query.isNotBlank() || filter != "all") R.string.works_no_results else R.string.jars_empty),
+                            color = c.subtext, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp),
+                        )
+                    }
+                    items(shown, key = { it.id }) { a ->
+                        ListCard(
+                            title = a.title,
+                            subtitle = "${stringResource(R.string.jar_files_n, a.files)} · ${timeText(a.updatedAt)}",
+                            onClick = { onOpen(a.id) },
+                            icon = { JarIcon(44) },
+                            trailing = { PinButton(Pins.key("j", a.id) in pins) { pins = Pins.toggle(ctx, "j", a.id) } },
+                        )
+                    }
                 }
             }
         }
@@ -208,6 +221,8 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     var runForCandy by remember(id) { mutableStateOf<List<String>>(emptyList()) }
     var runPath by remember(id) { mutableStateOf("") }
     var pagePreview by remember(id) { mutableStateOf<String?>(null) }                 // a page of the jar running full screen
+    var searching by remember(id) { mutableStateOf(false) }
+    var searchQ by remember(id) { mutableStateOf("") }
 
     LaunchedEffect(id, reload) {
         try { jar = Api.jar(id); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
@@ -235,6 +250,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(j?.title ?: "", onBack) {
             if (j != null) {
+                if (files.size > 1 || (file?.content?.length ?: 0) > 400) IconButton(onClick = { searching = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.jar_search), tint = c.subtext) }
                 val entry = RunKit.entryOf(files)
                 val lower = file?.path?.lowercase().orEmpty()
                 val partOfPage = entry != null && (lower.endsWith(".css") || lower.endsWith(".js") || lower.endsWith(".mjs"))
@@ -348,6 +364,30 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                 }
             }
         }
+    }
+
+    if (searching) {
+        val hits = remember(searchQ, files) { JarSearch.find(files, searchQ) }
+        AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
+            onDismissRequest = { searching = false },
+            title = { Text(stringResource(R.string.jar_search)) },
+            text = {
+                Column {
+                    OutlinedTextField(value = searchQ, onValueChange = { searchQ = it.take(80) }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.jar_search_hint), color = c.subtext) })
+                    Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
+                        if (searchQ.trim().length >= 2 && hits.isEmpty()) Text(stringResource(R.string.jar_search_none), color = c.subtext, style = MaterialTheme.typography.bodyMedium)
+                        for (h in hits) {
+                            Column(Modifier.fillMaxWidth().clickable { sel = h.path; diffMode = false; searching = false }.padding(vertical = 6.dp)) {
+                                Text(if (h.line > 0) "${h.path}:${h.line}" else h.path, color = c.userBubble, style = MaterialTheme.typography.labelMedium)
+                                if (h.text.isNotEmpty()) Text(h.text, color = c.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, maxLines = 2)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { searching = false }) { Text(stringResource(R.string.cont_close)) } },
+        )
     }
 
     pagePreview?.let { page ->

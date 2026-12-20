@@ -276,18 +276,27 @@ private fun timeText(at: Long): String =
     java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at))
 
 @Composable
-fun ArtifactsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0) {
+fun ArtifactsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int = 0, onStartChat: (String) -> Unit = {}) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     var items by remember { mutableStateOf<List<ArtifactItem>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("all") }
+    var pins by remember { mutableStateOf(Pins.all(ctx)) }
     BackHandler { onBack() }
-    LaunchedEffect(reload, reloadKey) {
-        try { items = Api.artifacts(); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
+    LaunchedEffect(reload, reloadKey, query) {
+        if (query.isNotBlank()) kotlinx.coroutines.delay(350)   // wait for the typing to stop
+        try { items = Api.artifacts(query); error = null } catch (e: Exception) { error = errorMessage(ctx, e) }
     }
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.artifacts), onBack)
+        WorkSearchField(query, { query = it }, stringResource(R.string.works_search_hint))
+        WorkFilters(
+            listOf("all" to stringResource(R.string.works_all), "pinned" to stringResource(R.string.works_pinned), "page" to typeName("html"), "code" to typeName("code"), "svg" to typeName("svg")),
+            filter, { filter = it },
+        )
         val list = items
         when {
             list == null && error != null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -295,23 +304,31 @@ fun ArtifactsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, reloadKey: Int
                 TextButton(onClick = { reload++ }) { Text(stringResource(R.string.retry), color = c.userBubble) }
             }
             list == null -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = c.accent, strokeWidth = 3.dp) }
-            list.isEmpty() -> EmptyState(
-                icon = { Text("</>", color = c.cta, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace)) },
-                message = stringResource(R.string.artifacts_empty),
-                modifier = Modifier.fillMaxSize(),
-            )
-            else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(list, key = { it.id }) { a ->
-                    ListCard(
-                        title = a.title,
-                        subtitle = "${typeName(a.type)} · ${timeText(a.updatedAt)}",
-                        onClick = { onOpen(a.id) },
-                        icon = {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(typeColor(a.type)), contentAlignment = Alignment.Center) {
-                                Text(typeGlyph(a.type), color = Color.White, style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace))
-                            }
-                        },
-                    )
+            else -> {
+                val shown = Pins.pinnedFirst(
+                    list.filter { filter == "all" || (filter == "pinned" && Pins.key("a", it.id) in pins) || (filter == "page" && (it.type == "html" || it.type == "widget")) || it.type == filter }, pins,
+                ) { Pins.key("a", it.id) }
+                LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (query.isBlank() && filter == "all") item(key = "templates") { TemplatesRow(WorkTemplates.works, onStartChat) }
+                    if (shown.isEmpty()) item(key = "empty") {
+                        Text(
+                            stringResource(if (query.isNotBlank() || filter != "all") R.string.works_no_results else R.string.artifacts_empty),
+                            color = c.subtext, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp),
+                        )
+                    }
+                    items(shown, key = { it.id }) { a ->
+                        ListCard(
+                            title = a.title,
+                            subtitle = "${typeName(a.type)} · ${timeText(a.updatedAt)}",
+                            onClick = { onOpen(a.id) },
+                            icon = {
+                                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(typeColor(a.type)), contentAlignment = Alignment.Center) {
+                                    Text(typeGlyph(a.type), color = Color.White, style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace))
+                                }
+                            },
+                            trailing = { PinButton(Pins.key("a", a.id) in pins) { pins = Pins.toggle(ctx, "a", a.id) } },
+                        )
+                    }
                 }
             }
         }
@@ -338,7 +355,7 @@ internal fun artifactPage(type: String, content: String, extraHead: String = "")
 /** Lets the viewer reach the WebView that is on the screen (to turn an SVG drawing into a picture). */
 internal class SandboxHolder { var view: WebView? = null }
 
-/** A WebView that runs the work with JavaScript but without any way out: no network, no files, no bridge, no popups. */
+/** A WebView that runs the work with JavaScript but without any way out: no network, no files, no popups. The only door is [bridge] (window.candy), and only for works opened from "Works". */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun SandboxView(
@@ -350,6 +367,7 @@ internal fun SandboxView(
     extraHead: String = "",
     onHeight: ((Int) -> Unit)? = null,
     onConsole: ((RunKit.RunLine) -> Unit)? = null,   // what the page prints and the errors it throws (the viewer shows them and offers "fix")
+    bridge: ArtifactBridge? = null,                  // window.candy for a work opened from "Works" (ask Candy, a small notebook, calendar and tasks to read)
 ) {
     val page = remember(type, content, extraHead) { artifactPage(type, content, extraHead) }
     AndroidView(
@@ -357,6 +375,7 @@ internal fun SandboxView(
         factory = { ctx ->
             WebView(ctx).apply {
                 holder?.view = this
+                if (bridge != null) { bridge.web = this; addJavascriptInterface(bridge, "CandyNative") }
                 setBackgroundColor(if (transparent) AColor.TRANSPARENT else AColor.WHITE)
                 if (transparent) {
                     isVerticalScrollBarEnabled = false
@@ -467,6 +486,9 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
     var runLines by remember(id) { mutableStateOf<List<RunKit.RunLine>?>(null) }
     var runForCandy by remember(id) { mutableStateOf<List<String>>(emptyList()) }
     var running by remember(id) { mutableStateOf(false) }
+    // the work asks to read the calendar or the tasks: the person decides on a card
+    var consentAsk by remember(id) { mutableStateOf<Pair<String, (Boolean) -> Unit>?>(null) }
+    val bridge = remember(id, art?.type) { art?.takeIf { it.type == "html" }?.let { w -> ArtifactBridge(ctx, w.id, w.title, scope) { svc, done -> consentAsk = svc to done } } }
 
     // an SVG drawing as a picture: saved to the gallery (1) or shared (2); it is taken from the preview that is on the screen
     val holder = remember(id) { SandboxHolder() }
@@ -554,6 +576,22 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                             leadingIcon = { Icon(Icons.Rounded.Share, null) },
                             onClick = { menu = false; requestCapture(2) },
                         )
+                        if (Store.linkDrive >= 2) DropdownMenuItem(
+                            text = { Text(stringResource(R.string.artifact_to_drive)) },
+                            leadingIcon = { Icon(Icons.Rounded.Download, null) },
+                            onClick = {
+                                menu = false
+                                scope.launch {
+                                    val name = a.title.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().ifBlank { "candy" } + "." + extFor(a.type, a.lang)
+                                    try {
+                                        GoogleDrive.manage(ctx, AgentAction("gedit", listOf("drive_new_file", "", name, content)))
+                                        Toast.makeText(ctx, ctx.getString(R.string.artifact_drive_done, name), Toast.LENGTH_LONG).show()
+                                    } catch (e: Exception) {
+                                        Toast.makeText(ctx, if (e is GoogleDocs.Failure) GoogleEdit.errorText(ctx, e) else errorMessage(ctx, e), Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            },
+                        )
                         if (a.versions.size > 1) DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_versions)) },
                             leadingIcon = { Icon(Icons.Rounded.History, null) },
@@ -610,7 +648,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
                     if (canPreview && tab == 0) {
-                        SandboxView(a.type, content, Modifier.fillMaxSize(), holder, onConsole = if (a.type == "svg") null else ({ l: RunKit.RunLine -> RunKit.push(lines, l) }))
+                        SandboxView(a.type, content, Modifier.fillMaxSize(), holder, extraHead = if (bridge != null) ArtifactBridge.SHIM else "", onConsole = if (a.type == "svg") null else ({ l: RunKit.RunLine -> RunKit.push(lines, l) }), bridge = bridge)
                     } else {
                         // code always reads left to right, and scrolls both ways
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -633,6 +671,17 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                 }
             }
         }
+    }
+
+    consentAsk?.let { (svc, done) ->
+        AlertDialog(
+            modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
+            onDismissRequest = { consentAsk = null; done(false) },
+            title = { Text(stringResource(R.string.art_consent_title)) },
+            text = { Text(stringResource(if (svc == "tasks") R.string.art_consent_tasks else R.string.art_consent_calendar, art?.title.orEmpty())) },
+            confirmButton = { TextButton(onClick = { consentAsk = null; done(true) }) { Text(stringResource(R.string.art_consent_allow)) } },
+            dismissButton = { TextButton(onClick = { consentAsk = null; done(false) }) { Text(stringResource(R.string.art_consent_deny)) } },
+        )
     }
 
     if (versionsMenu && a != null) {

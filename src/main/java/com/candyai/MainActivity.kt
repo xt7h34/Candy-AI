@@ -410,10 +410,10 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
             )
         }
         if (artifactsOpen) {
-            ArtifactsScreen(onBack = { artifactsOpen = false }, onOpen = { viewArtifact = it }, reloadKey = artifactsKey)
+            ArtifactsScreen(onBack = { artifactsOpen = false }, onOpen = { viewArtifact = it }, reloadKey = artifactsKey, onStartChat = { text -> ChatHandoff.set(null, text); openChat(null) })
         }
         if (jarsOpen) {
-            JarsScreen(onBack = { jarsOpen = false }, onOpen = { viewJar = it }, reloadKey = jarsKey)
+            JarsScreen(onBack = { jarsOpen = false }, onOpen = { viewJar = it }, reloadKey = jarsKey, onStartChat = { text -> ChatHandoff.set(null, text); openChat(null) })
         }
         viewJar?.let { jid ->
             Box(Modifier.fillMaxSize().screenBg()) {

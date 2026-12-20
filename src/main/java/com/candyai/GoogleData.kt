@@ -43,7 +43,7 @@ internal object GoogleData {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     /** The next 30 days (and yesterday), one line each: #number | when | title | place. */
-    private suspend fun calendar(ctx: Context): String? = withContext(Dispatchers.IO) {
+    internal suspend fun calendar(ctx: Context): String? = withContext(Dispatchers.IO) {
         val token = Integrations.token(ctx, "calendar") ?: return@withContext null
         val zone = ZoneId.systemDefault()
         val now = ZonedDateTime.now(zone)
@@ -78,7 +78,7 @@ internal object GoogleData {
     }
 
     /** The open tasks of the default list: #number | title | due | notes. */
-    private suspend fun tasks(ctx: Context): String? = withContext(Dispatchers.IO) {
+    internal suspend fun tasks(ctx: Context): String? = withContext(Dispatchers.IO) {
         val token = Integrations.token(ctx, "tasks") ?: return@withContext null
         val items = GoogleDocs.request(token, "GET", "$TASKS?showCompleted=false&maxResults=100&fields=items(id,title,notes,due,status)", null).optJSONArray("items")
         val sb = StringBuilder("مهام الشخص المفتوحة. كل مهمة: #رقم | العنوان | الموعد | ملاحظات.\n")

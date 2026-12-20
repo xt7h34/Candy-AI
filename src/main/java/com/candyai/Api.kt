@@ -965,8 +965,8 @@ object Api {
     suspend fun agentEnd(id: String) { json("DELETE", "/agent/$id") }
 
     // ───── artifacts ─────
-    suspend fun artifacts(): List<ArtifactItem> {
-        val arr = json("GET", "/artifacts").getJSONArray("artifacts")
+    suspend fun artifacts(q: String = ""): List<ArtifactItem> {
+        val arr = json("GET", if (q.isBlank()) "/artifacts" else "/artifacts?q=" + java.net.URLEncoder.encode(q.trim(), "UTF-8")).getJSONArray("artifacts")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             ArtifactItem(o.getString("id"), o.getString("title"), o.optString("type", "code"), o.optLong("updated_at"))
@@ -979,6 +979,10 @@ object Api {
         return ArtifactFull(o.getString("id"), o.getString("title"), o.optString("type", "code"), o.optString("lang", ""), o.optInt("current", 1), o.optString("content", ""), versions, if (o.isNull("conversation_id")) "" else o.optString("conversation_id", ""))
     }
 
+    /** window.candy.ask from a work: Candy answers one prompt (a short answer, no chat, no memory). */
+    suspend fun artifactAsk(title: String, prompt: String): String =
+        json("POST", "/artifacts/ask", JSONObject().put("title", title).put("prompt", prompt), 70000).getString("answer")
+
     suspend fun artifact(id: String): ArtifactFull = parseArtifact(json("GET", "/artifacts/$id", null, 30000))
 
     suspend fun artifactVersion(id: String, v: Int): String = json("GET", "/artifacts/$id/versions/$v", null, 30000).optString("content", "")
@@ -990,8 +994,8 @@ object Api {
     suspend fun deleteArtifact(id: String) { json("DELETE", "/artifacts/$id") }
 
     // ───── code jars ─────
-    suspend fun jars(): List<JarItem> {
-        val arr = json("GET", "/jars").getJSONArray("jars")
+    suspend fun jars(q: String = ""): List<JarItem> {
+        val arr = json("GET", if (q.isBlank()) "/jars" else "/jars?q=" + java.net.URLEncoder.encode(q.trim(), "UTF-8")).getJSONArray("jars")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             JarItem(o.getString("id"), o.getString("title"), o.optInt("files"), o.optLong("updated_at"))
