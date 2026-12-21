@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                     if (loggedIn) {
                         CandyApp(pendingConv, { pendingConv = null }, pendingSugar, { pendingSugar = null }, pendingArtifact, { pendingArtifact = null }, pendingJar) { pendingJar = null }
                         ProfileGate()
-                        ShareReceiver(onOpenChat = { pendingConv = it })
+                        ShareReceiver(onOpenChat = { pendingConv = it }, onOpenWork = { kind, id -> if (kind == "jar") pendingJar = id else pendingArtifact = id })
                         FriendReceiver()
                     } else {
                         val scope = rememberCoroutineScope()

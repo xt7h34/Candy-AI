@@ -530,6 +530,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
     // automatic fixing (if turned on): the page threw an error while running, so ask Candy once; at most twice a day for the same work
     var autoSent by remember(id, a?.current) { mutableStateOf(false) }
     var autoFix by remember { mutableStateOf(Store.artifactAutoFix) }
+    var shareWork by remember(id) { mutableStateOf(false) }
     LaunchedEffect(lines.size) {
         val w = art ?: return@LaunchedEffect
         if (!autoFix || autoSent || viewV != 0 || w.type != "html" || !lines.any { it.isError }) return@LaunchedEffect
@@ -596,6 +597,11 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                             text = { Text(stringResource(if (autoFix) R.string.artifact_autofix_on else R.string.artifact_autofix_off)) },
                             leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) },
                             onClick = { autoFix = !autoFix; Store.artifactAutoFix = autoFix; menu = false },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.wshare_menu)) },
+                            leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                            onClick = { menu = false; shareWork = true },
                         )
                         if (Store.linkDrive >= 2) DropdownMenuItem(
                             text = { Text(stringResource(R.string.artifact_to_drive)) },
@@ -694,12 +700,17 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
         }
     }
 
+    if (shareWork && a != null) WorkShareDialog("artifact", a.id, a.title) { shareWork = false }
+
     consentAsk?.let { (svc, done) ->
         AlertDialog(
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
             onDismissRequest = { consentAsk = null; done(false) },
             title = { Text(stringResource(R.string.art_consent_title)) },
-            text = { Text(stringResource(if (svc == "tasks") R.string.art_consent_tasks else R.string.art_consent_calendar, art?.title.orEmpty())) },
+            text = {
+                val foreign = art?.let { ImportedWorks.has(ctx, it.id) } == true
+                Text(stringResource(if (svc == "tasks") R.string.art_consent_tasks else R.string.art_consent_calendar, art?.title.orEmpty()) + if (foreign) "\n\n" + stringResource(R.string.art_consent_foreign) else "")
+            },
             confirmButton = { TextButton(onClick = { consentAsk = null; done(true) }) { Text(stringResource(R.string.art_consent_allow)) } },
             dismissButton = { TextButton(onClick = { consentAsk = null; done(false) }) { Text(stringResource(R.string.art_consent_deny)) } },
         )

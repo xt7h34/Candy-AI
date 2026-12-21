@@ -194,32 +194,51 @@ fun OpenSharedDialog(onDismiss: () -> Unit) {
 
 /** Sits next to the app: when a shared chat is waiting in [ShareInbox], asks whether to save a copy and opens it. */
 @Composable
-fun ShareReceiver(onOpenChat: (String) -> Unit) {
+fun ShareReceiver(onOpenChat: (String) -> Unit, onOpenWork: (kind: String, id: String) -> Unit = { _, _ -> }) {
     val code = ShareInbox.code
-    if (code != null) androidx.compose.runtime.key(code) { ShareImportDialog(code, onOpenChat) }
+    if (code != null) androidx.compose.runtime.key(code) { ShareImportDialog(code, onOpenChat, onOpenWork) }
 }
 
 @Composable
-private fun ShareImportDialog(code: String, onOpenChat: (String) -> Unit) {
+private fun ShareImportDialog(code: String, onOpenChat: (String) -> Unit, onOpenWork: (String, String) -> Unit) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var preview by remember { mutableStateOf<SharePreview?>(null) }
+    var work by remember { mutableStateOf<WorkPreview?>(null) }   // the code may be a shared work or jar instead of a chat
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(code) {
-        try { preview = Api.sharePreview(code) } catch (e: Exception) { error = errorMessage(ctx, e) }
+        try { preview = Api.sharePreview(code) }
+        catch (e: ApiException) {
+            if (e.status == 404) { try { work = Api.workSharePreview(code) } catch (e2: Exception) { error = errorMessage(ctx, e2) } }
+            else error = errorMessage(ctx, e)
+        } catch (e: Exception) { error = errorMessage(ctx, e) }
     }
     val p = preview
+    val w = work
 
     AlertDialog(
         modifier = Modifier.glassDialog(AlertDialogDefaults.shape),
         onDismissRequest = { if (!busy) ShareInbox.code = null },
         containerColor = glassContainer(c.surface), titleContentColor = c.text, textContentColor = c.subtext,
-        title = { Text(stringResource(R.string.share_in_title)) },
+        title = { Text(stringResource(if (w != null) (if (w.kind == "jar") R.string.wshare_in_title_jar else R.string.wshare_in_title_artifact) else R.string.share_in_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (p != null) {
+                if (w != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AvatarCircle(w.fromAvatar, 44.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(w.title, color = c.text, maxLines = 2, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content))
+                            Text(
+                                stringResource(R.string.share_in_from, w.fromName.ifBlank { w.fromUsername.ifBlank { stringResource(R.string.share_in_someone) } }),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                    Text(if (w.kind == "jar") stringResource(R.string.wshare_in_body_jar, w.files) else stringResource(R.string.wshare_in_body_artifact))
+                } else if (p != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         AvatarCircle(p.fromAvatar, 44.dp)
                         Spacer(Modifier.width(12.dp))
@@ -246,12 +265,20 @@ private fun ShareImportDialog(code: String, onOpenChat: (String) -> Unit) {
         },
         confirmButton = {
             TextButton(
-                enabled = p != null && !busy,
+                enabled = (p != null || w != null) && !busy,
                 onClick = {
                     scope.launch {
                         busy = true
                         error = null
                         try {
+                            if (w != null) {
+                                val got = Api.importWorkShare(code)
+                                if (got.kind == "artifact") ImportedWorks.mark(ctx, got.id)
+                                ShareInbox.code = null
+                                Toast.makeText(ctx, R.string.wshare_saved, Toast.LENGTH_SHORT).show()
+                                onOpenWork(got.kind, got.id)
+                                return@launch
+                            }
                             val id = Api.importShare(code)
                             ShareInbox.code = null
                             onOpenChat(id)

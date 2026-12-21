@@ -15,7 +15,7 @@
     <string name="share_text">I shared a chat with you on Candy 🍬\nOpen the link: %1$s\nOr open Candy, tap the receive-a-chat button (in the side menu) and paste the code:\n%2$s</string>
     <string name="share_menu">Share a copy</string>
     <string name="share_menu_upto">Share the chat up to here</string>
-    <string name="share_open_title">Receive a shared chat</string>
+    <string name="share_open_title">Receive a share (chat, work or jar)</string>
     <string name="share_open_hint">Paste the code or the link you received</string>
     <string name="share_open_go">Open</string>
     <string name="share_open_paste">Paste</string>

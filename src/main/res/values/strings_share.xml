@@ -15,7 +15,7 @@
     <string name="share_text">شاركتلك محادثة على كاندي 🍬\nافتح الرابط: %1$s\nأو افتح كاندي، واضغط زر استقبال محادثة (في القايمة الجانبية) والصق الكود:\n%2$s</string>
     <string name="share_menu">شارك نسخة</string>
     <string name="share_menu_upto">شارك المحادثة لحد هنا</string>
-    <string name="share_open_title">استقبال محادثة مشتركة</string>
+    <string name="share_open_title">استقبال مشاركة (محادثة أو عمل أو برطمان)</string>
     <string name="share_open_hint">الصق الكود أو الرابط اللي وصلك</string>
     <string name="share_open_go">فتح</string>
     <string name="share_open_paste">لصق</string>

@@ -124,6 +124,8 @@ data class Profile(
 /** A frozen copy of a chat that can be opened with [code]; [count] messages, valid until [expiresAt]. */
 data class ShareInfo(val code: String, val count: Int, val expiresAt: Long)
 
+data class WorkPreview(val kind: String, val title: String, val type: String, val files: Int, val fromName: String, val fromUsername: String, val fromAvatar: Int)
+data class WorkImported(val kind: String, val id: String, val title: String)
 data class SharePreview(val title: String, val count: Int, val fromName: String, val fromUsername: String, val fromAvatar: Int)
 
 /** A status as the server sends it: [kind] is busy, study, sleep, work, free, custom, app or cat; [text] is the app name, the custom text or the category code. */
@@ -512,6 +514,28 @@ object Api {
     suspend fun importShare(code: String): String = json("POST", "/shares/$code/import", JSONObject()).getString("id")
 
     suspend fun revokeShare(code: String) { json("DELETE", "/shares/$code") }
+
+    // ───── sharing a work or a jar (a frozen copy by code, like a shared chat) ─────
+    suspend fun createWorkShare(kind: String, id: String): ShareInfo {
+        val o = json("POST", "/works/share", JSONObject().put("kind", kind).put("id", id))
+        return ShareInfo(o.getString("code"), 0, o.optLong("expires_at"))
+    }
+
+    suspend fun workSharePreview(code: String): WorkPreview {
+        val o = json("GET", "/works/share/$code")
+        val f = o.optJSONObject("from")
+        return WorkPreview(
+            o.optString("kind"), o.optString("title"), o.optString("type"), o.optInt("files"),
+            f?.optString("name") ?: "", f?.optString("username") ?: "", f?.optInt("avatar", 0) ?: 0,
+        )
+    }
+
+    suspend fun importWorkShare(code: String): WorkImported {
+        val o = json("POST", "/works/share/$code/import", JSONObject())
+        return WorkImported(o.optString("kind"), o.getString("id"), o.optString("title"))
+    }
+
+    suspend fun revokeWorkShare(code: String) { json("DELETE", "/works/share/$code") }
 
     // ───── conversations ─────
     suspend fun conversations(): List<Conversation> {

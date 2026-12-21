@@ -230,6 +230,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     var pagePreview by remember(id) { mutableStateOf<String?>(null) }                 // a page of the jar running full screen
     var searching by remember(id) { mutableStateOf(false) }
     var ghPush by remember(id) { mutableStateOf(false) }
+    var shareWork by remember(id) { mutableStateOf(false) }
     var searchQ by remember(id) { mutableStateOf("") }
 
     LaunchedEffect(id, reload) {
@@ -287,6 +288,11 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = c.subtext) }
                     DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.wshare_menu)) },
+                            leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
+                            onClick = { menu = false; shareWork = true },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.gh_push_menu)) },
                             leadingIcon = { Icon(Icons.Rounded.Download, null) },
@@ -383,6 +389,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     }
 
     if (ghPush && j != null) GitHubPushDialog(j) { ghPush = false }
+    if (shareWork && j != null) WorkShareDialog("jar", j.id, j.title) { shareWork = false }
 
     if (searching) {
         val hits = remember(searchQ, files) { JarSearch.find(files, searchQ) }
