@@ -561,6 +561,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                 if (a.type == "code" && CodeRunner.runnable("x." + extFor(a.type, a.lang))) {
                     IconButton(enabled = !running, onClick = {
                         running = true
+                        if (extFor(a.type, a.lang) == "py") Toast.makeText(ctx, R.string.py_starting, Toast.LENGTH_LONG).show()
                         scope.launch {
                             val f = JarFile("main." + extFor(a.type, a.lang), content)
                             try {

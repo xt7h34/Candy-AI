@@ -270,6 +270,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                         else {
                             running = true
                             runPath = file.path
+                            if (PyRunner.runnable(file.path)) Toast.makeText(ctx, R.string.py_starting, Toast.LENGTH_LONG).show()
                             scope.launch {
                                 try {
                                     val r = CodeRunner.run(ctx, files, file)

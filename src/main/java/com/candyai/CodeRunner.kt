@@ -17,7 +17,7 @@ import java.io.ByteArrayInputStream
 /**
  * Runs a JavaScript file of a code jar in the same sealed WebView the artifacts use (no network, no files, no bridge, no popups)
  * and collects what it prints and the errors it throws, so the person can see them and ask Candy to fix them.
- * Only JavaScript and HTML run here. Other languages stay as they were (the person runs them).
+ * JavaScript and HTML run here, and Python through [PyRunner]. Other languages stay as they were (the person runs them).
  */
 internal object CodeRunner {
     class Line(val level: String, val text: String)   // level: "log", "warn" or "error"
@@ -36,7 +36,7 @@ internal object CodeRunner {
     private const val MAX_LINES = 300
     private const val MAX_CHARS = 20_000
 
-    fun runnable(path: String): Boolean = path.lowercase().let { it.endsWith(".js") || it.endsWith(".mjs") }
+    fun runnable(path: String): Boolean = path.lowercase().let { it.endsWith(".js") || it.endsWith(".mjs") || it.endsWith(".py") }
     fun previewable(path: String): Boolean = path.lowercase().let { it.endsWith(".html") || it.endsWith(".htm") }
 
     /** An HTML file of a jar with its local scripts and stylesheets written inside it (nothing can be loaded from outside anyway). */
@@ -58,8 +58,13 @@ internal object CodeRunner {
         return full to full.substring(0, idx).count { it == '\n' }
     }
 
+    suspend fun run(ctx: Context, files: List<JarFile>, entry: JarFile, timeoutMs: Long = 8000): Result {
+        if (PyRunner.runnable(entry.path)) return PyRunner.run(ctx, files, entry)   // Python runs in its own sealed page
+        return runJs(ctx, files, entry, timeoutMs)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun run(ctx: Context, files: List<JarFile>, entry: JarFile, timeoutMs: Long = 8000): Result = withContext(Dispatchers.Main) {
+    private suspend fun runJs(ctx: Context, files: List<JarFile>, entry: JarFile, timeoutMs: Long): Result = withContext(Dispatchers.Main) {
         val lines = ArrayList<Line>()
         var chars = 0
         val started = SystemClock.uptimeMillis()
