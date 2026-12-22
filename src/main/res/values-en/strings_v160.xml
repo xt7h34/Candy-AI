@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.45: تنزيل مكتبات Python عند الحاجة -->
+    <string name="py_pkgs_title">Python libraries needed</string>
+    <string name="py_pkgs_body">This code needs: %1$s. Download them? They come once from Pyodide\'s official source and stay on your phone.</string>
+    <string name="py_pkgs_size">About %1$s</string>
+    <string name="py_pkgs_get">Download and run</string>
+    <string name="py_pkgs_downloading">Downloading %1$s (%2$d of %3$d)…</string>
+    <string name="py_pkgs_failed">Download failed (%1$s). Check the internet and try again.</string>
+    <string name="py_pkgs_clear">Delete Python libraries (%1$s)</string>
+    <string name="py_pkgs_cleared">Python libraries deleted</string>
+</resources>

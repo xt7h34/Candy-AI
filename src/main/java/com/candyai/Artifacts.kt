@@ -485,6 +485,8 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
     var showOutput by remember(id) { mutableStateOf(false) }
     var runLines by remember(id) { mutableStateOf<List<RunKit.RunLine>?>(null) }
     var runForCandy by remember(id) { mutableStateOf<List<String>>(emptyList()) }
+    var runImages by remember(id) { mutableStateOf<List<ByteArray>>(emptyList()) }
+    var pyAsk by remember(id) { mutableStateOf<PyAsk?>(null) }
     var running by remember(id) { mutableStateOf(false) }
     // the work asks to read the calendar or the tasks: the person decides on a card
     var consentAsk by remember(id) { mutableStateOf<Pair<String, (Boolean) -> Unit>?>(null) }
@@ -560,16 +562,24 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                 }
                 if (a.type == "code" && CodeRunner.runnable("x." + extFor(a.type, a.lang))) {
                     IconButton(enabled = !running, onClick = {
-                        running = true
-                        if (extFor(a.type, a.lang) == "py") Toast.makeText(ctx, R.string.py_starting, Toast.LENGTH_LONG).show()
-                        scope.launch {
-                            val f = JarFile("main." + extFor(a.type, a.lang), content)
-                            try {
-                                val r = CodeRunner.run(ctx, listOf(f), f)
-                                runLines = CodeRunner.panelLines(r)
-                                runForCandy = r.forCandy(ctx)
-                            } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
-                            running = false
+                        val f = JarFile("main." + extFor(a.type, a.lang), content)
+                        val start: () -> Unit = {
+                            running = true
+                            if (PyRunner.runnable(f.path)) Toast.makeText(ctx, R.string.py_starting, Toast.LENGTH_LONG).show()
+                            scope.launch {
+                                try {
+                                    val r = CodeRunner.run(ctx, listOf(f), f)
+                                    runLines = CodeRunner.panelLines(r)
+                                    runImages = r.images
+                                    runForCandy = r.forCandy(ctx)
+                                } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
+                                running = false
+                            }
+                        }
+                        if (!PyRunner.runnable(f.path)) start()
+                        else scope.launch {   // a Python program may need libraries: ask before downloading them
+                            val missing = PyPackages.missing(ctx, listOf(f))
+                            if (missing.isEmpty()) start() else pyAsk = PyAsk(missing, start)
                         }
                     }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.run_button), tint = c.subtext) }
                 }
@@ -692,7 +702,7 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
                     RunOutputPanel(lines, onClear = { lines.clear() }, onFix = { askFix(RunKit.errorLines(lines)) })
                 }
                 runLines?.let { rl ->
-                    RunOutputPanel(rl, onClear = { runLines = null }, onFix = { askFix(runForCandy) })
+                    RunOutputPanel(rl, onClear = { runLines = null; runImages = emptyList() }, onFix = { askFix(runForCandy) }, images = runImages)
                 }
                 if (viewV == 0) {
                     ContinueBar(onSend = { reqs -> onContinue(a.conversationId.ifBlank { null }, AskKit.request(ctx, a.title, a.id, "artifact", reqs)) })
@@ -700,6 +710,8 @@ fun ArtifactViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, o
             }
         }
     }
+
+    pyAsk?.let { ask -> PyInstallDialog(ask) { pyAsk = null } }
 
     if (shareWork && a != null) WorkShareDialog("artifact", a.id, a.title) { shareWork = false }
 

@@ -23,7 +23,7 @@ internal object CodeRunner {
     class Line(val level: String, val text: String)   // level: "log", "warn" or "error"
 
     /** [hung]: the page never finished loading (an endless loop). [stopped]: it was still printing or waiting when the time ran out. */
-    class Result(val lines: List<Line>, val hung: Boolean, val stopped: Boolean) {
+    class Result(val lines: List<Line>, val hung: Boolean, val stopped: Boolean, val images: List<ByteArray> = emptyList()) {   // images: charts drawn by Python
         val failed: Boolean get() = hung || lines.any { it.level == "error" }
         /** The lines worth sending to Candy: all errors with the lines around them, or the whole output when it is short. */
         fun forCandy(ctx: Context): List<String> {

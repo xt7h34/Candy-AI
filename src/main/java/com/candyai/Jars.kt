@@ -226,6 +226,8 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     var running by remember(id) { mutableStateOf(false) }
     var runLines by remember(id) { mutableStateOf<List<RunKit.RunLine>?>(null) }      // what a JavaScript file printed when it ran here
     var runForCandy by remember(id) { mutableStateOf<List<String>>(emptyList()) }
+    var runImages by remember(id) { mutableStateOf<List<ByteArray>>(emptyList()) }
+    var pyAsk by remember(id) { mutableStateOf<PyAsk?>(null) }
     var runPath by remember(id) { mutableStateOf("") }
     var pagePreview by remember(id) { mutableStateOf<String?>(null) }                 // a page of the jar running full screen
     var searching by remember(id) { mutableStateOf(false) }
@@ -268,16 +270,25 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                         if (CodeRunner.previewable(file.path)) pagePreview = CodeRunner.inlineAssets(files, file)
                         else if (partOfPage && entry != null) pagePreview = CodeRunner.inlineAssets(files, entry)
                         else {
-                            running = true
-                            runPath = file.path
-                            if (PyRunner.runnable(file.path)) Toast.makeText(ctx, R.string.py_starting, Toast.LENGTH_LONG).show()
-                            scope.launch {
-                                try {
-                                    val r = CodeRunner.run(ctx, files, file)
-                                    runLines = CodeRunner.panelLines(r)
-                                    runForCandy = r.forCandy(ctx)
-                                } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
-                                running = false
+                            val target = file
+                            val start: () -> Unit = {
+                                running = true
+                                runPath = target.path
+                                if (PyRunner.runnable(target.path)) Toast.makeText(ctx, R.string.py_starting, Toast.LENGTH_LONG).show()
+                                scope.launch {
+                                    try {
+                                        val r = CodeRunner.run(ctx, files, target)
+                                        runLines = CodeRunner.panelLines(r)
+                                        runImages = r.images
+                                        runForCandy = r.forCandy(ctx)
+                                    } catch (e: Exception) { Toast.makeText(ctx, errorMessage(ctx, e), Toast.LENGTH_SHORT).show() }
+                                    running = false
+                                }
+                            }
+                            if (!PyRunner.runnable(target.path)) start()
+                            else scope.launch {   // a Python program may need libraries: ask before downloading them
+                                val missing = PyPackages.missing(ctx, files)
+                                if (missing.isEmpty()) start() else pyAsk = PyAsk(missing, start)
                             }
                         }
                     }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.run_button), tint = c.subtext) }
@@ -289,6 +300,12 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, null, tint = c.subtext) }
                     DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = menu, onDismissRequest = { menu = false }) {
+                        val pyBytes = PyPackages.cachedBytes(ctx)
+                        if (pyBytes > 0) DropdownMenuItem(
+                            text = { Text(stringResource(R.string.py_pkgs_clear, megabytes(pyBytes))) },
+                            leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                            onClick = { menu = false; PyPackages.clear(ctx); Toast.makeText(ctx, R.string.py_pkgs_cleared, Toast.LENGTH_SHORT).show() },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.wshare_menu)) },
                             leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
@@ -380,7 +397,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                     }
                 }
                 runLines?.let { rl ->
-                    RunOutputPanel(rl, onClear = { runLines = null }, onFix = { onContinue(j.conversationId.ifBlank { null }, AskKit.fixJar(ctx, j.title, j.id, runPath, runForCandy)) })
+                    RunOutputPanel(rl, images = runImages, onClear = { runLines = null; runImages = emptyList() }, onFix = { onContinue(j.conversationId.ifBlank { null }, AskKit.fixJar(ctx, j.title, j.id, runPath, runForCandy)) })
                 }
                 if (viewV == 0 && !diffMode) {
                     ContinueBar(onSend = { reqs -> onContinue(j.conversationId.ifBlank { null }, AskKit.request(ctx, j.title, j.id, "jar", reqs)) })
@@ -390,6 +407,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
     }
 
     if (ghPush && j != null) GitHubPushDialog(j) { ghPush = false }
+    pyAsk?.let { ask -> PyInstallDialog(ask) { pyAsk = null } }
     if (shareWork && j != null) WorkShareDialog("jar", j.id, j.title) { shareWork = false }
 
     if (searching) {

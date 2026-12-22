@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -65,7 +66,7 @@ internal fun RunBanner(errors: String, onFix: () -> Unit, onShow: () -> Unit) {
 
 /** What the page printed, red for errors, with "clear" and, when there are errors, "ask Candy to fix". */
 @Composable
-internal fun RunOutputPanel(lines: List<RunKit.RunLine>, onClear: () -> Unit, onFix: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun RunOutputPanel(lines: List<RunKit.RunLine>, onClear: () -> Unit, onFix: (() -> Unit)?, modifier: Modifier = Modifier, images: List<ByteArray> = emptyList()) {
     val c = LocalCandy.current
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glassBg(RoundedCornerShape(14.dp), c.surface).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -74,8 +75,12 @@ internal fun RunOutputPanel(lines: List<RunKit.RunLine>, onClear: () -> Unit, on
             TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 40.dp)) { Text(stringResource(R.string.run_clear), color = c.subtext, style = MaterialTheme.typography.labelLarge) }
         }
         SelectionContainer {
-            Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState())) {
-                if (lines.isEmpty()) Text(stringResource(R.string.run_empty), color = c.subtext, fontSize = 13.sp)
+            Column(Modifier.heightIn(max = if (images.isEmpty()) 190.dp else 360.dp).verticalScroll(rememberScrollState())) {
+                for (png in images) {
+                    val bmp = remember(png) { android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size) }
+                    if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), null, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                }
+                if (lines.isEmpty() && images.isEmpty()) Text(stringResource(R.string.run_empty), color = c.subtext, fontSize = 13.sp)
                 for (l in lines) {
                     Text(
                         l.text + if (l.isError && l.line > 0) "  (${l.line})" else "",
