@@ -82,4 +82,9 @@
     <string name="lock_title">Open chat</string>
     <string name="lock_add">Lock with fingerprint</string>
     <string name="lock_remove">Remove lock</string>
+    <string name="proj_items">Project files and memory</string>
+    <string name="proj_note_hint">Something to remember in this project</string>
+    <string name="proj_add_note">Add to memory</string>
+    <string name="proj_add_file">Add a file</string>
+    <string name="proj_failed">Something went wrong. Check the server is updated.</string>
 </resources>

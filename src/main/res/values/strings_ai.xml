@@ -82,4 +82,9 @@
     <string name="lock_title">افتح المحادثة</string>
     <string name="lock_add">اقفل بالبصمة</string>
     <string name="lock_remove">شيل القفل</string>
+    <string name="proj_items">ملفات وذاكرة المشروع</string>
+    <string name="proj_note_hint">معلومة تفتكرها في المشروع ده</string>
+    <string name="proj_add_note">ضيف للذاكرة</string>
+    <string name="proj_add_file">ضيف ملف</string>
+    <string name="proj_failed">حصلت مشكلة. اتأكد إن السيرفر متحدّث.</string>
 </resources>

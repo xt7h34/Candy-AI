@@ -562,6 +562,16 @@ object Api {
     suspend fun branch(conversationId: String, messageId: Long): String =
         json("POST", "/conversations/$conversationId/branch", JSONObject().put("message_id", messageId)).getString("id")
 
+    // ───── project files and memory ─────
+    suspend fun projectItems(id: String): List<JSONObject> {
+        val a = json("GET", "/projects/$id/items", null).getJSONArray("items")
+        return (0 until a.length()).map { a.getJSONObject(it) }
+    }
+    suspend fun addProjectItem(id: String, kind: String, name: String, text: String, data: String? = null) {
+        json("POST", "/projects/$id/items", JSONObject().put("kind", kind).put("name", name).put("text", text).put("data", data))
+    }
+    suspend fun deleteProjectItem(id: String, item: Long) { json("DELETE", "/projects/$id/items/$item", null) }
+
     // ───── SugarNote ─────
     suspend fun notes(): List<Note> {
         val arr = json("GET", "/notes").getJSONArray("notes")

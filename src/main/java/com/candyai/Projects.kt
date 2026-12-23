@@ -133,6 +133,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                         shape = instrShape, color = c.surface, border = BorderStroke(1.dp, c.border),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(instrShape).clickable(enabled = open.role == "owner") { editing = open },
                     ) {
+                        ProjectItemsButton(open.id, open.role == "owner")
                         Row(Modifier.height(IntrinsicSize.Min)) {
                             // the project's own colour shows here, not on the button, so the button always stays readable
                             Box(Modifier.width(4.dp).fillMaxHeight().background(projectColor(open.color)))
