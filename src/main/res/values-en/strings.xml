@@ -164,6 +164,9 @@
     <string name="notella_name">Notebook name</string>
     <string name="notella_empty">No notebooks yet. Create one, add your files, and Candy will answer from your sources only.</string>
     <string name="notella_counts">%1$d sources · %2$d chats</string>
+    <string name="notella_audio">🎧 Audio summary</string>
+    <string name="notella_audio_making">Candy is preparing it…</string>
+    <string name="notella_audio_stop">⏹ Stop summary</string>
     <string name="notella_sources">Sources</string>
     <string name="notella_no_sources">No sources yet. Add a file or paste text.</string>
     <string name="notella_add_file">File</string>

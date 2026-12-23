@@ -1234,6 +1234,13 @@ object Api {
         r.bytes
     }
 
+    /** The spoken summary of a notebook's sources, as mp3 bytes. Writing and voicing it takes a while the first time. */
+    suspend fun notebookAudio(notebookId: String): ByteArray = authed {
+        val r = raw("POST", "/notebooks/$notebookId/audio", JSONObject(), readTimeoutMs = 240_000)
+        if (r.status !in 200..299) parse(r)
+        r.bytes
+    }
+
     suspend fun transcribe(audioBase64: String): String =
         json("POST", "/voice/transcribe", JSONObject().put("audio", audioBase64), readTimeoutMs = 45000).optString("text", "")
 

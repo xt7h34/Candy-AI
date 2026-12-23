@@ -166,6 +166,9 @@
     <string name="notella_name">اسم الدفتر</string>
     <string name="notella_empty">مفيش دفاتر لسه. اعمل دفتر وحط فيه ملفاتك، وكاندي هتجاوب من مصادرك بس.</string>
     <string name="notella_counts">%1$d مصدر · %2$d محادثة</string>
+    <string name="notella_audio">🎧 الملخص الصوتي</string>
+    <string name="notella_audio_making">كاندي بتحضّر الملخص…</string>
+    <string name="notella_audio_stop">⏹ إيقاف الملخص</string>
     <string name="notella_sources">المصادر</string>
     <string name="notella_no_sources">مفيش مصادر لسه. ضيف ملف أو الصق نص.</string>
     <string name="notella_add_file">ملف</string>

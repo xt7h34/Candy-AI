@@ -88,6 +88,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
     var creating by remember { mutableStateOf(false) }
     var pasting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var summarizing by remember { mutableStateOf<String?>(null) }   // id of the notebook being summarized
 
     val open = notebooks?.firstOrNull { it.id == openId }
 
@@ -125,6 +126,11 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
     }
 
     BackHandler { if (openId != null) openId = null else onBack() }
+
+    // the summary stops when the notebook or the screen is left
+    androidx.compose.runtime.DisposableEffect(openId) {
+        onDispose { if (VoicePlayer.playingKey?.startsWith("nb_") == true) VoicePlayer.stop() }
+    }
 
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(
@@ -193,6 +199,54 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                             CircularProgressIndicator(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.notella_adding), color = c.subtext, fontSize = 13.sp)
+                        }
+                        if (sources.isNotEmpty()) {
+                            val key = "nb_" + open.id
+                            val playing = VoicePlayer.playingKey == key
+                            OutlinedButton(
+                                enabled = summarizing == null,
+                                onClick = {
+                                    val id = open.id
+                                    if (playing) {
+                                        VoicePlayer.stop()
+                                    } else {
+                                        summarizing = id
+                                        error = null
+                                        scope.launch {
+                                            try {
+                                                val bytes = Api.notebookAudio(id)
+                                                // the person may have moved on while it was being made
+                                                if (openId == id) {
+                                                    val file = java.io.File(ctx.cacheDir, "summary_$id.mp3")
+                                                    file.writeBytes(bytes)
+                                                    VoicePlayer.toggle(key, file)
+                                                }
+                                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                error = errorMessage(ctx, e)
+                                            }
+                                            summarizing = null
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                            ) {
+                                if (summarizing != null) {
+                                    CircularProgressIndicator(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(
+                                    stringResource(
+                                        when {
+                                            summarizing != null -> R.string.notella_audio_making
+                                            playing -> R.string.notella_audio_stop
+                                            else -> R.string.notella_audio
+                                        }
+                                    ),
+                                    color = c.text,
+                                )
+                            }
                         }
                         error?.let { Text(it, color = c.userBubble, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp)) }
                     }
