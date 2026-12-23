@@ -366,4 +366,6 @@
     <string name="show_candy_chat">In the chat</string>
     <string name="show_candy_capsule">The capsule</string>
     <string name="show_candy_float">Floating over apps</string>
+    <string name="steps_summary">Summary · %1$d steps</string>
+    <string name="steps_title">Summary</string>
 </resources>

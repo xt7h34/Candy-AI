@@ -190,6 +190,7 @@ fun ChatScreen(
     var research by remember { mutableStateOf<List<String>>(emptyList()) }
     var sentAt by remember { mutableStateOf(0L) }
     var thought by remember { mutableStateOf("") }
+    var liveSteps by remember { mutableStateOf<List<String>>(emptyList()) }
     var deep by remember { mutableStateOf(false) }                          // "think deeper", for the next message only
     var searchOn by remember { mutableStateOf(ChatOpts.search(startId)) }   // web search in this chat
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
@@ -313,6 +314,8 @@ fun ChatScreen(
             since = p.next
             if (p.progress.isNotEmpty()) research = p.progress
             thought = if (p.status == "running") p.thought else ""
+            liveSteps = if (p.status == "running") p.steps else emptyList()
+            if (p.status != "running") ReplySteps.save(p.messageId, p.steps)
             if (p.status != "running") {
                 research = emptyList()
                 val fin = p.final
@@ -438,6 +441,7 @@ fun ChatScreen(
                 sent = true
                 deep = false
                 thought = ""
+                liveSteps = emptyList()
                 msgs.add(
                     AiMsg(
                         -System.nanoTime(), "user", Persona.strip(text), System.currentTimeMillis(),
@@ -942,9 +946,12 @@ fun ChatScreen(
             ) {
                 if (homeEmpty) {
                     item(key = "empty") {
+                        // without her character the logo and greeting go up and the cards sit at the bottom
+                        val spread = !LivePrefs.seeChat && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 640
                         Column(
                             // no box around it: the veil behind the list keeps the text readable over the picture
-                            Modifier.fillMaxWidth().padding(top = 36.dp).padding(16.dp),
+                            Modifier.fillMaxWidth().then(if (spread) Modifier.fillParentMaxHeight() else Modifier)
+                                .padding(top = if (spread) 72.dp else 36.dp).padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -961,7 +968,7 @@ fun ChatScreen(
                                 color = cs.onBackground,
                                 textAlign = TextAlign.Center,
                             )
-                            Spacer(Modifier.height(6.dp))
+                            if (spread) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(6.dp))
                             HomeSuggestions { input = it }
                             Spacer(Modifier.height(4.dp))
                             Muted(stringResource(R.string.ai_disclaimer))
@@ -982,6 +989,10 @@ fun ChatScreen(
                     val shown = if (oldVersion) m.withText(alts[picked]) else m
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (newDay) AiDayChip(aiDayLabel(ctx, m.at))
+                        if (!m.mine && m.n > 0 && !oldVersion) {
+                            val done = remember(m.n) { ReplySteps.of(m.n) }
+                            if (done.isNotEmpty()) StepsSummary(done)
+                        }
                         AiBubble(shown)
                         if (m.mine && m.author == null && role != "viewer" && !sending && m.text.isNotBlank()) {
                             UserMsgActions(
@@ -1021,7 +1032,7 @@ fun ChatScreen(
                 }
                 if (research.isNotEmpty() && sending) item(key = "research") { ResearchCard(research) }
                 if ((sending || listening) && (msgs.lastOrNull()?.mine != false)) item(key = "typing") {
-                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt, if (listening) "" else thought)
+                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt, if (listening) "" else (liveSteps.takeLast(3) + thought).filter { it.isNotBlank() }.distinct().joinToString("\n"))
                 }
                 failed?.let { f ->
                     item(key = "failed") {

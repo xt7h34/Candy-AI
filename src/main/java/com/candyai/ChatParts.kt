@@ -184,7 +184,7 @@ internal fun AiTypingBubble(label: String, since: Long = 0L, thought: String = "
                 Column(Modifier.weight(1f, fill = false)) {
                     Text(shown, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (thought.isNotBlank()) Text(
-                        thought, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        thought, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

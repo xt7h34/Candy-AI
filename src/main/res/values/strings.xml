@@ -368,4 +368,6 @@
     <string name="show_candy_chat">في الشات</string>
     <string name="show_candy_capsule">الكبسولة</string>
     <string name="show_candy_float">العايمة فوق التطبيقات</string>
+    <string name="steps_summary">الخلاصة · %1$d خطوات</string>
+    <string name="steps_title">الخلاصة</string>
 </resources>

@@ -23,6 +23,10 @@ internal object AppSettings {
         Def("glass_style", "choice", "شكل الأسطح (الزجاج)", "Surface style", ch("solid:سادة", "frosted:زجاج مصنفر", "liquid:زجاج سائل", "tinted:ملوّن", "smoked:دخاني", "aurora:شفق")),
         Def("tab_skin", "choice", "شكل كاندي وهي متخبية", "Hidden Candy look", ch("rect:مستطيل", "donut:دونات", "crown:تاج", "bear:دبدوب", "faces:وشوش")),
         Def("text_size", "choice", "حجم الخط", "Text size", ch("0:صغير", "1:عادي", "2:كبير", "3:كبير جدًا")),
+        Def("show_candy", "bool", "إظهار شخصية كاندي (رسمتها) في كل الأماكن. مقفول = الرسمة بس بتختفي، مش طريقة كلامك", "Show Candy’s character"),
+        Def("show_candy_chat", "bool", "ظهور رسمة كاندي في الشات", "Character in the chat"),
+        Def("show_candy_capsule", "bool", "ظهور كاندي مع الكبسولة", "The capsule"),
+        Def("show_candy_float", "bool", "ظهور رسمة كاندي العايمة فوق التطبيقات (مقفول = أيقونة بس)", "Floating character"),
         Def("home_icons", "bool", "أيقونات خطوط في كروت الشاشة الفاضية", "Line icons on the empty chat cards"),
         Def("persona", "choice", "شخصية كاندي", "Candy's character", ch("default:عادي", "friend:صديقة", "teacher:مدرّسة", "brief:مختصرة", "formal:رسمية")),
         Def("talk_level", "choice", "كاندي بتتكلم قد إيه", "How much Candy talks", ch("0:قليل", "1:عادي", "2:كتير")),
@@ -111,6 +115,10 @@ internal object AppSettings {
         "glass_style" -> Store.glassStyle
         "tab_skin" -> Store.tabSkin
         "text_size" -> Store.fontStep.toString()
+        "show_candy" -> onOff(LivePrefs.showAll)
+        "show_candy_chat" -> onOff(LivePrefs.showChat)
+        "show_candy_capsule" -> onOff(LivePrefs.showCapsule)
+        "show_candy_float" -> onOff(LivePrefs.showFloat)
         "home_icons" -> onOff(Store.homeIcons)
         "persona" -> Store.persona
         "talk_level" -> Store.talkLevel.toString()
@@ -169,6 +177,10 @@ internal object AppSettings {
             "glass_style" -> CandyGlass.choose(GlassStyle.of(v))
             "tab_skin" -> Store.tabSkin = v
             "text_size" -> UiScale.set(n)
+            "show_candy" -> LivePrefs.updateShow(all = on)
+            "show_candy_chat" -> LivePrefs.updateShow(chat = on)
+            "show_candy_capsule" -> LivePrefs.updateShow(capsule = on)
+            "show_candy_float" -> LivePrefs.updateShow(float = on)
             "home_icons" -> LivePrefs.updateHomeIcons(on)
             "persona" -> Store.persona = v
             "talk_level" -> Store.talkLevel = n

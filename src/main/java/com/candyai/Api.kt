@@ -212,6 +212,8 @@ class PollResult(
     val progress: List<String> = emptyList(),
     /** One line of what Candy is thinking about right now. */
     val thought: String = "",
+    /** What actually happened while answering (searches, links, thinking), oldest first. */
+    val steps: List<String> = emptyList(),
 )
 
 class VoiceStatus(val ttsOn: Boolean, val ttsLeft: Int, val ttsLimit: Int, val sttOn: Boolean)
@@ -1182,6 +1184,7 @@ object Api {
             notes = j.optJSONArray("notes")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
             progress = j.optJSONArray("progress")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
             thought = j.optString("thought", ""),
+            steps = j.optJSONArray("steps")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
             actions = j.optJSONArray("actions")?.let { arr ->
                 (0 until arr.length()).mapNotNull { k ->
                     val o = arr.optJSONObject(k) ?: return@mapNotNull null

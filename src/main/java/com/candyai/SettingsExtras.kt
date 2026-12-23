@@ -205,7 +205,7 @@ private fun CandyShowRows() {
             stringResource(R.string.show_candy_title), stringResource(R.string.show_candy_hint),
             onClick = {
                 LivePrefs.updateShow(all = !LivePrefs.showAll)
-                if (LivePrefs.showAll) CandyOverlay.ensure(ctx) else CandyOverlay.stop(ctx)
+                CandyOverlay.ensure(ctx)
             },
             trailing = { Switch(checked = LivePrefs.showAll, onCheckedChange = null) },
         )
@@ -227,7 +227,7 @@ private fun CandyShowRows() {
                 stringResource(R.string.show_candy_float),
                 onClick = {
                     LivePrefs.updateShow(float = !LivePrefs.showFloat)
-                    if (LivePrefs.showFloat) CandyOverlay.ensure(ctx) else CandyOverlay.stop(ctx)
+                    CandyOverlay.ensure(ctx)
                 },
                 trailing = { Switch(checked = LivePrefs.showFloat, onCheckedChange = null) },
             )

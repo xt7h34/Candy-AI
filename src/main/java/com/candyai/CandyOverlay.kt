@@ -106,7 +106,6 @@ object CandyOverlay {
     fun canDraw(ctx: Context): Boolean = Settings.canDrawOverlays(ctx)
 
     fun start(ctx: Context) {
-        if (!Store.showCandy || !Store.showCandyFloat) return   // her character is switched off here
         try {
             ctx.startForegroundService(Intent(ctx, CandyOverlayService::class.java))
         } catch (_: Exception) {
@@ -211,6 +210,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
         edgeLeft = OverlayPrefs.left(this)
         yFrac = OverlayPrefs.y(this)
         hidden = OverlayPrefs.hidden(this)
+        if (noCharacter()) hidden = true
         floating = hidden && OverlayPrefs.floating(this)
         wasFloating = OverlayPrefs.was(this)
         fx = OverlayPrefs.fx(this)
@@ -432,7 +432,9 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
                 } else if (moved) {
                     finishDrag()
                 } else if (!longFired) {
-                    if (hidden) {
+                    if (hidden && noCharacter()) {
+                        openPanel()   // only the icon: a tap does what tapping her does
+                    } else if (hidden) {
                         // she comes out of the nearest edge, at the height of the tab or circle
                         val dm = screen()
                         val d = dm.density
@@ -535,6 +537,7 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
     private fun syncVisibility() {
         val r = root ?: return
         skin = TabSkin.of(Store.tabSkin)   // the shape may have just been changed in Settings
+        if (noCharacter() && !hidden) { hidden = true; applyLayout() }
         mood = FaceMood.level()
         val show = CandyOverlay.foreground == 0
         r.visibility = if (show) View.VISIBLE else View.GONE
@@ -545,6 +548,9 @@ class CandyOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, 
         }
         try { wm.updateViewLayout(r, lp) } catch (_: Exception) { }
     }
+
+    /** Her drawing is switched off for the floating place: only the icon stays on the screen. */
+    private fun noCharacter() = !Store.showCandy || !Store.showCandyFloat
 
     /** Tap: the ask panel opens over whatever app is open. */
     private fun openPanel() {
@@ -594,7 +600,9 @@ private fun OverlayContent(hidden: Boolean, left: Boolean, animated: Boolean, ci
                     translationY = (bobY?.value ?: 0f) * density
                 },
             ) {
-                if (skin != TabSkin.Rect) SkinBubble(skin, left, circle, animated, mood) else TabBubble(left, circle, animated)
+                val faceless = !Store.showCandy || !Store.showCandyFloat
+                val look = if (faceless && (skin == TabSkin.Rect || skin == TabSkin.Faces)) TabSkin.Donut else skin
+                if (look != TabSkin.Rect) SkinBubble(look, left, circle, animated, mood) else TabBubble(left, circle, animated)
             }
         } else {
             CandyPeek(PEEK_W, PEEK_H, animated, 0, 0L, mirror = left)
