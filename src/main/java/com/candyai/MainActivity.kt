@@ -210,7 +210,11 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var side by remember { mutableStateOf(Store.drawerSide) }
     var sendSide by remember { mutableStateOf(Store.sendSide) }
 
-    fun openChat(id: String?, project: String? = null, notebook: String? = null) {
+    fun openChat(id: String?, project: String? = null, notebook: String? = null, unlocked: Boolean = false) {
+        if (id != null && !unlocked && ChatLock.locked(id)) {
+            ChatLock.ask { openChat(id, project, notebook, true) }
+            return
+        }
         startProject = project
         startNotebook = notebook
         projectsOpen = false

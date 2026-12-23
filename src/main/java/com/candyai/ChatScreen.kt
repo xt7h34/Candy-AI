@@ -195,6 +195,13 @@ fun ChatScreen(
     var liveSteps by remember { mutableStateOf<List<String>>(emptyList()) }
     var deep by remember { mutableStateOf(false) }                          // "think deeper", for the next message only
     var deepResearch by remember { mutableStateOf(false) }                  // a researched report, for the next message only
+    var temp by remember { mutableStateOf(false) }   // a temporary chat: not listed, no memory, deleted on leaving
+    DisposableEffect(Unit) {
+        onDispose {
+            val id = convId
+            if (temp && id != null) kotlinx.coroutines.MainScope().launch { try { Api.deleteConversation(id) } catch (_: Exception) { } }
+        }
+    }
     var searchOn by remember { mutableStateOf(ChatOpts.search(startId)) }   // web search in this chat
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
     var shareUpTo by remember { mutableStateOf<Long?>(null) }
@@ -433,7 +440,7 @@ fun ChatScreen(
         scope.launch {
             var sent = false
             try {
-                val cid = convId ?: Api.createConversation(projectId, notebookId).also { convId = it; ChatOpts.save(it, searchOn); onConversation(it) }
+                val cid = convId ?: Api.createConversation(projectId, notebookId, temp).also { convId = it; ChatOpts.save(it, searchOn); onConversation(it) }
                 // links this phone reads better than the server (your own Google Docs, ChatGPT's shared chats) travel with the message as text
                 if (LinkReader.wants(text) || GoogleData.wants(text)) showNote(R.string.link_reading)
                 val fromLinks = try { LinkReader.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size) } catch (_: Exception) { emptyList() }
@@ -1038,7 +1045,7 @@ fun ChatScreen(
                                 onWhy = if (oldVersion) null else ({ Seen.mark("why"); whyFor = m.n }),
                                 // answering again only makes sense for the last reply
                                 onResend = if (!sending && role != "viewer" && i == msgs.lastIndex) ({ regenerate() }) else null,
-                                onBranch = if (oldVersion || sending || role != "owner" || m.n <= 0) null else ({
+                                onBranch = if (temp || oldVersion || sending || role != "owner" || m.n <= 0) null else ({
                                     val cid = convId
                                     if (cid != null) scope.launch {
                                         try { onOpenChat(Api.branch(cid, m.n.toLong())) }
@@ -1125,6 +1132,9 @@ fun ChatScreen(
                 // which side the send / voice button sits on (picked in the settings)
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
                 if (editing) EditBanner { editing = false; input = "" }
+                if ((convId == null && projectId == null && notebookId == null) || temp) Row(Modifier.padding(horizontal = 16.dp)) {
+                    OptChip(stringResource(if (temp) R.string.temp_on else R.string.temp_off)) { if (convId == null) temp = !temp }
+                }
                 if (deep || deepResearch || !searchOn) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (deep) OptChip(stringResource(R.string.opt_deep) + "  ✕") { deep = false }
                     if (deepResearch) OptChip(stringResource(R.string.opt_research) + "  ✕") { deepResearch = false }

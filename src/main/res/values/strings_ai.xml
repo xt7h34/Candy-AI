@@ -77,4 +77,9 @@
     <string name="chat_new_reply">رد جديد</string>
     <string name="ai_act_branch">فرع جديد من هنا</string>
     <string name="branch_failed">معرفتش أعمل الفرع. اتأكد إن السيرفر متحدّث.</string>
+    <string name="temp_off">محادثة مؤقتة</string>
+    <string name="temp_on">مؤقتة: مش هتتحفظ ✓</string>
+    <string name="lock_title">افتح المحادثة</string>
+    <string name="lock_add">اقفل بالبصمة</string>
+    <string name="lock_remove">شيل القفل</string>
 </resources>

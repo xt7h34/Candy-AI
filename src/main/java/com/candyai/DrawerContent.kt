@@ -117,13 +117,13 @@ fun ConversationsDrawer(
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val q = query.trim()
     val titleHits = remember(convs, q) {
-        val all = convs
+        val all = convs?.filterNot { ChatLock.locked(it.id) }
         if (q.isEmpty() || all == null) emptyList() else ChatSearch.titleHits(all, q).map { SearchHit(it, null) }
     }
     LaunchedEffect(q, convs) {
         deepHits = emptyList()
         progress = null
-        val all = convs
+        val all = convs?.filterNot { ChatLock.locked(it.id) }
         if (q.length < 2 || all == null) return@LaunchedEffect
         delay(450)
         val skip = ChatSearch.titleHits(all, q).map { it.id }.toSet()
@@ -270,6 +270,14 @@ fun ConversationsDrawer(
                                 shape = glassMenuShape(),
                                 modifier = Modifier.glassBg(glassMenuShape(), c.surface),
                             ) {
+                                if (ChatLock.supported) DropdownMenuItem(
+                                    text = { Text(stringResource(if (ChatLock.locked(conv.id)) R.string.lock_remove else R.string.lock_add), color = c.text) },
+                                    leadingIcon = { Text("🔒") },
+                                    onClick = {
+                                        menuFor = null
+                                        ChatLock.ask { ChatLock.set(conv.id, !ChatLock.locked(conv.id)); reload++ }
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (conv.pinned) R.string.chat_unpin else R.string.chat_pin), color = c.text) },
                                     leadingIcon = { Icon(Icons.Rounded.PushPin, null, tint = c.subtext) },

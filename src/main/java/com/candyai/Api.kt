@@ -550,8 +550,9 @@ object Api {
         }
     }
 
-    suspend fun createConversation(projectId: String? = null, notebookId: String? = null): String {
+    suspend fun createConversation(projectId: String? = null, notebookId: String? = null, temp: Boolean = false): String {
         val body = JSONObject()
+        if (temp) body.put("temp", true)
         if (projectId != null) body.put("project_id", projectId)
         if (notebookId != null) body.put("notebook_id", notebookId)
         return json("POST", "/conversations", body).getString("id")

@@ -77,4 +77,9 @@
     <string name="chat_new_reply">New reply</string>
     <string name="ai_act_branch">Branch from here</string>
     <string name="branch_failed">Couldn\'t branch. Check that the server is updated.</string>
+    <string name="temp_off">Temporary chat</string>
+    <string name="temp_on">Temporary: not saved ✓</string>
+    <string name="lock_title">Open chat</string>
+    <string name="lock_add">Lock with fingerprint</string>
+    <string name="lock_remove">Remove lock</string>
 </resources>
