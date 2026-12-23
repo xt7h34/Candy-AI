@@ -360,4 +360,12 @@
     <string name="outfit_stars">ستارز</string>
     <string name="outfit_academy">اكاديمي</string>
     <string name="outfit_new">جديد</string>
+    <string name="opt_deep">فكّري أعمق</string>
+    <string name="opt_search">البحث في الويب</string>
+    <string name="opt_search_off">البحث مقفول</string>
+    <string name="show_candy_title">إظهار شخصية كاندي</string>
+    <string name="show_candy_hint">المفتاح الرئيسي لكل الأماكن</string>
+    <string name="show_candy_chat">في الشات</string>
+    <string name="show_candy_capsule">الكبسولة</string>
+    <string name="show_candy_float">العايمة فوق التطبيقات</string>
 </resources>

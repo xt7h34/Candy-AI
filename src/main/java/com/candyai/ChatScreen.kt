@@ -189,6 +189,9 @@ fun ChatScreen(
     var agentActions by remember { mutableStateOf<List<AgentAction>>(emptyList()) }
     var research by remember { mutableStateOf<List<String>>(emptyList()) }
     var sentAt by remember { mutableStateOf(0L) }
+    var thought by remember { mutableStateOf("") }
+    var deep by remember { mutableStateOf(false) }                          // "think deeper", for the next message only
+    var searchOn by remember { mutableStateOf(ChatOpts.search(startId)) }   // web search in this chat
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
     var shareUpTo by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf(false) }                      // the message box holds an old message being reworded
@@ -309,6 +312,7 @@ fun ChatScreen(
             }
             since = p.next
             if (p.progress.isNotEmpty()) research = p.progress
+            thought = if (p.status == "running") p.thought else ""
             if (p.status != "running") {
                 research = emptyList()
                 val fin = p.final
@@ -423,15 +427,17 @@ fun ChatScreen(
         scope.launch {
             var sent = false
             try {
-                val cid = convId ?: Api.createConversation(projectId, notebookId).also { convId = it; onConversation(it) }
+                val cid = convId ?: Api.createConversation(projectId, notebookId).also { convId = it; ChatOpts.save(it, searchOn); onConversation(it) }
                 // links this phone reads better than the server (your own Google Docs, ChatGPT's shared chats) travel with the message as text
                 if (LinkReader.wants(text) || GoogleData.wants(text)) showNote(R.string.link_reading)
                 val fromLinks = try { LinkReader.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size) } catch (_: Exception) { emptyList() }
                 // her Google Calendar / Tasks, when the message is about them (so she can change or delete the right one)
                 val fromGoogle = try { GoogleData.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size - fromLinks.size) } catch (_: Exception) { emptyList() }
                 val all = files + fromLinks + fromGoogle
-                val job = Api.sendMessageOrNull(cid, text, all)
+                val job = Api.sendMessageOrNull(cid, text, all, deep, searchOn)
                 sent = true
+                deep = false
+                thought = ""
                 msgs.add(
                     AiMsg(
                         -System.nanoTime(), "user", Persona.strip(text), System.currentTimeMillis(),
@@ -852,7 +858,8 @@ fun ChatScreen(
         Box(Modifier.fillMaxSize().glassSource(composerBackdrop)) {
         // what the rest of the glass looks through: the soft background with her on it
         Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
-            CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
+            if (LivePrefs.seeChat) CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
+            else Box(Modifier.fillMaxSize().background(cs.background))
             if (homeEmpty) {
                 // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides.
                 // It is part of what the glass looks through, so the home cards blur this veil too and do not show a different picture.
@@ -876,7 +883,7 @@ fun ChatScreen(
                     .zIndex(2f),
                 contentAlignment = if (capAtStart) Alignment.TopStart else Alignment.TopEnd,
             ) {
-                CandyCapsule(
+                if (LivePrefs.seeCapsule) CandyCapsule(
                     pose = stagePose,
                     voiceLeft = if (voice.ttsLimit > 0 && voice.ttsLeft <= 5) voice.ttsLeft else null,
                     voiceLimit = voice.ttsLimit,
@@ -1014,7 +1021,7 @@ fun ChatScreen(
                 }
                 if (research.isNotEmpty() && sending) item(key = "research") { ResearchCard(research) }
                 if ((sending || listening) && (msgs.lastOrNull()?.mine != false)) item(key = "typing") {
-                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt)
+                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt, if (listening) "" else thought)
                 }
                 failed?.let { f ->
                     item(key = "failed") {
@@ -1081,6 +1088,10 @@ fun ChatScreen(
                 // which side the send / voice button sits on (picked in the settings)
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
                 if (editing) EditBanner { editing = false; input = "" }
+                if (deep || !searchOn) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (deep) OptChip(stringResource(R.string.opt_deep) + "  ✕") { deep = false }
+                    if (!searchOn) OptChip(stringResource(R.string.opt_search_off) + "  ✕") { searchOn = true; ChatOpts.save(convId, true) }
+                }
                 if (pending.isNotEmpty()) PendingStrip(pending) { pending.remove(it) }
                 if (shared && !sending && input.isBlank() && pending.isEmpty()) {
                     GroupCandyStrip(candyMode, onCall = { input = ctx.getString(R.string.grp_call) + " " }, onSend = { sendText(it, false) })
@@ -1117,6 +1128,10 @@ fun ChatScreen(
                                     // the newest photos are picked right in the sheet (several at once); the phone's own picker stays as the fallback
                                     onPhotos = { addImages(it) },
                                     room = AttachKit.MAX_FILES - pending.size,
+                                    deep = deep,
+                                    onDeep = { deep = it },
+                                    search = searchOn,
+                                    onSearch = { searchOn = it; ChatOpts.save(convId, it) },
                                 )
                             }
                             Box(Modifier.weight(1f).padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
@@ -1268,4 +1283,13 @@ private fun lookAtScreen(ctx: Context, scope: kotlinx.coroutines.CoroutineScope)
             Toast.makeText(app, app.getString(R.string.see_no_screen), Toast.LENGTH_LONG).show()
         }
     }
+}
+
+@Composable
+private fun OptChip(label: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Text(
+        label, color = cs.onPrimaryContainer, style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.clip(CircleShape).background(cs.primaryContainer).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }

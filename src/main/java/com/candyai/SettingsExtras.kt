@@ -192,6 +192,46 @@ fun ChatSection() {
                 trailing = { Switch(checked = saveImgs, onCheckedChange = null) },
             )
         }
+        CandyShowRows()
+    }
+}
+
+/** Showing or hiding her character: one switch for everywhere, and one for each place. */
+@Composable
+private fun CandyShowRows() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    SettingsRows {
+        SettingRow(
+            stringResource(R.string.show_candy_title), stringResource(R.string.show_candy_hint),
+            onClick = {
+                LivePrefs.updateShow(all = !LivePrefs.showAll)
+                if (LivePrefs.showAll) CandyOverlay.ensure(ctx) else CandyOverlay.stop(ctx)
+            },
+            trailing = { Switch(checked = LivePrefs.showAll, onCheckedChange = null) },
+        )
+        if (LivePrefs.showAll) {
+            SettingDivider()
+            SettingRow(
+                stringResource(R.string.show_candy_chat),
+                onClick = { LivePrefs.updateShow(chat = !LivePrefs.showChat) },
+                trailing = { Switch(checked = LivePrefs.showChat, onCheckedChange = null) },
+            )
+            SettingDivider()
+            SettingRow(
+                stringResource(R.string.show_candy_capsule),
+                onClick = { LivePrefs.updateShow(capsule = !LivePrefs.showCapsule) },
+                trailing = { Switch(checked = LivePrefs.showCapsule, onCheckedChange = null) },
+            )
+            SettingDivider()
+            SettingRow(
+                stringResource(R.string.show_candy_float),
+                onClick = {
+                    LivePrefs.updateShow(float = !LivePrefs.showFloat)
+                    if (LivePrefs.showFloat) CandyOverlay.ensure(ctx) else CandyOverlay.stop(ctx)
+                },
+                trailing = { Switch(checked = LivePrefs.showFloat, onCheckedChange = null) },
+            )
+        }
     }
 }
 

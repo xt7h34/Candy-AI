@@ -156,7 +156,7 @@ internal fun sameDay(a: Long, b: Long): Boolean {
 
 
 @Composable
-internal fun AiTypingBubble(label: String, since: Long = 0L) {
+internal fun AiTypingBubble(label: String, since: Long = 0L, thought: String = "") {
     // seconds since the message was sent (0 = no counter, e.g. while listening)
     var secs by remember(since) { mutableStateOf(0L) }
     LaunchedEffect(since) {
@@ -181,7 +181,13 @@ internal fun AiTypingBubble(label: String, since: Long = 0L) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TypingDots()
-                Text(shown, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(shown, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (thought.isNotBlank()) Text(
+                        thought, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

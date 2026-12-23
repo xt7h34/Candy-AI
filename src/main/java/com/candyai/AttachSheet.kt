@@ -166,6 +166,10 @@ fun AttachMenu(
     onCircle: (() -> Unit)? = null,
     onPhotos: ((List<Uri>) -> Unit)? = null,
     room: Int = AttachKit.MAX_FILES,
+    deep: Boolean = false,
+    onDeep: ((Boolean) -> Unit)? = null,
+    search: Boolean = true,
+    onSearch: ((Boolean) -> Unit)? = null,
 ) {
     if (!expanded) return
     val ctx = LocalContext.current
@@ -233,6 +237,14 @@ fun AttachMenu(
                         if (onScreen != null) ActionTile(Icons.Rounded.Fullscreen, stringResource(R.string.see_screenshot), Modifier.weight(1f)) { close(); onScreen() }
                     }
                 }
+                if (onDeep != null || onSearch != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                            if (onDeep != null) OptRow(stringResource(R.string.opt_deep), deep, onDeep)
+                            if (onSearch != null) OptRow(stringResource(R.string.opt_search), search, onSearch)
+                        }
+                    }
+                }
                 if (inApp) {
                     if (access < 2) {
                         // no permission yet, or only the photos the person chose: the way to give more, and the phone's own picker
@@ -262,6 +274,17 @@ fun AttachMenu(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OptRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = CandyDims.tap).clickable { onChange(!on) }.padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = null)
     }
 }
 

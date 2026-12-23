@@ -484,7 +484,7 @@ fun SeeCapsule(
             .clickable(interactionSource = none, indication = null) { },   // touches on the capsule never fall through
     ) {
         // Candy peeks over the top edge of the capsule, as if it were a table (hidden when the answer is expanded or the screen is short)
-        if (!tall && screenH >= 640) {
+        if (!tall && screenH >= 640 && LivePrefs.showAll && LivePrefs.showFloat) {
             CandyBarPeek(
                 busy = chat.sending,
                 listening = chat.listening || chat.recording,

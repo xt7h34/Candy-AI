@@ -358,4 +358,12 @@
     <string name="outfit_stars">Stars</string>
     <string name="outfit_academy">Academy</string>
     <string name="outfit_new">New</string>
+    <string name="opt_deep">Think deeper</string>
+    <string name="opt_search">Web search</string>
+    <string name="opt_search_off">Search off</string>
+    <string name="show_candy_title">Show Candy’s character</string>
+    <string name="show_candy_hint">Main switch for every place</string>
+    <string name="show_candy_chat">In the chat</string>
+    <string name="show_candy_capsule">The capsule</string>
+    <string name="show_candy_float">Floating over apps</string>
 </resources>

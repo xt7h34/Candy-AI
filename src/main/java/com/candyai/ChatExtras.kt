@@ -76,7 +76,27 @@ object LivePrefs {
     var capsuleSide by mutableStateOf(0)
         private set
 
+    var showAll by mutableStateOf(true)
+        private set
+    var showChat by mutableStateOf(true)
+        private set
+    var showCapsule by mutableStateOf(true)
+        private set
+    var showFloat by mutableStateOf(true)
+        private set
+    val seeChat get() = showAll && showChat
+    val seeCapsule get() = showAll && showCapsule
+
+    fun updateShow(all: Boolean = showAll, chat: Boolean = showChat, capsule: Boolean = showCapsule, float: Boolean = showFloat) {
+        Store.showCandy = all; Store.showCandyChat = chat; Store.showCandyCapsule = capsule; Store.showCandyFloat = float
+        showAll = all; showChat = chat; showCapsule = capsule; showFloat = float
+    }
+
     fun load() {
+        showAll = Store.showCandy
+        showChat = Store.showCandyChat
+        showCapsule = Store.showCandyCapsule
+        showFloat = Store.showCandyFloat
         quick = Store.quickReplies
         calm = Store.calmCandy
         homeIcons = Store.homeIcons

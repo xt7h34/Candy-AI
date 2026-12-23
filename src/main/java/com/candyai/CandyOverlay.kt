@@ -106,6 +106,7 @@ object CandyOverlay {
     fun canDraw(ctx: Context): Boolean = Settings.canDrawOverlays(ctx)
 
     fun start(ctx: Context) {
+        if (!Store.showCandy || !Store.showCandyFloat) return   // her character is switched off here
         try {
             ctx.startForegroundService(Intent(ctx, CandyOverlayService::class.java))
         } catch (_: Exception) {

@@ -238,6 +238,20 @@ object Store {
         get() = sp.getBoolean("link_phone_read", true)
         set(v) { sp.edit().putBoolean("link_phone_read", v).apply() }
 
+    /** Where Candy's character is drawn: the master switch, then one per place. */
+    var showCandy: Boolean
+        get() = sp.getBoolean("show_candy", true)
+        set(v) { sp.edit().putBoolean("show_candy", v).apply() }
+    var showCandyChat: Boolean
+        get() = sp.getBoolean("show_candy_chat", true)
+        set(v) { sp.edit().putBoolean("show_candy_chat", v).apply() }
+    var showCandyCapsule: Boolean
+        get() = sp.getBoolean("show_candy_capsule", true)
+        set(v) { sp.edit().putBoolean("show_candy_capsule", v).apply() }
+    var showCandyFloat: Boolean
+        get() = sp.getBoolean("show_candy_float", true)
+        set(v) { sp.edit().putBoolean("show_candy_float", v).apply() }
+
     /** Quick reply chips under Candy's last answer. */
     var quickReplies: Boolean
         get() = sp.getBoolean("quick_replies", true)

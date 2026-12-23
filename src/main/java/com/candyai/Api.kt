@@ -210,6 +210,8 @@ class PollResult(
     val actions: List<AgentAction> = emptyList(),
     /** Steps of a research that is running (shown as a card, not as text). */
     val progress: List<String> = emptyList(),
+    /** One line of what Candy is thinking about right now. */
+    val thought: String = "",
 )
 
 class VoiceStatus(val ttsOn: Boolean, val ttsLeft: Int, val ttsLimit: Int, val sttOn: Boolean)
@@ -1116,9 +1118,9 @@ object Api {
         sendMessageOrNull(conversationId, text, files) ?: throw IllegalStateException("no_job")
 
     /** Sends a message. In a shared space Candy may only listen: then there is no reply to follow and the result is null. */
-    suspend fun sendMessageOrNull(conversationId: String, text: String, files: List<Pending> = emptyList()): String? {
+    suspend fun sendMessageOrNull(conversationId: String, text: String, files: List<Pending> = emptyList(), deep: Boolean = false, search: Boolean = ChatOpts.search(conversationId)): String? {
         Store.recordSend()
-        val body = JSONObject().put("text", text)
+        val body = JSONObject().put("text", text).put("deep", deep).put("search", search)
         // Candy's character (settings): travels beside the message and goes into her instructions on the server
         Persona.compile().takeIf { it.isNotEmpty() }?.let { body.put("style", it) }
         // the Hijri date, today's occasions and the prayer times, worked out on the phone (never the place itself)
@@ -1158,6 +1160,7 @@ object Api {
             Persona.compile().takeIf { it.isNotEmpty() }?.let { b.put("style", it) }
             IslamicDay.contextLine(Store.context())?.let { b.put("local", it) }
             b.put("google", GoogleLink.context())
+            b.put("search", ChatOpts.search(conversationId))
         }).getString("job_id")
 
     /** Long-poll: the server holds the request up to ~20s until there is something new. */
@@ -1178,6 +1181,7 @@ object Api {
             atts = attRefs(j.optJSONArray("attachments")),
             notes = j.optJSONArray("notes")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
             progress = j.optJSONArray("progress")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+            thought = j.optString("thought", ""),
             actions = j.optJSONArray("actions")?.let { arr ->
                 (0 until arr.length()).mapNotNull { k ->
                     val o = arr.optJSONObject(k) ?: return@mapNotNull null

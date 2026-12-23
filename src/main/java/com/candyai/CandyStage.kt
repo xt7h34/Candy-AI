@@ -390,6 +390,7 @@ internal fun CandyStage(animated: Boolean, talkTick: Int, talkMs: Long, lastActi
 
 @Composable
 internal fun AiAvatar(size: Dp) {
+    if (!LivePrefs.seeChat) return
     Image(
         painter = painterResource(R.drawable.candy_ai_avatar),
         contentDescription = null,
