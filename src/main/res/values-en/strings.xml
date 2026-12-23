@@ -368,4 +368,10 @@
     <string name="show_candy_float">Floating over apps</string>
     <string name="steps_summary">Summary · %1$d steps</string>
     <string name="steps_title">Summary</string>
+    <string name="pill_still">Still working on it…</string>
+    <string name="pill_writing">Writing…</string>
+    <string name="pill_searching">Searching…</string>
+    <string name="pill_drawing">Drawing…</string>
+    <string name="pill_reading">Reading…</string>
+    <string name="pill_thinking">Thinking…</string>
 </resources>

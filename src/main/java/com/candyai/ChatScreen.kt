@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -796,6 +797,11 @@ fun ChatScreen(
         }
     }
     LaunchedEffect(sending) { sentAt = if (sending) android.os.SystemClock.elapsedRealtime() else 0L }
+    var longReply by remember { mutableStateOf(false) }
+    LaunchedEffect(sending) {
+        longReply = false
+        if (sending) { delay(LONG_REPLY_MS); longReply = true }
+    }
     LaunchedEffect(research.size, sending) { if (sending && research.isNotEmpty()) searched = true }
     LaunchedEffect(sending) {
         if (sending) {
@@ -887,6 +893,14 @@ fun ChatScreen(
                     .zIndex(2f),
                 contentAlignment = if (capAtStart) Alignment.TopStart else Alignment.TopEnd,
             ) {
+                // the reply's status takes the capsule's place: "still working" always, one word only when you have scrolled away
+                val pill = when {
+                    !sending || LivePrefs.capsuleLook == 2 -> null
+                    longReply -> stringResource(R.string.pill_still)
+                    !stickToEnd -> stringResource(replyWord(thought.ifBlank { liveSteps.lastOrNull().orEmpty() }, msgs.lastOrNull()?.mine == false))
+                    else -> null
+                }
+                Box(Modifier.alpha(if (pill != null) 0f else 1f)) {
                 if (LivePrefs.seeCapsule) CandyCapsule(
                     pose = stagePose,
                     voiceLeft = if (voice.ttsLimit > 0 && voice.ttsLeft <= 5) voice.ttsLeft else null,
@@ -901,6 +915,8 @@ fun ChatScreen(
                     onOpenPlanner = onOpenPlanner,
                     onOpenWeek = onOpenWeek,
                 )
+                }
+                if (pill != null) ReplyPill(pill) { stickToEnd = true; scope.launch { scrollToEnd(animate = true) } }
             }
         }
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {

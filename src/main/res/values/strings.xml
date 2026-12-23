@@ -370,4 +370,10 @@
     <string name="show_candy_float">العايمة فوق التطبيقات</string>
     <string name="steps_summary">الخلاصة · %1$d خطوات</string>
     <string name="steps_title">الخلاصة</string>
+    <string name="pill_still">لسه شغالة عليها…</string>
+    <string name="pill_writing">بكتب…</string>
+    <string name="pill_searching">بدوّر…</string>
+    <string name="pill_drawing">برسم…</string>
+    <string name="pill_reading">بقرا…</string>
+    <string name="pill_thinking">بفكر…</string>
 </resources>
