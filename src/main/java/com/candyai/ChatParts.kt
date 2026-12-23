@@ -370,6 +370,7 @@ internal fun AiActionRow(
     saved: Boolean = false,
     onSave: (() -> Unit)? = null,
     onShareUpTo: (() -> Unit)? = null,
+    onBranch: (() -> Unit)? = null,
     onWhy: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
@@ -414,6 +415,13 @@ internal fun AiActionRow(
                         text = { Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.ai_act_why)); NewTag("why") } },
                         leadingIcon = { Text("💭") },
                         onClick = { more = false; onWhy() },
+                    )
+                }
+                if (onBranch != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.ai_act_branch)) },
+                        leadingIcon = { Text("🌿") },
+                        onClick = { more = false; onBranch() },
                     )
                 }
                 if (onResend != null) {

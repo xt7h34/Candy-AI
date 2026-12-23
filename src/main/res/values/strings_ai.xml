@@ -75,4 +75,6 @@
     <string name="msg_dismiss">إغلاق</string>
     <string name="msg_ok">تمام</string>
     <string name="chat_new_reply">رد جديد</string>
+    <string name="ai_act_branch">فرع جديد من هنا</string>
+    <string name="branch_failed">معرفتش أعمل الفرع. اتأكد إن السيرفر متحدّث.</string>
 </resources>

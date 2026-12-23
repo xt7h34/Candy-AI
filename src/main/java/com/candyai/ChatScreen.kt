@@ -159,6 +159,7 @@ fun ChatScreen(
     onNewChat: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1037,6 +1038,13 @@ fun ChatScreen(
                                 onWhy = if (oldVersion) null else ({ Seen.mark("why"); whyFor = m.n }),
                                 // answering again only makes sense for the last reply
                                 onResend = if (!sending && role != "viewer" && i == msgs.lastIndex) ({ regenerate() }) else null,
+                                onBranch = if (oldVersion || sending || role != "owner" || m.n <= 0) null else ({
+                                    val cid = convId
+                                    if (cid != null) scope.launch {
+                                        try { onOpenChat(Api.branch(cid, m.n.toLong())) }
+                                        catch (e: Exception) { error = ctx.getString(R.string.branch_failed) }
+                                    }
+                                }),
                                 saved = Favs.isSaved(m.n),
                                 onSave = if (oldVersion) null else ({
                                     if (Favs.isSaved(m.n)) Favs.removeMsg(m.n) else Favs.add(m.text, convId, m.n)

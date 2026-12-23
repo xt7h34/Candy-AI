@@ -557,6 +557,10 @@ object Api {
         return json("POST", "/conversations", body).getString("id")
     }
 
+    /** A new chat holding a copy of this one up to [messageId]. */
+    suspend fun branch(conversationId: String, messageId: Long): String =
+        json("POST", "/conversations/$conversationId/branch", JSONObject().put("message_id", messageId)).getString("id")
+
     // ───── SugarNote ─────
     suspend fun notes(): List<Note> {
         val arr = json("GET", "/notes").getJSONArray("notes")

@@ -356,6 +356,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 onNewChat = { openChat(null) },
                                 onOpenPlanner = { studyNotebook = null; studyModule = "plan"; studyOpen = true },
                                 onOpenWeek = { weekOpen = true },
+                                onOpenChat = { openChat(it) },
                             )
                         }
                     }
