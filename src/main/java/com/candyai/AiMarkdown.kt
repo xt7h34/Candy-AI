@@ -615,6 +615,15 @@ internal fun copyRawText(ctx: Context, text: String) {
 
 @Composable
 internal fun AiMarkdown(text: String) {
+    // Notella: the cited passages the server appends become buttons that open each one
+    val at = text.indexOf(CITED_MARK)
+    if (at >= 0) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AiMarkdown(text.substring(0, at).trim())
+            CitedPassages(text.substring(at + CITED_MARK.length))
+        }
+        return
+    }
     val parts = remember(text) { splitArtifacts(text) }
     if (parts.size == 1 && parts[0] is ArtPart.Text) { AiMarkdownText(text); return }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
