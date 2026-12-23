@@ -188,6 +188,7 @@ fun ChatScreen(
     var reminderAsk by remember { mutableStateOf<ReminderAsk?>(null) }
     var agentActions by remember { mutableStateOf<List<AgentAction>>(emptyList()) }
     var research by remember { mutableStateOf<List<String>>(emptyList()) }
+    var sentAt by remember { mutableStateOf(0L) }
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
     var shareUpTo by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf(false) }                      // the message box holds an old message being reworded
@@ -784,6 +785,7 @@ fun ChatScreen(
             if (reaction == StagePose.Sorry) reaction = null
         }
     }
+    LaunchedEffect(sending) { sentAt = if (sending) android.os.SystemClock.elapsedRealtime() else 0L }
     LaunchedEffect(research.size, sending) { if (sending && research.isNotEmpty()) searched = true }
     LaunchedEffect(sending) {
         if (sending) {
@@ -1012,7 +1014,7 @@ fun ChatScreen(
                 }
                 if (research.isNotEmpty() && sending) item(key = "research") { ResearchCard(research) }
                 if ((sending || listening) && (msgs.lastOrNull()?.mine != false)) item(key = "typing") {
-                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking))
+                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt)
                 }
                 failed?.let { f ->
                     item(key = "failed") {

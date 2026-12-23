@@ -535,7 +535,9 @@ fun SeeCapsule(
                         if (chat.reply.isNotEmpty()) {
                             AiBubble(AiMsg(-2L, "assistant", chat.reply, System.currentTimeMillis()))
                         } else if (chat.sending || chat.listening) {
-                            AiTypingBubble(stringResource(if (chat.listening) R.string.ai_listening else R.string.ai_thinking))
+                            var sentAt by remember { mutableStateOf(0L) }
+                            LaunchedEffect(chat.sending) { sentAt = if (chat.sending) android.os.SystemClock.elapsedRealtime() else 0L }
+                            AiTypingBubble(stringResource(if (chat.listening) R.string.ai_listening else R.string.ai_thinking), if (chat.listening) 0L else sentAt)
                         }
                         if (chat.research.isNotEmpty() && chat.sending) ResearchCard(chat.research)
                     }

@@ -156,7 +156,17 @@ internal fun sameDay(a: Long, b: Long): Boolean {
 
 
 @Composable
-internal fun AiTypingBubble(label: String) {
+internal fun AiTypingBubble(label: String, since: Long = 0L) {
+    // seconds since the message was sent (0 = no counter, e.g. while listening)
+    var secs by remember(since) { mutableStateOf(0L) }
+    LaunchedEffect(since) {
+        while (since > 0L) {
+            secs = (android.os.SystemClock.elapsedRealtime() - since) / 1000
+            delay(1000)
+        }
+    }
+    val unit = if (label.any { it in '\u0600'..'\u06FF' }) "ث" else "s"
+    val shown = if (since > 0L) "$label · $secs $unit" else label
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.Bottom) {
         AiAvatar(32.dp)
         Spacer(Modifier.size(8.dp))
@@ -171,7 +181,7 @@ internal fun AiTypingBubble(label: String) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TypingDots()
-                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(shown, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
