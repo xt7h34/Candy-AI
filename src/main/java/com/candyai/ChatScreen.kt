@@ -926,7 +926,7 @@ fun ChatScreen(
             // visible; older lines melt away under a soft fade at the top instead of being cut off
             val listCap = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
             val fadePx = with(LocalDensity.current) { 56.dp.toPx() }
-            val listModifier = if (homeEmpty) Modifier.fillMaxSize() else Modifier
+            val listModifier = if (homeEmpty || !LivePrefs.seeChat) Modifier.fillMaxSize() else Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .heightIn(max = listCap + composerDp)
