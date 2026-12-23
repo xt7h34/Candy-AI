@@ -12,5 +12,5 @@
     <string name="wshare_in_body_artifact">You will save a copy of this work in your account and can open it and change it with Candy.</string>
     <string name="wshare_in_body_jar">You will save a copy of this jar (%1$d files) in your account and can open it, run it and change it with Candy.</string>
     <string name="wshare_saved">Copy saved ✔</string>
-    <string name="art_consent_foreign">⚠️ This tool came from someone else's share. Make sure you trust them before you allow it.</string>
+    <string name="art_consent_foreign">⚠️ This tool came from someone else\'s share. Make sure you trust them before you allow it.</string>
 </resources>

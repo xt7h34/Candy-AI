@@ -302,7 +302,7 @@ fun JarViewer(id: String, onBack: () -> Unit, onChanged: () -> Unit = {}, onCont
                     DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = menu, onDismissRequest = { menu = false }) {
                         val pyBytes = PyPackages.cachedBytes(ctx)
                         if (pyBytes > 0) DropdownMenuItem(
-                            text = { Text(stringResource(R.string.py_pkgs_clear, megabytes(pyBytes))) },
+                            text = { Text(stringResource(R.string.py_pkgs_clear, pySize(pyBytes))) },
                             leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                             onClick = { menu = false; PyPackages.clear(ctx); Toast.makeText(ctx, R.string.py_pkgs_cleared, Toast.LENGTH_SHORT).show() },
                         )

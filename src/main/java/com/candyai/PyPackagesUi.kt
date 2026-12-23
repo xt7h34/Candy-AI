@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 /** A Python program that needs libraries which are not on the phone yet, and what to do once they are. */
 internal class PyAsk(val names: List<String>, val run: () -> Unit)
 
-internal fun megabytes(bytes: Long): String = String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)
+internal fun pySize(bytes: Long): String = String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)
 
 /** "This needs numpy, pandas (x MB). Download?" Then the download with its progress, then the program runs. */
 @Composable
@@ -44,7 +44,7 @@ internal fun PyInstallDialog(ask: PyAsk, onClose: () -> Unit) {
             Column {
                 val names = ask.names.joinToString("، ")
                 Text(stringResource(R.string.py_pkgs_body, names))
-                if (size > 0) Text(stringResource(R.string.py_pkgs_size, megabytes(size)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                if (size > 0) Text(stringResource(R.string.py_pkgs_size, pySize(size)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                 if (progress.isNotEmpty()) Text(progress, modifier = Modifier.padding(top = 8.dp))
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
             }
