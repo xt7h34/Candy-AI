@@ -132,6 +132,9 @@ fun ConversationsDrawer(
         progress = null
     }
     LaunchedEffect(isOpen) { if (!isOpen) query = "" }
+    // a keyed list keeps its old first row in view, so a newer chat lands above the screen: go back to the top
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(isOpen, convs?.firstOrNull { !it.pinned }?.id) { if (isOpen) listState.scrollToItem(0) }
 
     // the list is refreshed every time the drawer opens, and after every pin / rename / delete
     LaunchedEffect(isOpen, reloadKey, reload) {
@@ -219,7 +222,7 @@ fun ConversationsDrawer(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
-                else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
                     items(list, key = { it.id }) { conv ->
                         val active = conv.id == activeId
                         val itemShape = RoundedCornerShape(14.dp)
