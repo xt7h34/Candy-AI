@@ -910,6 +910,27 @@ fun ChatScreen(
                     !stickToEnd -> stringResource(replyWord(thought.ifBlank { liveSteps.lastOrNull().orEmpty() }, msgs.lastOrNull()?.mine == false))
                     else -> null
                 }
+                val showTemp = (convId == null && projectId == null && notebookId == null) || temp
+                val tempButton: @Composable () -> Unit = {
+                    if (showTemp) Box(
+                        Modifier.size(52.dp).clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null,
+                        ) { if (convId == null) temp = !temp },
+                    ) {
+                        androidx.compose.material3.Icon(
+                            painterResource(R.drawable.ic_temp_blob),
+                            contentDescription = stringResource(if (temp) R.string.temp_on else R.string.temp_off),
+                            tint = if (temp) cs.primary else cs.primaryContainer, modifier = Modifier.fillMaxSize(),
+                        )
+                        androidx.compose.material3.Icon(
+                            painterResource(R.drawable.ic_temp_bubbles), contentDescription = null,
+                            tint = if (temp) cs.onPrimary else cs.onPrimaryContainer, modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!capAtStart) tempButton()
                 Box(Modifier.alpha(if (pill != null) 0f else 1f)) {
                 if (LivePrefs.seeCapsule) CandyCapsule(
                     pose = stagePose,
@@ -925,6 +946,8 @@ fun ChatScreen(
                     onOpenPlanner = onOpenPlanner,
                     onOpenWeek = onOpenWeek,
                 )
+                }
+                if (capAtStart) tempButton()
                 }
                 if (pill != null) ReplyPill(pill) { stickToEnd = true; scope.launch { scrollToEnd(animate = true) } }
             }
@@ -1132,9 +1155,6 @@ fun ChatScreen(
                 // which side the send / voice button sits on (picked in the settings)
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
                 if (editing) EditBanner { editing = false; input = "" }
-                if ((convId == null && projectId == null && notebookId == null) || temp) Row(Modifier.padding(horizontal = 16.dp)) {
-                    OptChip(stringResource(if (temp) R.string.temp_on else R.string.temp_off)) { if (convId == null) temp = !temp }
-                }
                 if (deep || deepResearch || !searchOn) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (deep) OptChip(stringResource(R.string.opt_deep) + "  ✕") { deep = false }
                     if (deepResearch) OptChip(stringResource(R.string.opt_research) + "  ✕") { deepResearch = false }
