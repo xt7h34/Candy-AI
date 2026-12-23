@@ -47,6 +47,7 @@ class CandyTask(
     val id: String, val prompt: String, val hour: Int, val minute: Int, val days: Int, val enabled: Boolean,
     val conversationId: String, val nextRun: Long, val lastReplyId: Long, val running: Boolean, val error: String,
 )
+class CandySkill(val id: String, val name: String, val hint: String, val body: String, val enabled: Boolean)
 class LibFile(
     val id: Long, val source: String, val kind: String, val mime: String, val name: String,
     val size: Long, val conversationId: String, val fromCandy: Boolean, val chat: String,
@@ -1284,6 +1285,21 @@ object Api {
 
     suspend fun runTask(id: String) { json("POST", "/tasks/$id/run", JSONObject()) }
     suspend fun deleteTask(id: String) { json("DELETE", "/tasks/$id") }
+
+    suspend fun skills(): List<CandySkill> {
+        val arr = json("GET", "/skills").getJSONArray("skills")
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            CandySkill(o.getString("id"), o.getString("name"), o.optString("hint"), o.getString("body"), o.getBoolean("enabled"))
+        }
+    }
+
+    suspend fun saveSkill(id: String?, name: String, hint: String, body: String, enabled: Boolean) {
+        val o = JSONObject().put("name", name).put("hint", hint).put("body", body).put("enabled", enabled)
+        json("POST", if (id == null) "/skills" else "/skills/$id", o)
+    }
+
+    suspend fun deleteSkill(id: String) { json("DELETE", "/skills/$id") }
 
     suspend fun transcribe(audioBase64: String): String =
         json("POST", "/voice/transcribe", JSONObject().put("audio", audioBase64), readTimeoutMs = 45000).optString("text", "")

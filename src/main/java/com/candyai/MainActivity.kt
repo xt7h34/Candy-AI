@@ -175,6 +175,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var sugarOpen by rememberSaveable { mutableStateOf(false) }
     var libraryOpen by rememberSaveable { mutableStateOf(false) }
     var tasksOpen by rememberSaveable { mutableStateOf(false) }
+    var skillsOpen by rememberSaveable { mutableStateOf(false) }
     var sugarNew by remember { mutableStateOf(false) }
     var artifactsOpen by rememberSaveable { mutableStateOf(false) }
     var viewArtifact by rememberSaveable { mutableStateOf<String?>(null) }
@@ -224,6 +225,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         sugarOpen = false
         libraryOpen = false
         tasksOpen = false
+        skillsOpen = false
         artifactsOpen = false
         viewArtifact = null
         jarsOpen = false
@@ -330,6 +332,10 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 jarsOpen = true
                                 scope.launch { drawerState.close() }
                             },
+                            onSkills = {
+                                skillsOpen = true
+                                scope.launch { drawerState.close() }
+                            },
                             onTasks = {
                                 tasksOpen = true
                                 scope.launch { drawerState.close() }
@@ -424,6 +430,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         }
         if (sugarOpen) {
             SugarNoteScreen(onBack = { sugarOpen = false }, startNew = sugarNew)
+        }
+        if (skillsOpen) {
+            SkillsScreen(onBack = { skillsOpen = false })
         }
         if (tasksOpen) {
             TasksScreen(onBack = { tasksOpen = false }, onOpenChat = { openChat(it) })

@@ -187,6 +187,16 @@
     <string name="tasks_save">Save</string>
     <string name="tasks_ready">Your task is ready</string>
     <string-array name="tasks_days"><item>Sun</item><item>Mon</item><item>Tue</item><item>Wed</item><item>Thu</item><item>Fri</item><item>Sat</item></string-array>
+    <string name="skills">Skills</string>
+    <string name="skills_new">New skill</string>
+    <string name="skills_name">Name</string>
+    <string name="skills_when">When to use it</string>
+    <string name="skills_body">Instructions</string>
+    <string name="skills_from_file">From a text file</string>
+    <string name="skills_ready">Ready-made skills</string>
+    <string-array name="skills_ready_names"><item>Formal email</item><item>Simple explanation</item><item>Code review</item></string-array>
+    <string-array name="skills_ready_hints"><item>When I ask for an email or letter</item><item>When I ask you to explain something</item><item>When I send code for review</item></string-array>
+    <string-array name="skills_ready_bodies"><item>Write formally and politely with a clear subject, greeting and closing, no filler. Ask about the recipient if unknown.</item><item>Explain in plain words: the idea in one sentence, then a real-life example, then one question to check I understood.</item><item>Look for bugs and security holes first, most serious first, with a short code fix for each. Do not rewrite the whole file.</item></string-array>
     <string name="notella_sources">Sources</string>
     <string name="notella_no_sources">No sources yet. Add a file or paste text.</string>
     <string name="notella_add_file">File</string>

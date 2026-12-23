@@ -96,6 +96,7 @@ fun ConversationsDrawer(
     onFavorites: () -> Unit = {},
     onLibrary: () -> Unit = {},
     onTasks: () -> Unit = {},
+    onSkills: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -187,6 +188,7 @@ fun ConversationsDrawer(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DrawerTile(null, stringResource(R.string.library), onLibrary, Modifier.weight(1f), emoji = "📁")
                 DrawerTile(null, stringResource(R.string.tasks), onTasks, Modifier.weight(1f), emoji = "⏰")
+                DrawerTile(null, stringResource(R.string.skills), onSkills, Modifier.weight(1f), emoji = "✨")
             }
         }
 

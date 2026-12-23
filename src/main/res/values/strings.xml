@@ -189,6 +189,16 @@
     <string name="tasks_save">حفظ</string>
     <string name="tasks_ready">مهمتك جاهزة</string>
     <string-array name="tasks_days"><item>الأحد</item><item>الاثنين</item><item>الثلاثاء</item><item>الأربعاء</item><item>الخميس</item><item>الجمعة</item><item>السبت</item></string-array>
+    <string name="skills">المهارات</string>
+    <string name="skills_new">مهارة جديدة</string>
+    <string name="skills_name">الاسم</string>
+    <string name="skills_when">إمتى تتستخدم؟</string>
+    <string name="skills_body">التعليمات</string>
+    <string name="skills_from_file">من ملف نصي</string>
+    <string name="skills_ready">مهارات جاهزة</string>
+    <string-array name="skills_ready_names"><item>إيميل رسمي</item><item>شرح مبسط</item><item>مراجعة كود</item></string-array>
+    <string-array name="skills_ready_hints"><item>لما أطلب كتابة إيميل أو خطاب</item><item>لما أقول اشرحيلي أو مش فاهم</item><item>لما أبعت كود وأطلب مراجعته</item></string-array>
+    <string-array name="skills_ready_bodies"><item>اكتبي بأسلوب رسمي ومهذب، بعنوان واضح وتحية وخاتمة، ومن غير حشو. اسأليني عن المستلم لو مش معروف.</item><item>اشرحي بلغة بسيطة، ابدئي بالفكرة في جملة، وبعدين مثال من الحياة، وفي الآخر سؤال واحد تتأكدي بيه إني فهمت.</item><item>دوّري على الأخطاء والثغرات الأول، مرتبين من الأخطر للأقل، ولكل واحد اقترحي الإصلاح بكود قصير. متعيديش كتابة الملف كله.</item></string-array>
     <string name="notella_sources">المصادر</string>
     <string name="notella_no_sources">مفيش مصادر لسه. ضيف ملف أو الصق نص.</string>
     <string name="notella_add_file">ملف</string>
