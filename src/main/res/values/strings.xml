@@ -376,4 +376,7 @@
     <string name="pill_drawing">برسم…</string>
     <string name="pill_reading">بقرا…</string>
     <string name="pill_thinking">بفكر…</string>
+    <string name="opt_research">بحث عميق</string>
+    <string name="pill_running">بشغّل كود…</string>
+    <string name="file_open_fail">مقدرتش أفتح الملف</string>
 </resources>

@@ -170,6 +170,8 @@ fun AttachMenu(
     onDeep: ((Boolean) -> Unit)? = null,
     search: Boolean = true,
     onSearch: ((Boolean) -> Unit)? = null,
+    research: Boolean = false,
+    onResearch: ((Boolean) -> Unit)? = null,
 ) {
     if (!expanded) return
     val ctx = LocalContext.current
@@ -241,6 +243,7 @@ fun AttachMenu(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                             if (onDeep != null) OptRow(stringResource(R.string.opt_deep), deep, onDeep)
+                            if (onResearch != null) OptRow(stringResource(R.string.opt_research), research, onResearch)
                             if (onSearch != null) OptRow(stringResource(R.string.opt_search), search, onSearch)
                         }
                     }

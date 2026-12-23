@@ -24,6 +24,7 @@ internal const val LONG_REPLY_MS = 90_000L
 /** One short word for what is happening now, from the newest step or thought. */
 internal fun replyWord(now: String, writing: Boolean): Int = when {
     writing -> R.string.pill_writing
+    "بشغّل" in now || "تشغيل" in now || "ملف:" in now -> R.string.pill_running
     "بدوّر" in now || "بحث" in now -> R.string.pill_searching
     "رسم" in now -> R.string.pill_drawing
     "الرابط" in now || "روابط" in now || "بقرا" in now -> R.string.pill_reading

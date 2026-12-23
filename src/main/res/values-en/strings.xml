@@ -374,4 +374,7 @@
     <string name="pill_drawing">Drawing…</string>
     <string name="pill_reading">Reading…</string>
     <string name="pill_thinking">Thinking…</string>
+    <string name="opt_research">Deep research</string>
+    <string name="pill_running">Running code…</string>
+    <string name="file_open_fail">Could not open the file</string>
 </resources>

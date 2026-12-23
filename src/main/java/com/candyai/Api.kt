@@ -1120,9 +1120,9 @@ object Api {
         sendMessageOrNull(conversationId, text, files) ?: throw IllegalStateException("no_job")
 
     /** Sends a message. In a shared space Candy may only listen: then there is no reply to follow and the result is null. */
-    suspend fun sendMessageOrNull(conversationId: String, text: String, files: List<Pending> = emptyList(), deep: Boolean = false, search: Boolean = ChatOpts.search(conversationId)): String? {
+    suspend fun sendMessageOrNull(conversationId: String, text: String, files: List<Pending> = emptyList(), deep: Boolean = false, search: Boolean = ChatOpts.search(conversationId), research: Boolean = false): String? {
         Store.recordSend()
-        val body = JSONObject().put("text", text).put("deep", deep).put("search", search)
+        val body = JSONObject().put("text", text).put("deep", deep).put("search", search).put("research", research)
         // Candy's character (settings): travels beside the message and goes into her instructions on the server
         Persona.compile().takeIf { it.isNotEmpty() }?.let { body.put("style", it) }
         // the Hijri date, today's occasions and the prayer times, worked out on the phone (never the place itself)

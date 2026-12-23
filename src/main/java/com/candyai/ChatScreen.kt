@@ -193,6 +193,7 @@ fun ChatScreen(
     var thought by remember { mutableStateOf("") }
     var liveSteps by remember { mutableStateOf<List<String>>(emptyList()) }
     var deep by remember { mutableStateOf(false) }                          // "think deeper", for the next message only
+    var deepResearch by remember { mutableStateOf(false) }                  // a researched report, for the next message only
     var searchOn by remember { mutableStateOf(ChatOpts.search(startId)) }   // web search in this chat
     var shareFor by remember { mutableStateOf<AiMsg?>(null) }
     var shareUpTo by remember { mutableStateOf<Long?>(null) }
@@ -438,9 +439,10 @@ fun ChatScreen(
                 // her Google Calendar / Tasks, when the message is about them (so she can change or delete the right one)
                 val fromGoogle = try { GoogleData.attachmentsFor(ctx, text, AttachKit.MAX_FILES - files.size - fromLinks.size) } catch (_: Exception) { emptyList() }
                 val all = files + fromLinks + fromGoogle
-                val job = Api.sendMessageOrNull(cid, text, all, deep, searchOn)
+                val job = Api.sendMessageOrNull(cid, text, all, deep, searchOn, deepResearch)
                 sent = true
                 deep = false
+                deepResearch = false
                 thought = ""
                 liveSteps = emptyList()
                 msgs.add(
@@ -1115,8 +1117,9 @@ fun ChatScreen(
                 // which side the send / voice button sits on (picked in the settings)
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
                 if (editing) EditBanner { editing = false; input = "" }
-                if (deep || !searchOn) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (deep || deepResearch || !searchOn) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (deep) OptChip(stringResource(R.string.opt_deep) + "  ✕") { deep = false }
+                    if (deepResearch) OptChip(stringResource(R.string.opt_research) + "  ✕") { deepResearch = false }
                     if (!searchOn) OptChip(stringResource(R.string.opt_search_off) + "  ✕") { searchOn = true; ChatOpts.save(convId, true) }
                 }
                 if (pending.isNotEmpty()) PendingStrip(pending) { pending.remove(it) }
@@ -1158,7 +1161,10 @@ fun ChatScreen(
                                     deep = deep,
                                     onDeep = { deep = it },
                                     search = searchOn,
-                                    onSearch = { searchOn = it; ChatOpts.save(convId, it) },
+                                    onSearch = { searchOn = it; if (!it) deepResearch = false; ChatOpts.save(convId, it) },
+                                    research = deepResearch,
+                                    // research needs the web, so it switches search on with it
+                                    onResearch = { deepResearch = it; if (it && !searchOn) { searchOn = true; ChatOpts.save(convId, true) } },
                                 )
                             }
                             Box(Modifier.weight(1f).padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {

@@ -1,5 +1,6 @@
 package com.candyai
 
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -234,8 +235,13 @@ fun AttachView(a: AttRef, large: Boolean = false) {
     if (a.kind == "video") { VideoCard(a); return }
     val cs = MaterialTheme.colorScheme
     if (a.kind != "image") {
+        // a file Candy made opens with a tap (other attached files are only names)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
         Row(
-            Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.12f))
+                .then(if (a.kind == "file" && a.id > 0) Modifier.clickable { scope.launch { openMadeFile(ctx, a) } } else Modifier)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -257,5 +263,31 @@ fun AttachView(a: AttRef, large: Boolean = false) {
                 ImageSaveBadge(a, Modifier.align(Alignment.BottomEnd).padding(6.dp))
             }
         }
+    }
+}
+
+/** Downloads a file Candy made and hands it to an app that opens it, or to the share sheet (to save it somewhere). */
+private suspend fun openMadeFile(ctx: android.content.Context, a: AttRef) {
+    try {
+        val bytes = Api.attachmentBytes(a.id)
+        val dir = java.io.File(ctx.cacheDir, "share").apply { mkdirs() }
+        val name = a.name.substringAfterLast('/').replace(Regex("[\\\\:*?\"<>|]"), "_").takeLast(80).ifBlank { "file" }
+        val file = java.io.File(dir, name)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { file.writeBytes(bytes) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.updates", file)
+        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
+        val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+        try {
+            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(flags))
+        } catch (_: android.content.ActivityNotFoundException) {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType(mime)
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = android.content.ClipData.newRawUri("", uri)
+            ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(flags))
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        android.widget.Toast.makeText(ctx, R.string.file_open_fail, android.widget.Toast.LENGTH_SHORT).show()
     }
 }
