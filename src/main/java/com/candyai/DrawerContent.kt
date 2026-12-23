@@ -94,6 +94,8 @@ fun ConversationsDrawer(
     onJars: () -> Unit,
     onDeleted: (String) -> Unit,
     onFavorites: () -> Unit = {},
+    onLibrary: () -> Unit = {},
+    onTasks: () -> Unit = {},
 ) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
@@ -181,6 +183,10 @@ fun ConversationsDrawer(
                 DrawerTile(R.drawable.ic_artifacts, stringResource(R.string.artifacts), onArtifacts, Modifier.weight(1f))
                 DrawerTile(R.drawable.ic_jar, stringResource(R.string.jars), onJars, Modifier.weight(1f))
                 DrawerTile(null, stringResource(R.string.drawer_favs), onFavorites, Modifier.weight(1f), emoji = "🔖")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DrawerTile(null, stringResource(R.string.library), onLibrary, Modifier.weight(1f), emoji = "📁")
+                DrawerTile(null, stringResource(R.string.tasks), onTasks, Modifier.weight(1f), emoji = "⏰")
             }
         }
 

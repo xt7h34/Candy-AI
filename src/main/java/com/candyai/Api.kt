@@ -43,6 +43,14 @@ class StudyResult(
 
 // ───── المذاكرة: مراجعة محاضرتي ─────
 class StudyProfile(val stage: String?, val grade: String)   // stage: "uni", "school" or null (not chosen yet)
+class CandyTask(
+    val id: String, val prompt: String, val hour: Int, val minute: Int, val days: Int, val enabled: Boolean,
+    val conversationId: String, val nextRun: Long, val lastReplyId: Long, val running: Boolean, val error: String,
+)
+class LibFile(
+    val id: Long, val source: String, val kind: String, val mime: String, val name: String,
+    val size: Long, val conversationId: String, val fromCandy: Boolean, val chat: String,
+)
 class ReviewCard(val id: String, val q: String, val source: String, val kind: String, val isNew: Boolean, val lapses: Int, val reason: String = "")
 class ReviewAnswer(val score: Double, val teacher: String?, val aiFailed: Boolean, val answer: String, val explain: String, val dueDays: Double, val level: String, val forgetting: Boolean)
 class ReviewNb(val id: String, val name: String, val cards: Int, val due: Int, val fresh: Int)
@@ -1240,6 +1248,42 @@ object Api {
         if (r.status !in 200..299) parse(r)
         r.bytes
     }
+
+    suspend fun library(q: String): List<LibFile> {
+        val arr = json("GET", "/library?q=" + java.net.URLEncoder.encode(q.trim(), "UTF-8")).getJSONArray("files")
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            LibFile(
+                o.getLong("id"), o.getString("source"), o.getString("kind"), o.optString("mime"), o.optString("name"),
+                o.optLong("size"), o.optString("conversationId"), o.optBoolean("fromCandy"), o.optString("chat"),
+            )
+        }
+    }
+
+    suspend fun projectFileBytes(id: Long): ByteArray = authed {
+        val r = raw("GET", "/library/project/$id", readTimeoutMs = 60_000)
+        if (r.status !in 200..299) parse(r)
+        r.bytes
+    }
+
+    suspend fun tasks(): List<CandyTask> {
+        val arr = json("GET", "/tasks").getJSONArray("tasks")
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            CandyTask(
+                o.getString("id"), o.getString("prompt"), o.getInt("hour"), o.getInt("minute"), o.getInt("days"), o.getBoolean("enabled"),
+                o.optString("conversationId"), o.optLong("nextRun"), o.optLong("lastReplyId"), o.optBoolean("running"), o.optString("error"),
+            )
+        }
+    }
+
+    suspend fun saveTask(id: String?, prompt: String, hour: Int, minute: Int, days: Int, enabled: Boolean) {
+        val body = JSONObject().put("prompt", prompt).put("hour", hour).put("minute", minute).put("days", days).put("enabled", enabled)
+        json("POST", if (id == null) "/tasks" else "/tasks/$id", body)
+    }
+
+    suspend fun runTask(id: String) { json("POST", "/tasks/$id/run", JSONObject()) }
+    suspend fun deleteTask(id: String) { json("DELETE", "/tasks/$id") }
 
     suspend fun transcribe(audioBase64: String): String =
         json("POST", "/voice/transcribe", JSONObject().put("audio", audioBase64), readTimeoutMs = 45000).optString("text", "")

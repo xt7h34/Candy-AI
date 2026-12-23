@@ -242,6 +242,7 @@
         <!-- Candy Edge: Candy peeking from the edge of the phone's screen, over every app -->
         <!-- SugarNote reminders -->
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".TaskReceiver" android:exported="false" />
         <receiver android:name=".GeofenceReceiver" android:exported="false" />
         <receiver android:name=".ReminderBootReceiver" android:exported="false">
             <intent-filter>

@@ -173,6 +173,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var startNotebook by rememberSaveable { mutableStateOf<String?>(null) }
     var notellaOpen by rememberSaveable { mutableStateOf(false) }
     var sugarOpen by rememberSaveable { mutableStateOf(false) }
+    var libraryOpen by rememberSaveable { mutableStateOf(false) }
+    var tasksOpen by rememberSaveable { mutableStateOf(false) }
     var sugarNew by remember { mutableStateOf(false) }
     var artifactsOpen by rememberSaveable { mutableStateOf(false) }
     var viewArtifact by rememberSaveable { mutableStateOf<String?>(null) }
@@ -220,6 +222,8 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         projectsOpen = false
         notellaOpen = false
         sugarOpen = false
+        libraryOpen = false
+        tasksOpen = false
         artifactsOpen = false
         viewArtifact = null
         jarsOpen = false
@@ -229,6 +233,11 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         activeId = id
         chatKey++
         scope.launch { drawerState.close() }
+    }
+
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(Unit) {
+        try { TaskAlerts.sync(appContext, Api.tasks()) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
     }
 
     LaunchedEffect(pendingConv) {
@@ -321,6 +330,14 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                                 jarsOpen = true
                                 scope.launch { drawerState.close() }
                             },
+                            onTasks = {
+                                tasksOpen = true
+                                scope.launch { drawerState.close() }
+                            },
+                            onLibrary = {
+                                libraryOpen = true
+                                scope.launch { drawerState.close() }
+                            },
                             onNotella = {
                                 notellaOpen = true
                                 scope.launch { drawerState.close() }
@@ -407,6 +424,12 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
         }
         if (sugarOpen) {
             SugarNoteScreen(onBack = { sugarOpen = false }, startNew = sugarNew)
+        }
+        if (tasksOpen) {
+            TasksScreen(onBack = { tasksOpen = false }, onOpenChat = { openChat(it) })
+        }
+        if (libraryOpen) {
+            LibraryScreen(onBack = { libraryOpen = false }, onOpenChat = { openChat(it) })
         }
         if (notellaOpen) {
             NotellaScreen(
