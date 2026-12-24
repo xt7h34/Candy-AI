@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -186,8 +185,8 @@ fun ConversationsDrawer(
                 DrawerTile(null, stringResource(R.string.drawer_favs), onFavorites, Modifier.weight(1f), emoji = "🔖")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DrawerTile(null, stringResource(R.string.library), onLibrary, Modifier.weight(1f), emoji = "📁")
-                DrawerTile(null, stringResource(R.string.tasks), onTasks, Modifier.weight(1f), emoji = "⏰")
+                DrawerTile(R.drawable.ic_lib, stringResource(R.string.library), onLibrary, Modifier.weight(1f))
+                DrawerTile(R.drawable.ic_sched, stringResource(R.string.tasks), onTasks, Modifier.weight(1f))
                 DrawerTile(null, stringResource(R.string.skills), onSkills, Modifier.weight(1f), emoji = "✨")
             }
         }
@@ -249,7 +248,11 @@ fun ConversationsDrawer(
                             ) {
                                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (conv.pinned) {
-                                        Icon(Icons.Rounded.PushPin, null, tint = c.accent, modifier = Modifier.size(16.dp))
+                                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_pin), null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                    if (ChatLock.locked(conv.id)) {
+                                        LockIcon(locked = true, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(8.dp))
                                     }
                                     val pc = conv.projectId?.let { projectColors[it] }
@@ -283,7 +286,7 @@ fun ConversationsDrawer(
                             ) {
                                 if (ChatLock.supported) DropdownMenuItem(
                                     text = { Text(stringResource(if (ChatLock.locked(conv.id)) R.string.lock_remove else R.string.lock_add), color = c.text) },
-                                    leadingIcon = { Text("🔒") },
+                                    leadingIcon = { LockIcon(locked = !ChatLock.locked(conv.id), modifier = Modifier.size(22.dp)) },
                                     onClick = {
                                         menuFor = null
                                         ChatLock.ask { ChatLock.set(conv.id, !ChatLock.locked(conv.id)); reload++ }
@@ -291,7 +294,7 @@ fun ConversationsDrawer(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (conv.pinned) R.string.chat_unpin else R.string.chat_pin), color = c.text) },
-                                    leadingIcon = { Icon(Icons.Rounded.PushPin, null, tint = c.subtext) },
+                                    leadingIcon = { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_pin), null, Modifier.size(20.dp)) },
                                     onClick = {
                                         menuFor = null
                                         scope.launch {
@@ -504,5 +507,15 @@ private fun DrawerTile(icon: Int?, label: String, onClick: () -> Unit, modifier:
                 maxLines = 2,
             )
         }
+    }
+}
+
+/** القفل القلب: بيبدأ بعكس الحالة وبعدين يتحرك لها */
+@Composable
+private fun LockIcon(locked: Boolean, modifier: Modifier) {
+    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!locked) }
+    androidx.compose.runtime.LaunchedEffect(locked) { kotlinx.coroutines.delay(350); shown = locked }
+    androidx.compose.animation.Crossfade(shown, animationSpec = androidx.compose.animation.core.tween(300), label = "lock") {
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(if (it) R.drawable.ic_lock_closed else R.drawable.ic_lock_open), null, modifier)
     }
 }
