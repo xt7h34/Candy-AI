@@ -197,6 +197,15 @@
     <string-array name="skills_ready_names"><item>Formal email</item><item>Simple explanation</item><item>Code review</item></string-array>
     <string-array name="skills_ready_hints"><item>When I ask for an email or letter</item><item>When I ask you to explain something</item><item>When I send code for review</item></string-array>
     <string-array name="skills_ready_bodies"><item>Write formally and politely with a clear subject, greeting and closing, no filler. Ask about the recipient if unknown.</item><item>Explain in plain words: the idea in one sentence, then a real-life example, then one question to check I understood.</item><item>Look for bugs and security holes first, most serious first, with a short code fix for each. Do not rewrite the whole file.</item></string-array>
+    <string name="mcp_title">MCP connectors</string>
+    <string name="mcp_hint">Connect a service that has an MCP server. Candy never runs a tool without your OK.</string>
+    <string name="mcp_add">Add a connector by link</string>
+    <string name="mcp_connecting">Connecting…</string>
+    <string name="mcp_warning">Only add a link you trust: the connector sees what you send it and may return malicious content.</string>
+    <string name="mcp_token">Token (if the service needs one)</string>
+    <string name="mcp_card">Connector: %1$s\nTool: %2$s\n%3$s</string>
+    <string name="mcp_err_auth">The token is missing or was refused.</string>
+    <string name="mcp_err">Could not talk to the connector. Check the link and try again.</string>
     <string name="notella_sources">Sources</string>
     <string name="notella_no_sources">No sources yet. Add a file or paste text.</string>
     <string name="notella_add_file">File</string>

@@ -199,6 +199,15 @@
     <string-array name="skills_ready_names"><item>إيميل رسمي</item><item>شرح مبسط</item><item>مراجعة كود</item></string-array>
     <string-array name="skills_ready_hints"><item>لما أطلب كتابة إيميل أو خطاب</item><item>لما أقول اشرحيلي أو مش فاهم</item><item>لما أبعت كود وأطلب مراجعته</item></string-array>
     <string-array name="skills_ready_bodies"><item>اكتبي بأسلوب رسمي ومهذب، بعنوان واضح وتحية وخاتمة، ومن غير حشو. اسأليني عن المستلم لو مش معروف.</item><item>اشرحي بلغة بسيطة، ابدئي بالفكرة في جملة، وبعدين مثال من الحياة، وفي الآخر سؤال واحد تتأكدي بيه إني فهمت.</item><item>دوّري على الأخطاء والثغرات الأول، مرتبين من الأخطر للأقل، ولكل واحد اقترحي الإصلاح بكود قصير. متعيديش كتابة الملف كله.</item></string-array>
+    <string name="mcp_title">موصلات MCP</string>
+    <string name="mcp_hint">اربط خدمة عندها سيرفر MCP. كاندي مش بتنفّذ أي أداة من غير موافقتك.</string>
+    <string name="mcp_add">إضافة موصل برابط</string>
+    <string name="mcp_connecting">بيتوصّل…</string>
+    <string name="mcp_warning">ضيف بس رابط تثق في صاحبه: الموصل بيشوف اللي بتبعتهوله، وممكن يرجّع محتوى خبيث.</string>
+    <string name="mcp_token">التوكن (لو الخدمة طالبه)</string>
+    <string name="mcp_card">الموصل: %1$s\nالأداة: %2$s\n%3$s</string>
+    <string name="mcp_err_auth">التوكن مرفوض أو ناقص.</string>
+    <string name="mcp_err">مقدرتش أتكلم مع الموصل. راجع الرابط وجرّب تاني.</string>
     <string name="notella_sources">المصادر</string>
     <string name="notella_no_sources">مفيش مصادر لسه. ضيف ملف أو الصق نص.</string>
     <string name="notella_add_file">ملف</string>

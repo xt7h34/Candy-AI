@@ -48,6 +48,7 @@ class CandyTask(
     val conversationId: String, val nextRun: Long, val lastReplyId: Long, val running: Boolean, val error: String,
 )
 class CandySkill(val id: String, val name: String, val hint: String, val body: String, val enabled: Boolean)
+class CandyConnector(val id: String, val name: String, val enabled: Boolean, val tools: List<String>)
 class LibFile(
     val id: Long, val source: String, val kind: String, val mime: String, val name: String,
     val size: Long, val conversationId: String, val fromCandy: Boolean, val chat: String,
@@ -1301,6 +1302,26 @@ object Api {
 
     suspend fun deleteSkill(id: String) { json("DELETE", "/skills/$id") }
 
+    suspend fun connectors(): List<CandyConnector> {
+        val arr = json("GET", "/connectors").getJSONArray("connectors")
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            val t = o.getJSONArray("tools")
+            CandyConnector(o.getString("id"), o.getString("name"), o.getBoolean("enabled"), (0 until t.length()).map { t.getString(it) })
+        }
+    }
+
+    suspend fun addConnector(name: String, url: String, token: String) {
+        json("POST", "/connectors", JSONObject().put("name", name).put("url", url).put("token", token))
+    }
+
+    suspend fun enableConnector(id: String, on: Boolean) { json("POST", "/connectors/$id", JSONObject().put("enabled", on)) }
+    suspend fun deleteConnector(id: String) { json("DELETE", "/connectors/$id") }
+
+    suspend fun callConnector(conversationId: String, id: String, tool: String, args: String) {
+        json("POST", "/connectors/call", JSONObject().put("conversationId", conversationId).put("connectorId", id).put("tool", tool).put("args", args))
+    }
+
     suspend fun transcribe(audioBase64: String): String =
         json("POST", "/voice/transcribe", JSONObject().put("audio", audioBase64), readTimeoutMs = 45000).optString("text", "")
 
@@ -1320,6 +1341,8 @@ object Api {
 }
 
 fun errorMessage(ctx: Context, e: Throwable): String = when {
+    e is ApiException && e.code == "mcp_auth" -> ctx.getString(R.string.mcp_err_auth)
+    e is ApiException && e.code.startsWith("mcp_") -> ctx.getString(R.string.mcp_err)
     e is ApiException && e.code == "username_taken" -> ctx.getString(R.string.acc_err_taken)
     e is ApiException && e.code == "username_invalid" -> ctx.getString(R.string.acc_err_invalid)
     e is ApiException && e.code == "username_cooldown" -> ctx.getString(R.string.acc_err_cooldown)

@@ -1263,6 +1263,8 @@ fun ChatScreen(
             agentActions,
             // what a Drive or Gmail read found goes to Candy as a new message (it appears in the chat with its attachment)
             onFollowUp = { text, att -> pending.add(att); sendText(text, false) },
+            conversationId = convId ?: "",
+            onRan = { reload() },
         ) { agentActions = emptyList() }
     }
 
