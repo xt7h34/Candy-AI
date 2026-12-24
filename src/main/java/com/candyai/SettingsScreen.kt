@@ -256,6 +256,8 @@ fun SettingsScreen(
                             PaletteChip(stringResource(R.string.palette_candy), "candy", dark, picked == "candy") { ThemeMode.choosePalette("candy") }
                             PaletteChip(stringResource(R.string.palette_matcha), "matcha", dark, picked == "matcha") { ThemeMode.choosePalette("matcha") }
                             PaletteChip(stringResource(R.string.palette_sky), "sky", dark, picked == "sky") { ThemeMode.choosePalette("sky") }
+                            PaletteChip(stringResource(R.string.palette_sunset), "sunset", dark, picked == "sunset") { ThemeMode.choosePalette("sunset") }
+                            PaletteChip(stringResource(R.string.palette_pearl), "pearl", dark, picked == "pearl") { ThemeMode.choosePalette("pearl") }
                         }
                     }
                     SettingDivider()

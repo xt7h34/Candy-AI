@@ -173,15 +173,18 @@ private val SkyLightScheme by lazy { SkyLight.toScheme(false) }
 private val SkyDarkScheme by lazy { SkyDark.toScheme(true) }
 
 /** The palette ids the user can pick in the settings. "candy" is the default. */
-val PALETTE_IDS = listOf("candy", "matcha", "sky")
+val PALETTE_IDS = listOf("candy", "matcha", "sky", "sunset", "pearl")
 
 internal fun paletteColors(id: String, dark: Boolean): CandyColors = when (id) {
     "matcha" -> if (dark) MatchaDark else MatchaLight
+    "sunset" -> if (dark) SunsetDark else SunsetLight
+    "pearl" -> if (dark) PearlDark else PearlLight
     "sky" -> if (dark) SkyDark else SkyLight
     else -> if (dark) DarkCandy else LightCandy
 }
 
 private fun paletteScheme(id: String, dark: Boolean): ColorScheme = when (id) {
+    "sunset", "pearl" -> paletteColors(id, dark).toScheme(dark)
     "matcha" -> if (dark) MatchaDarkScheme else MatchaLightScheme
     "sky" -> if (dark) SkyDarkScheme else SkyLightScheme
     else -> if (dark) DarkScheme else LightScheme

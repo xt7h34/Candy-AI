@@ -879,7 +879,7 @@ fun ChatScreen(
         // what the rest of the glass looks through: the soft background with her on it
         Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
             if (LivePrefs.seeChat) CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
-            else Box(Modifier.fillMaxSize().background(cs.background))
+            else NewLookBg(cs.background)
             if (homeEmpty) {
                 // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides.
                 // It is part of what the glass looks through, so the home cards blur this veil too and do not show a different picture.
@@ -1005,7 +1005,8 @@ fun ChatScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Image(
-                                painter = painterResource(R.drawable.candy_logo),
+                                painter = painterResource(if (NewLook.on) R.drawable.look_star else R.drawable.candy_logo),
+                                colorFilter = if (ThemeMode.palette == "sunset") androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.White) else null,
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.height(112.dp),
@@ -1173,7 +1174,7 @@ fun ChatScreen(
                     GlassSurface(
                         shape = MaterialTheme.shapes.extraLarge,
                         color = cs.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, cs.outlineVariant),
+                        border = if (NewLook.on) NewLook.border() else BorderStroke(1.dp, cs.outlineVariant),
                         modifier = Modifier.weight(1f),
                     ) {
                         Row(verticalAlignment = Alignment.Bottom) {

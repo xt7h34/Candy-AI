@@ -114,8 +114,8 @@ object Store {
 
     /** Colour palette: "candy" (default), "matcha" or "sky". Light/dark is [themeMode]. */
     var paletteChoice: String
-        get() = sp.getString("palette", "candy").let { if (it == "matcha" || it == "sky") it!! else "candy" }
-        set(v) { sp.edit().putString("palette", if (v == "matcha" || v == "sky") v else "candy").apply() }
+        get() = sp.getString("palette", "candy").let { if (it != null && it in PALETTE_IDS) it else "candy" }
+        set(v) { sp.edit().putString("palette", if (v in PALETTE_IDS) v else "candy").apply() }
 
     /** The app font: "amman" (default, bundled) or "cairo" (needs cairo_light.ttf and cairo_bold.ttf in res/font; falls back to Amman without them). */
     var fontChoice: String

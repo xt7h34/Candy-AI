@@ -22,6 +22,8 @@ object IconSwitcher {
         Opt("Icon6", R.drawable.ic_fg_6, 0xFFFDA5CD),
         Opt("Icon7", R.drawable.ic_fg_7, 0xFFFEB9D7),
         Opt("Icon8", R.drawable.ic_fg_8, 0xFFFA93BE),
+        Opt("Icon9", R.drawable.ic_fg_9, 0xFFFFFFFF),
+        Opt("Icon10", R.drawable.ic_fg_10, 0xFFF39A6B),
     )
 
     private fun component(ctx: Context, alias: String) = ComponentName(ctx.packageName, "com.candyai.$alias")

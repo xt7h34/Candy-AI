@@ -187,7 +187,7 @@ fun ConversationsDrawer(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DrawerTile(R.drawable.ic_lib, stringResource(R.string.library), onLibrary, Modifier.weight(1f))
                 DrawerTile(R.drawable.ic_sched, stringResource(R.string.tasks), onTasks, Modifier.weight(1f))
-                DrawerTile(null, stringResource(R.string.skills), onSkills, Modifier.weight(1f), emoji = "✨")
+                DrawerTile(R.drawable.ic_skills, stringResource(R.string.skills), onSkills, Modifier.weight(1f))
             }
         }
 

@@ -1,5 +1,10 @@
 package com.candyai
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import kotlinx.coroutines.launch
 import android.content.Context
 import android.graphics.Bitmap
@@ -200,29 +205,56 @@ object AttCache {
 fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (p in list) {
-            Box(Modifier.size(64.dp)) {
-                if (p.thumb != null) {
-                    Image(p.thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)))
-                } else {
-                    GlassSurface(shape = RoundedCornerShape(12.dp), color = cs.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {
-                        Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Icon(Icons.Rounded.AttachFile, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                            Text(p.name, color = cs.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box {
+                Box(Modifier.padding(top = 8.dp, end = 8.dp)) {
+                    if (p.thumb != null) {
+                        Image(p.thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.size(68.dp).clip(RoundedCornerShape(16.dp)))
+                    } else {
+                        // solid, so the message buttons behind the bar do not show through
+                        Box(Modifier.height(68.dp).clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                            FileLabel(p.name, cs.onSurface)
                         }
                     }
                 }
                 Box(
-                    Modifier.align(Alignment.TopEnd).size(22.dp).clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
+                    Modifier.align(Alignment.TopEnd).size(24.dp).clip(CircleShape).background(cs.inverseSurface)
                         .clickable { onRemove(p) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Close, stringResource(R.string.attach_remove), tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Close, stringResource(R.string.attach_remove), tint = cs.inverseOnSurface, modifier = Modifier.size(14.dp))
                 }
+            }
+        }
+    }
+}
+
+/** A file as a tile with its type, then its name. */
+@Composable
+private fun FileLabel(name: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Text(name.substringAfterLast('.', "file").take(4).uppercase(), color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        Text(name.ifBlank { "file" }, color = color, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+    }
+}
+
+/** All the attachments of one message: two or more pictures sit in a grid of two columns. */
+@Composable
+fun AttachGroup(atts: List<AttRef>, large: Boolean = false) {
+    val (pics, rest) = atts.partition { it.kind == "image" }
+    for (a in rest) AttachView(a, large)
+    if (pics.size < 2) {
+        for (a in pics) AttachView(a, large)
+    } else {
+        Column(Modifier.width(248.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (row in pics.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // a lone last picture takes the whole row
+                for (a in row) AttachView(a, large, Modifier.weight(1f).height(if (row.size == 1) 150.dp else 122.dp))
             }
         }
     }
@@ -230,7 +262,7 @@ fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {
 
 /** An attachment inside a message bubble: the picture, or the name of the file. */
 @Composable
-fun AttachView(a: AttRef, large: Boolean = false) {
+fun AttachView(a: AttRef, large: Boolean = false, cell: Modifier? = null) {
     // a video Candy made: a card that waits for it, then plays it
     if (a.kind == "video") { VideoCard(a); return }
     val cs = MaterialTheme.colorScheme
@@ -238,16 +270,11 @@ fun AttachView(a: AttRef, large: Boolean = false) {
         // a file Candy made opens with a tap (other attached files are only names)
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val scope = androidx.compose.runtime.rememberCoroutineScope()
-        Row(
-            Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.12f))
+        Box(
+            Modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.14f))
                 .then(if (a.kind == "file" && a.id > 0) Modifier.clickable { scope.launch { openMadeFile(ctx, a) } } else Modifier)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(Icons.Rounded.AttachFile, null, modifier = Modifier.size(16.dp))
-            Text(a.name.ifBlank { "file" }, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))
-        }
+                .padding(8.dp),
+        ) { FileLabel(a.name, androidx.compose.material3.LocalContentColor.current) }
     } else {
         val bmp by produceState<ImageBitmap?>(a.thumb, a.id) {
             if (value == null) value = AttCache.load(a.id)
@@ -255,7 +282,7 @@ fun AttachView(a: AttRef, large: Boolean = false) {
         // where the screen can show pictures full screen, a tap opens one; Candy's own pictures also get a save button
         val open = LocalOpenImage.current
         Box(
-            Modifier.size(if (large) 250.dp else 150.dp).clip(RoundedCornerShape(14.dp)).glassBg(RoundedCornerShape(14.dp), cs.surfaceContainerHighest)
+            (cell ?: Modifier.size(if (large) 250.dp else 150.dp)).clip(RoundedCornerShape(14.dp)).glassBg(RoundedCornerShape(14.dp), cs.surfaceContainerHighest)
                 .then(if (open != null && bmp != null) Modifier.clickable { open(a) } else Modifier),
         ) {
             bmp?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }

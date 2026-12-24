@@ -288,7 +288,7 @@ internal fun AiBubble(m: AiMsg) {
                                 style = MaterialTheme.typography.labelSmall, maxLines = 1,
                             )
                         }
-                        for (a in m.atts) AttachView(a)
+                        AttachGroup(m.atts)
                         if (m.text.isNotBlank()) Text(m.text, color = candy.onUserBubble, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
@@ -301,7 +301,7 @@ internal fun AiBubble(m: AiMsg) {
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (a in m.atts) AttachView(a, large = true)
+                        AttachGroup(m.atts, large = true)
                         if (m.text.isNotBlank()) SelectionContainer {
                             AiMarkdown(m.text)
                         }
