@@ -208,6 +208,11 @@
     <string name="mcp_card">الموصل: %1$s\nالأداة: %2$s\n%3$s</string>
     <string name="mcp_err_auth">التوكن مرفوض أو ناقص.</string>
     <string name="mcp_err">مقدرتش أتكلم مع الموصل. راجع الرابط وجرّب تاني.</string>
+    <string name="dl_card">تنزيل ملف من:\n%1$s</string>
+    <string name="repo_card">استيراد الريبو في برطمان:\n%1$s</string>
+    <string name="dl_too_big">الملف أكبر من 25 ميجا.</string>
+    <string name="dl_failed">مقدرتش أنزّل الملف.</string>
+    <string name="mcp_added">الموصل اتربط.</string>
     <string name="notella_sources">المصادر</string>
     <string name="notella_no_sources">مفيش مصادر لسه. ضيف ملف أو الصق نص.</string>
     <string name="notella_add_file">ملف</string>

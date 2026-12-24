@@ -71,7 +71,8 @@ object AgentActions {
     private fun isHttps(s: String) = Regex("^https://\\S+$", RegexOption.IGNORE_CASE).matches(s.trim())
 
     /** Never run without the card, and never offered "don't ask again": Google changes, a change of an app setting, and a report to the developer. */
-    fun alwaysAsk(a: AgentAction): Boolean = a.type == "gedit" || a.type == "toggle" || a.type == "report" || a.type == "mcp"
+    fun alwaysAsk(a: AgentAction): Boolean = a.type == "gedit" || a.type == "toggle" || a.type == "report" || a.type == "mcp" ||
+        a.type == "download" || a.type == "repo" || a.type == "connect"
 
     /** The kinds the person can allow without asking (Settings → agent). */
     val GROUPS = listOf("clock", "calendar", "phone", "sms", "open", "agent")
@@ -102,6 +103,8 @@ object AgentActions {
         "toggle" -> AppSettings.isValid(a)
         "report" -> a.arg(0).length >= 5
         "mcp" -> a.arg(0).isNotBlank() && a.arg(1).isNotBlank()
+        "download", "repo" -> isHttps(a.arg(0))
+        "connect" -> isHttps(a.arg(0)) && a.arg(1).isNotBlank()
         else -> false
     }
 
@@ -129,6 +132,8 @@ object AgentActions {
         "toggle" -> AppSettings.describe(a)
         "report" -> ctx.getString(R.string.agent_report_card, a.arg(0).take(600))
         "mcp" -> ctx.getString(R.string.mcp_card, a.arg(3), a.arg(1), a.arg(2))
+        "download" -> ctx.getString(R.string.dl_card, a.arg(0))
+        "repo" -> ctx.getString(R.string.repo_card, a.arg(0))
         else -> a.type
     }
 
@@ -361,7 +366,7 @@ fun ActionConfirm(
     val ctx = LocalContext.current
     val c = LocalCandy.current
     // a connector's result is written into a chat, so its card only shows inside one
-    val list = remember(actions) { actions.filter { AgentActions.valid(it) && (it.type != "mcp" || conversationId.isNotEmpty()) } }
+    val list = remember(actions) { actions.filter { AgentActions.valid(it) && ((it.type != "mcp" && it.type != "download") || conversationId.isNotEmpty()) } }
     // Candy prepared something this version of the app cannot show (an old app, or data missing): say so instead of showing nothing
     LaunchedEffect(actions) {
         if (list.size < actions.size) Toast.makeText(ctx, R.string.agent_not_shown, Toast.LENGTH_LONG).show()
@@ -375,6 +380,10 @@ fun ActionConfirm(
     fun doIt(x: AgentAction) {
         if (x.type == "mcp") {
             runConnectorTool(ctx, conversationId, x, onRan)
+        } else if (x.type == "download") {
+            runDownload(ctx, conversationId, x.arg(0), onRan)
+        } else if (x.type == "repo") {
+            runRepoImport(ctx, x.arg(0))
         } else if (x.type == "gedit" && GoogleEdit.isRead(x)) {
             // a search or a read in Drive or Gmail: after this card the result goes back to Candy as a new message
             GoogleEdit.runRead(ctx, x, onFollowUp)
@@ -402,6 +411,7 @@ fun ActionConfirm(
     when {
         ready == null && a.needsContact() -> ContactResolver(a) { r -> if (r == null) { next() } else { cur = r } }
         ready == null -> LaunchedEffect(a) { cur = a }
+        ready.type == "connect" -> ConnectCard(ready.arg(0), ready.arg(1)) { next() }
         !AgentActions.alwaysAsk(ready) && AgentActions.group(ready) in Store.autoActions -> LaunchedEffect(ready) { perform(ready) }
         else -> AlertDialog(
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),

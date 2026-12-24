@@ -1322,6 +1322,13 @@ object Api {
         json("POST", "/connectors/call", JSONObject().put("conversationId", conversationId).put("connectorId", id).put("tool", tool).put("args", args))
     }
 
+    suspend fun downloadIntoChat(conversationId: String, url: String) {
+        authed {
+            val r = raw("POST", "/downloads", JSONObject().put("conversationId", conversationId).put("url", url), readTimeoutMs = 120_000)
+            if (r.status !in 200..299) parse(r)
+        }
+    }
+
     suspend fun transcribe(audioBase64: String): String =
         json("POST", "/voice/transcribe", JSONObject().put("audio", audioBase64), readTimeoutMs = 45000).optString("text", "")
 
@@ -1341,6 +1348,8 @@ object Api {
 }
 
 fun errorMessage(ctx: Context, e: Throwable): String = when {
+    e is ApiException && e.code == "dl_too_big" -> ctx.getString(R.string.dl_too_big)
+    e is ApiException && e.code.startsWith("dl_") -> ctx.getString(R.string.dl_failed)
     e is ApiException && e.code == "mcp_auth" -> ctx.getString(R.string.mcp_err_auth)
     e is ApiException && e.code.startsWith("mcp_") -> ctx.getString(R.string.mcp_err)
     e is ApiException && e.code == "username_taken" -> ctx.getString(R.string.acc_err_taken)

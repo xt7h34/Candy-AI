@@ -115,3 +115,88 @@ internal fun ConnectorsSection() {
         )
     }
 }
+
+private fun toastError(app: android.content.Context, text: String) = Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+
+/** Downloads a file into the chat after the person approved its card. */
+fun runDownload(ctx: android.content.Context, conversationId: String, url: String, onRan: () -> Unit) {
+    val app = ctx.applicationContext
+    CoroutineScope(Dispatchers.Main).launch {
+        try {
+            Api.downloadIntoChat(conversationId, url)
+            onRan()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            toastError(app, errorMessage(app, e))
+        }
+    }
+}
+
+/** Brings a repository's text files into a jar, with the person's own GitHub connection. */
+fun runRepoImport(ctx: android.content.Context, url: String) {
+    val app = ctx.applicationContext
+    val repo = GitHubLogic.parseRepo(url)
+    val token = GitHubStore.token(app)
+    if (repo == null) return
+    if (token == null) {
+        toastError(app, app.getString(R.string.gh_not_connected))
+        return
+    }
+    CoroutineScope(Dispatchers.Main).launch {
+        try {
+            val got = try {
+                GitHubApi.pull(token, repo.first, repo.second, "main", "")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                GitHubApi.pull(token, repo.first, repo.second, "master", "")
+            }
+            if (got.files.isEmpty()) toastError(app, app.getString(R.string.gh_import_none))
+            else {
+                Api.importJar(repo.second.take(60), got.files)
+                toastError(app, app.getString(R.string.gh_imported, got.files.size, got.skipped))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            toastError(app, ghErrorText(app, e))
+        }
+    }
+}
+
+/** The card for linking a connector Candy was asked for: the whole address is shown, and a token is typed here, never in the chat. */
+@Composable
+fun ConnectCard(url: String, name: String, onDone: () -> Unit) {
+    val c = LocalCandy.current
+    val app = LocalContext.current.applicationContext
+    var token by remember(url) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.mcp_add) + ": " + name, color = c.text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(url, color = c.text, fontSize = 14.sp)
+                Text(stringResource(R.string.mcp_warning), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                OutlinedTextField(token, { token = it }, label = { Text(stringResource(R.string.mcp_token)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val typed = token.trim()
+                CoroutineScope(Dispatchers.Main).launch {
+                    try {
+                        Api.addConnector(name, url, typed)
+                        toastError(app, app.getString(R.string.mcp_added))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        toastError(app, errorMessage(app, e))
+                    }
+                }
+                onDone()
+            }) { Text(stringResource(R.string.agent_do), color = c.accent) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.agent_skip), color = c.subtext) } },
+    )
+}
