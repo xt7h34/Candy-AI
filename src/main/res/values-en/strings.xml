@@ -211,6 +211,9 @@
     <string name="dl_too_big">The file is larger than 25 MB.</string>
     <string name="dl_failed">Could not download the file.</string>
     <string name="mcp_added">Connector added.</string>
+    <string name="mcp_need_client">This service needs a Client ID: create an app there with the redirect address candyai://oauth, then enter it.</string>
+    <string name="mcp_client_hint">If the service uses sign-in, leave the token empty. Fill the two fields below only if asked.</string>
+    <string name="mcp_cancelled">Sign-in was cancelled.</string>
     <string name="notella_sources">Sources</string>
     <string name="notella_no_sources">No sources yet. Add a file or paste text.</string>
     <string name="notella_add_file">File</string>

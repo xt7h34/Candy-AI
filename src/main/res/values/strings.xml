@@ -213,6 +213,9 @@
     <string name="dl_too_big">الملف أكبر من 25 ميجا.</string>
     <string name="dl_failed">مقدرتش أنزّل الملف.</string>
     <string name="mcp_added">الموصل اتربط.</string>
+    <string name="mcp_need_client">الخدمة دي محتاجة Client ID: اعمل تطبيق عندها وحط عنوان الرجوع candyai://oauth، وبعدين اكتب البيانات.</string>
+    <string name="mcp_client_hint">لو الخدمة بتطلب تسجيل دخول، سيب التوكن فاضي. والخانتين دول بس لو طلبهم منك.</string>
+    <string name="mcp_cancelled">تسجيل الدخول اتلغى.</string>
     <string name="notella_sources">المصادر</string>
     <string name="notella_no_sources">مفيش مصادر لسه. ضيف ملف أو الصق نص.</string>
     <string name="notella_add_file">ملف</string>

@@ -82,6 +82,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="candyai" android:host="friend" />
             </intent-filter>
+            <!-- the way back from a connector's sign-in page: candyai://oauth -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="candyai" android:host="oauth" />
+            </intent-filter>
         </activity>
 
         <!-- The app icon: exactly one of these is enabled at a time (see IconSwitcher). The first is the original. -->

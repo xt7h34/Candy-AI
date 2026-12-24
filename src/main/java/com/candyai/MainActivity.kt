@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) pendingConv = intent?.getStringExtra("open_conv")
         if (savedInstanceState == null) ShareInbox.fromIntent(intent)
         if (savedInstanceState == null) FriendInbox.fromIntent(intent)
+        if (savedInstanceState == null) OAuthInbox.fromIntent(this, intent)
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
         if (savedInstanceState == null) pendingArtifact = intent?.getStringExtra("open_artifact")
         if (savedInstanceState == null) pendingJar = intent?.getStringExtra("open_jar")
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra("open_conv")?.let { pendingConv = it }
         ShareInbox.fromIntent(intent)
         FriendInbox.fromIntent(intent)
+        OAuthInbox.fromIntent(this, intent)
         intent.getStringExtra("open_sugar")?.let { pendingSugar = it }
         intent.getStringExtra("open_artifact")?.let { pendingArtifact = it }
         intent.getStringExtra("open_jar")?.let { pendingJar = it }

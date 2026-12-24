@@ -1311,8 +1311,14 @@ object Api {
         }
     }
 
-    suspend fun addConnector(name: String, url: String, token: String) {
-        json("POST", "/connectors", JSONObject().put("name", name).put("url", url).put("token", token))
+    /** The sign-in page to open when the service needs one; null when it is already connected. */
+    suspend fun addConnector(name: String, url: String, token: String, clientId: String = "", clientSecret: String = ""): String? {
+        val body = JSONObject().put("name", name).put("url", url).put("token", token).put("clientId", clientId).put("clientSecret", clientSecret)
+        return json("POST", "/connectors", body).optString("authorize").ifBlank { null }
+    }
+
+    suspend fun finishConnectorAuth(state: String, code: String, iss: String) {
+        json("POST", "/connectors/oauth/finish", JSONObject().put("state", state).put("code", code).put("iss", iss))
     }
 
     suspend fun enableConnector(id: String, on: Boolean) { json("POST", "/connectors/$id", JSONObject().put("enabled", on)) }
@@ -1350,6 +1356,7 @@ object Api {
 fun errorMessage(ctx: Context, e: Throwable): String = when {
     e is ApiException && e.code == "dl_too_big" -> ctx.getString(R.string.dl_too_big)
     e is ApiException && e.code.startsWith("dl_") -> ctx.getString(R.string.dl_failed)
+    e is ApiException && e.code == "mcp_need_client" -> ctx.getString(R.string.mcp_need_client)
     e is ApiException && e.code == "mcp_auth" -> ctx.getString(R.string.mcp_err_auth)
     e is ApiException && e.code.startsWith("mcp_") -> ctx.getString(R.string.mcp_err)
     e is ApiException && e.code == "username_taken" -> ctx.getString(R.string.acc_err_taken)

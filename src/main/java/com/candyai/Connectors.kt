@@ -44,6 +44,8 @@ internal fun ConnectorsSection() {
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
 
+    OAuthInbox.done.intValue.let { n -> LaunchedEffect(n) { if (n > 0) reload++ } }
+
     LaunchedEffect(reload) {
         try {
             items = Api.connectors()
@@ -94,6 +96,8 @@ internal fun ConnectorsSection() {
         var name by remember { mutableStateOf("") }
         var url by remember { mutableStateOf("") }
         var token by remember { mutableStateOf("") }
+        var clientId by remember { mutableStateOf("") }
+        var clientSecret by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { adding = false },
             title = { Text(stringResource(R.string.mcp_add), color = c.text) },
@@ -103,12 +107,15 @@ internal fun ConnectorsSection() {
                     OutlinedTextField(name, { name = it.take(30) }, label = { Text(stringResource(R.string.skills_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(url, { url = it }, label = { Text("https://…/mcp") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(token, { token = it }, label = { Text(stringResource(R.string.mcp_token)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.mcp_client_hint), color = c.subtext, fontSize = 12.sp)
+                    OutlinedTextField(clientId, { clientId = it }, label = { Text("Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(clientSecret, { clientSecret = it }, label = { Text("Client Secret") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank() && url.startsWith("https://"), onClick = {
                     adding = false
-                    act { Api.addConnector(name.trim(), url.trim(), token.trim()) }
+                    act { Api.addConnector(name.trim(), url.trim(), token.trim(), clientId.trim(), clientSecret.trim())?.let { openSignIn(ctx, it) } }
                 }) { Text(stringResource(R.string.tasks_save), color = c.accent) }
             },
             dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel), color = c.subtext) } },
@@ -186,8 +193,8 @@ fun ConnectCard(url: String, name: String, onDone: () -> Unit) {
                 val typed = token.trim()
                 CoroutineScope(Dispatchers.Main).launch {
                     try {
-                        Api.addConnector(name, url, typed)
-                        toastError(app, app.getString(R.string.mcp_added))
+                        val signIn = Api.addConnector(name, url, typed)
+                        if (signIn != null) openSignIn(app, signIn) else toastError(app, app.getString(R.string.mcp_added))
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -199,4 +206,43 @@ fun ConnectCard(url: String, name: String, onDone: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.agent_skip), color = c.subtext) } },
     )
+}
+
+/** The service's sign-in page, in the browser. It comes back to the app on candyai://oauth. */
+private fun openSignIn(ctx: android.content.Context, url: String) {
+    if (!url.startsWith("https://")) return
+    try {
+        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
+        toastError(ctx.applicationContext, ctx.getString(R.string.file_open_fail))
+    }
+}
+
+/** The way back from a service's sign-in page: hands the code to the server, which gets the token. */
+object OAuthInbox {
+    val done = mutableIntStateOf(0)
+
+    fun fromIntent(ctx: android.content.Context, intent: android.content.Intent?) {
+        val u = intent?.data ?: return
+        if (u.scheme != "candyai" || u.host != "oauth") return
+        intent.data = null   // used once
+        val app = ctx.applicationContext
+        val state = u.getQueryParameter("state") ?: return
+        val code = u.getQueryParameter("code")
+        if (code == null) {
+            toastError(app, app.getString(R.string.mcp_cancelled))
+            return
+        }
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                Api.finishConnectorAuth(state, code, u.getQueryParameter("iss") ?: "")
+                done.intValue++
+                toastError(app, app.getString(R.string.mcp_added))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toastError(app, errorMessage(app, e))
+            }
+        }
+    }
 }
