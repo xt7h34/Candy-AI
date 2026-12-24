@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- 1.44: تشغيل Python على الموبايل -->
-    <string name="py_starting">بشغّل Python… أول مرة بياخد كام ثانية</string>
-    <string name="run_py_timeout">(Python خد أكتر من دقيقة وأتوقّف: غالبًا حلقة مالهاش نهاية)</string>
-</resources>

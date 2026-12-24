@@ -1,4 +1,0 @@
-Python on this phone runs with Pyodide 314.0.8 (CPython 3.14.2 compiled to WebAssembly), unmodified.
-Pyodide is open source under the Mozilla Public License 2.0: https://github.com/pyodide/pyodide (https://pyodide.org)
-Files here: pyodide.js, pyodide.asm.mjs, pyodide.asm.wasm, python_stdlib.zip, pyodide-lock.json come from the npm package "pyodide".
-runner.js is Candy's own small script that runs one .py file of a jar and prints what it writes.

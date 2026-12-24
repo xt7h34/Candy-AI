@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- 1.44: running Python on the phone -->
-    <string name="py_starting">Running Python… the first run takes a few seconds</string>
-    <string name="run_py_timeout">(Python ran for over a minute and was stopped: probably an endless loop)</string>
-</resources>
