@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.42: ربط البراطمين بـ GitHub -->
+    <string name="gh_section">GitHub</string>
+    <string name="gh_title">GitHub (jars)</string>
+    <string name="gh_hint">Push code jars to a repo or import a project from one. Needs a token you add once.</string>
+    <string name="gh_connected">Connected as %1$s</string>
+    <string name="gh_connect">Connect</string>
+    <string name="gh_disconnect">Disconnect</string>
+    <string name="gh_disconnected">GitHub disconnected</string>
+    <string name="gh_connect_title">Connect GitHub</string>
+    <string name="gh_connect_help">Create a fine-grained personal access token on GitHub (Settings, Developer settings, Personal access tokens), pick the repositories you want with the permission Contents: Read and write, and paste it here. It is stored encrypted on your phone only and never goes to Candy or her server.</string>
+    <string name="gh_privacy_note">The token is stored encrypted on your phone. Pushing and importing go from the app straight to GitHub; neither Candy nor the server sees the token.</string>
+    <string name="gh_push_menu">Push to GitHub</string>
+    <string name="gh_push_title">Push to GitHub</string>
+    <string name="gh_repo">Repository (owner/name or its link)</string>
+    <string name="gh_branch">Branch</string>
+    <string name="gh_folder">Folder in the repo (empty = root)</string>
+    <string name="gh_folder_optional">Folder (optional)</string>
+    <string name="gh_message">Commit message</string>
+    <string name="gh_default_message">Update \"%1$s\" from Candy</string>
+    <string name="gh_push_note">%1$d files will be written in one commit on the branch you chose. The branch must already exist.</string>
+    <string name="gh_push">Push</string>
+    <string name="gh_working">Working…</string>
+    <string name="gh_pushed">Pushed ✔ (commit %1$s)</string>
+    <string name="gh_import_chip">⬇️ Import from GitHub</string>
+    <string name="gh_import_title">Import from GitHub</string>
+    <string name="gh_import_note">Only text files are brought in (up to %1$d files, each under 200KB); images, binaries and node_modules are skipped.</string>
+    <string name="gh_import">Import</string>
+    <string name="gh_imported">Imported %1$d files (%2$d skipped)</string>
+    <string name="gh_import_none">No text files in that place</string>
+    <string name="gh_not_connected">Connect GitHub first in Settings, Connections</string>
+    <string name="gh_bad_repo">Wrong repository name (write owner/name or paste its link)</string>
+    <string name="gh_bad_branch">Wrong branch name</string>
+    <string name="gh_bad_folder">Wrong folder name (no .. and no odd characters)</string>
+    <string name="gh_err_token">The token was refused or expired. Make a new one and connect again.</string>
+    <string name="gh_err_forbidden">GitHub refused: the token has no Contents: Read and write permission on this repository.</string>
+    <string name="gh_err_rate">GitHub rate limit reached. Try again in a while.</string>
+    <string name="gh_err_not_found">Repository or branch not found, or the token cannot see this repository.</string>
+    <string name="gh_err_empty">The repository is empty. Make a first commit (a README, say) on GitHub, then try again.</string>
+    <string name="gh_err_conflict">GitHub refused the change (%1$s). Try again.</string>
+    <string name="gh_err_nothing">No files with content to push</string>
+    <string name="gh_err_http">GitHub error (%1$s)</string>
+    <string name="gh_err_net">Cannot reach GitHub. Check the internet.</string>
+</resources>

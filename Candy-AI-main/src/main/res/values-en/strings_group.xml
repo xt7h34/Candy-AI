@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grp_title">Candy in this space</string>
+    <string name="grp_quiet">Quiet</string>
+    <string name="grp_quiet_d">She answers only when you call her by name (@Candy).</string>
+    <string name="grp_medium">Medium</string>
+    <string name="grp_medium_d">She listens and answers when she is called, asked a clear question, or asked for something. This is the default.</string>
+    <string name="grp_active">Active</string>
+    <string name="grp_active_d">Like medium, and she may also step in when the talk is stuck on a fact or a decision (about once every two minutes at most).</string>
+    <string name="grp_owner_only">Only the owner of the space can change this.</string>
+    <string name="grp_hint_quiet">Candy is quiet here: call her with @Candy when you need her.</string>
+    <string name="grp_hint_medium">Candy listens, and answers when you call or ask her.</string>
+    <string name="grp_hint_active">Candy is active here: she may step in on her own.</string>
+    <string name="grp_call">@Candy</string>
+    <string name="grp_sum">Summarize</string>
+    <string name="grp_sum_msg">@Candy summarize our discussion so far</string>
+    <string name="grp_tasks">Split the tasks</string>
+    <string name="grp_tasks_msg">@Candy split the tasks between us based on what was said</string>
+</resources>

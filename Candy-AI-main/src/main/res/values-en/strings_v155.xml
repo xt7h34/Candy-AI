@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.40: الأعمال: نداء كاندي، تخزين، بحث، تثبيت، قوالب -->
+    <string name="works_search_hint">Search works (title or content)</string>
+    <string name="jars_search_hint">Search jars (title or files)</string>
+    <string name="works_all">All</string>
+    <string name="works_pinned">⭐ Starred</string>
+    <string name="works_no_results">Nothing found</string>
+    <string name="works_templates">Start from a template</string>
+    <string name="works_pin">Star</string>
+    <string name="jar_search">Search in files</string>
+    <string name="jar_search_hint">A word or part of a line</string>
+    <string name="jar_search_none">Nothing in the files</string>
+    <string name="artifact_to_drive">Save to Drive</string>
+    <string name="artifact_drive_done">Saved to Drive: %1$s</string>
+    <string name="art_consent_title">Allow this tool?</string>
+    <string name="art_consent_calendar">\"%1$s\" wants to read your upcoming calendar events (read only, no changes). Allow it?</string>
+    <string name="art_consent_tasks">\"%1$s\" wants to read your open tasks (read only, no changes). Allow it?</string>
+    <string name="art_consent_allow">Allow</string>
+    <string name="art_consent_deny">No</string>
+    <string name="tpl_memory_t">Memory game</string>
+    <string name="tpl_memory_p">Make me a memory (matching cards) game as an html work: count the tries, keep my best score with candy.store, and fit a phone screen.</string>
+    <string name="tpl_calc_t">Calculator</string>
+    <string name="tpl_calc_p">Make me a simple, nice-looking scientific calculator as an html work, with a history of the last operations.</string>
+    <string name="tpl_timer_t">Study timer</string>
+    <string name="tpl_timer_p">Make me a study timer (Pomodoro 25/5) as an html work that keeps how many sessions I did each day with candy.store.</string>
+    <string name="tpl_cards_t">Flashcards</string>
+    <string name="tpl_cards_p">Make me flashcards as an html work: I add cards (question and answer), flip them, mark the ones I learned, and everything is kept with candy.store.</string>
+    <string name="tpl_expenses_t">Expense tracker</string>
+    <string name="tpl_expenses_p">Make me an expense tracker as an html work: add an expense with amount and category, see today and this month totals, and keep the data with candy.store.</string>
+    <string name="tpl_habits_t">Habit tracker</string>
+    <string name="tpl_habits_p">Make me a daily habit tracker as an html work with a streak for each habit, kept with candy.store.</string>
+    <string name="tpl_quiz_t">Quiz me</string>
+    <string name="tpl_quiz_p">Make me a "quiz me" html work: I type a topic, it asks 5 multiple-choice questions with candy.ask, grades my answers and keeps my score with candy.store.</string>
+    <string name="tpl_summary_t">Summarise</string>
+    <string name="tpl_summary_p">Make me an html work where I paste a long text and candy.ask summarises it in bullet points, with a button for a simpler version.</string>
+    <string name="tpl_notes_t">Notes</string>
+    <string name="tpl_notes_p">Make me a notes app as an html work with search and tags, kept with candy.store.</string>
+    <string name="tpl_today_t">My day</string>
+    <string name="tpl_today_p">Make me a "my day" html work that shows my events and tasks together (candy.calendar and candy.tasks), sorted for today and the week.</string>
+    <string name="tpl_tgbot_t">Telegram bot</string>
+    <string name="tpl_tgbot_p">Make me a code jar for a Telegram bot in Node.js with separate files (index.js, handlers, config and a README).</string>
+    <string name="tpl_api_t">Simple API</string>
+    <string name="tpl_api_p">Make me a code jar for a REST API with Express: routes, middleware, a test and a README.</string>
+    <string name="tpl_site_t">Site in files</string>
+    <string name="tpl_site_p">Make me a jar for a one-page site with separate index.html, style.css and app.js so I can run it with the ▶ button.</string>
+    <string name="tpl_py_t">Python script</string>
+    <string name="tpl_py_p">Make me a jar for a Python script that cleans a CSV file, with requirements and a README.</string>
+</resources>

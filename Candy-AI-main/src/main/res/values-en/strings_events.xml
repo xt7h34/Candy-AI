@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_ev_morning_calm">Today: %s. Good luck 🍀</string>
+    <string name="capsule_ev_morning_playful">Today is %s! You\'ve got this 🍀</string>
+    <string name="capsule_ev_thanks">Thanks</string>
+    <string name="capsule_ev_thanks_r_calm">I hope it goes smoothly. I\'m here if you need me.</string>
+    <string name="capsule_ev_thanks_r_playful">Let\'s go! And tell me about it after 🍬</string>
+    <string name="capsule_ev_after_calm">How did %s go?</string>
+    <string name="capsule_ev_after_playful">So, how did %s go? 🍬</string>
+    <string name="capsule_ev_good">Good</string>
+    <string name="capsule_ev_good_r_calm">I\'m glad it went well.</string>
+    <string name="capsule_ev_good_r_playful">Amazing! I knew you could do it 💪</string>
+    <string name="capsule_ev_bad">Not great</string>
+    <string name="capsule_ev_bad_r_calm">I\'m sorry. If you want to talk about it, I\'m listening.</string>
+    <string name="capsule_ev_bad_r_playful">Aw, come tell me about it. I\'m here 🍬</string>
+    <string name="capsule_ev_stop">Don\'t bring this up again</string>
+    <string name="capsule_ev_stop_r">Okay, I won\'t bring it up again.</string>
+</resources>

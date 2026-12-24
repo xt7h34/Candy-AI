@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capsule_ev_morning_calm">النهارده %s، بالتوفيق 🍀</string>
+    <string name="capsule_ev_morning_playful">النهارده %s! هتعملها وزيادة 🍀</string>
+    <string name="capsule_ev_thanks">شكرًا</string>
+    <string name="capsule_ev_thanks_r_calm">ربنا يسهّلها. أنا هنا لو احتجتني.</string>
+    <string name="capsule_ev_thanks_r_playful">يلا بينا! وبعدها احكيلي 🍬</string>
+    <string name="capsule_ev_after_calm">كان إزاي %s؟</string>
+    <string name="capsule_ev_after_playful">ها، عملت إيه في %s؟ 🍬</string>
+    <string name="capsule_ev_good">تمام</string>
+    <string name="capsule_ev_good_r_calm">كويس إنها عدّت على خير.</string>
+    <string name="capsule_ev_good_r_playful">ماشاء الله! كنت عارفة إنك هتعملها 💪</string>
+    <string name="capsule_ev_bad">مش قوي</string>
+    <string name="capsule_ev_bad_r_calm">معلش. لو حابب تحكيلي، أنا سامعة.</string>
+    <string name="capsule_ev_bad_r_playful">معلش! تعالى احكيلي وأنا معاك 🍬</string>
+    <string name="capsule_ev_stop">بلاش أفتح الموضوع ده</string>
+    <string name="capsule_ev_stop_r">تمام، مش هفتحه تاني.</string>
+</resources>

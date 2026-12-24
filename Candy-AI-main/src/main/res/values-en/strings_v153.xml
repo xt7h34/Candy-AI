@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.38: Google Forms, changing settings, and a note to the developer -->
+    <string name="link_forms">Google Forms</string>
+    <string name="link_forms_hint">Connect it so Candy makes forms and quizzes, adds questions and reads the responses. Nothing is deleted.</string>
+    <string name="link_forms_on">Connected. Candy makes a new form with no card (when creating without a card is on); adding questions, changes and reading responses use a card.</string>
+    <string name="gedit_form_new">📝 Candy will make a new form:</string>
+    <string name="gedit_form_add">📝 Candy will add questions to the form:</string>
+    <string name="gedit_form_edit">📝 Candy will change some text in the form:</string>
+    <string name="gedit_form_read">📝 Candy wants to read the form\'s questions and responses:</string>
+    <string name="gedit_done_form_new">Form created ✔</string>
+    <string name="gedit_form_share">Share link: %1$s</string>
+    <string name="gedit_done_form_add">%1$d questions added ✔</string>
+    <string name="gedit_done_form_edit">Text changed ✔</string>
+    <string name="gedit_read_form">📝 The form \"%1$s\" with its questions and responses</string>
+    <string name="gedit_err_forms_responses">Google refused to read the responses. Disconnect \"Google Forms\" in Connections and connect it again to allow reading responses, or check that the Google Forms API is on.</string>
+    <string name="agent_toggle_done">Setting changed ✔</string>
+    <string name="agent_report_card">📮 Candy prepared a note for the developer:\n\n\"%1$s\"\n\nIt is sent with the app version, the phone model and the last error that showed up (if any). No chats and no names.</string>
+    <string name="agent_report_sent">Note sent to the developer ✔</string>
+    <string name="agent_report_failed">I could not send the note (internet or server). Try again.</string>
+</resources>

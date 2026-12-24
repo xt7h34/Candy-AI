@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_cat_account">حسابي</string>
+    <string name="set_cat_account_h">الحساب والأصدقاء والحالة</string>
+    <string name="set_cat_look">المظهر</string>
+    <string name="set_cat_look_h">اللغة والثيم والألوان وشكل الواجهة والخط</string>
+    <string name="set_cat_candy">كاندي</string>
+    <string name="set_cat_candy_h">شخصيتها وذاكرتها وملابسها</string>
+    <string name="set_cat_chat">المحادثة</string>
+    <string name="set_cat_chat_h">الردود السريعة والصور ومكان القايمة وزرار الإرسال</string>
+    <string name="set_cat_voice">الصوت</string>
+    <string name="set_cat_voice_h">القراءة والكلمات اللحظية وكلمة التنبيه</string>
+    <string name="set_cat_capsule">الكبسولة</string>
+    <string name="set_cat_capsule_h">شكلها ومكانها وحدودها ومبادرتها</string>
+    <string name="set_cat_phone">كاندي على الموبايل</string>
+    <string name="set_cat_phone_h">كاندي العايمة وCircle to Search والوكيلة</string>
+    <string name="set_cat_app">التطبيق</string>
+    <string name="set_cat_app_h">التحديثات والجولة التعريفية</string>
+</resources>

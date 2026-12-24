@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_cat_account">My account</string>
+    <string name="set_cat_account_h">Account, friends and status</string>
+    <string name="set_cat_look">Appearance</string>
+    <string name="set_cat_look_h">Language, theme, colours, interface look and font</string>
+    <string name="set_cat_candy">Candy</string>
+    <string name="set_cat_candy_h">Her character, memory and outfits</string>
+    <string name="set_cat_chat">Chat</string>
+    <string name="set_cat_chat_h">Quick replies, images, menu side and send button side</string>
+    <string name="set_cat_voice">Voice</string>
+    <string name="set_cat_voice_h">Reading aloud, live words and the wake word</string>
+    <string name="set_cat_capsule">Capsule</string>
+    <string name="set_cat_capsule_h">Its look, side, limits and initiative</string>
+    <string name="set_cat_phone">Candy on your phone</string>
+    <string name="set_cat_phone_h">Floating Candy, Circle to Search and the agent</string>
+    <string name="set_cat_app">App</string>
+    <string name="set_cat_app_h">Updates and the welcome tour</string>
+</resources>

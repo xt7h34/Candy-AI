@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_wait">كاندي بتجهّز الفيديو… ممكن ياخد كام دقيقة</string>
+    <string name="video_failed">مقدرتش أجهّز الفيديو. اطلبه تاني</string>
+    <string name="video_offline">مقدرتش أوصل للسيرفر. دوس هنا تجرّب تاني</string>
+    <string name="video_saved">اتحفظ في المعرض (Movies/Candy)</string>
+    <string name="video_save_fail">مقدرتش أحفظ الفيديو</string>
+</resources>

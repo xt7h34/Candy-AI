@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_1_s">إيميلات ومقالات</string>
+    <string name="home_2_s">شرح بسيط لأي درس</string>
+    <string name="home_3_s">أفكار جديدة بسرعة</string>
+    <string name="home_4_s">نص طويل في سطور</string>
+    <string name="home_5_s">اكتب وصلّح وافهم</string>
+    <string name="home_6_s">أكلة من اللي عندك</string>
+    <string name="home_7_s">أي لغة</string>
+    <string name="home_8_s">ارسم أي فكرة</string>
+    <string name="home_9_s">اتكلم في أي حاجة</string>
+    <string name="home_style_title">شكل كروت البداية</string>
+    <string name="home_style_hint">الكروت اللي بتظهر في الشاشة الفاضية قبل أول رسالة.</string>
+    <string name="home_style_icons">أيقونات</string>
+    <string name="home_style_emoji">إيموجي</string>
+</resources>

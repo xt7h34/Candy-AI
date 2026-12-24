@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">دليل كاندي</string>
+    <string name="guide_row_hint">كل ميزة بالتفصيل، فصل لكل واحدة</string>
+    <string name="guide_intro">اختار الميزة اللي عايز تفهمها بجد. كل فصل بيشرحها من الأول للآخر.</string>
+    <string name="guide_steps">%d خطوات</string>
+    <string name="guide_prev">السابق</string>
+    <string name="guide_index">الفهرس</string>
+    <string name="guide_try">جرّبها</string>
+</resources>

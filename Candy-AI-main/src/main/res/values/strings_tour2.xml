@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tour2_t0">أهلًا بيك في كاندي</string>
+    <string name="tour2_b0">اكتب أو اتكلم، وكاندي ترد وتفتكرك. كل اللي محتاجه في مكان واحد.</string>
+    <string name="tour2_t1">اتكلم وشوف كلامك</string>
+    <string name="tour2_b1">دوس على المايك واتكلم، والكلمات بتظهر وإنت بتتكلم. وقول «Hey Candy» من غير ما تلمس الموبايل.</string>
+    <string name="tour2_t2">الكبسولة بتفكّرك</string>
+    <string name="tour2_b2">بتظهر فوق الشات بمواعيدك ومتابعة كلامك. دوس «تم» أو أجّل 15 دقيقة. وإنت اللي بتحدد حدودها وساعات هدوئها.</string>
+    <string name="tour2_try_capsule">افتح إعدادات الكبسولة</string>
+    <string name="tour2_t3">كاندي تشوف شاشتك</string>
+    <string name="tour2_b3">ارسم دايرة حوالين أي حاجة على الشاشة، أو دوس «شوفي شاشتي» من الكبسولة، وكاندي تجاوبك.</string>
+    <string name="tour2_t4">ذاكرتك</string>
+    <string name="tour2_b4">كاندي بتفتكر اللي يهمك. تشوفه وتمسح اللي مش عايزه في أي وقت.</string>
+    <string name="tour2_try_memory">افتح الذاكرة</string>
+    <string name="tour2_t5">أدواتك</string>
+    <string name="tour2_b5">المشاريع ونوتيلا وشوقر نوت وكود جار والأعمال والمفضلة، كلها من قايمة المحادثات.</string>
+    <string name="tour2_t6">أصحابك معاك</string>
+    <string name="tour2_b6">شوف حالة أصحابك، وشارك مشاريعك ودفاترك في مساحات مشتركة بصلاحيات تحددها.</string>
+    <string name="tour2_try_friends">افتح الأصدقاء</string>
+    <string name="tour2_t7">صور ومشاركة</string>
+    <string name="tour2_b7">اطلب صورة، وشارك أي رد كصورة أو صدّره بسهولة.</string>
+    <string name="tour2_t8">على ذوقك</string>
+    <string name="tour2_b8">الثيم والألوان وشكل الواجهة والخط والملابس. كله من الإعدادات، وتقدر ترجع للجولة من «التطبيق».</string>
+    <string name="tour2_try_look">افتح المظهر</string>
+    <string name="tourd_q">اشرحلي الجاذبية؟</string>
+    <string name="tourd_a">طبعًا! تخيّل إن الأرض بتشدّ كل حاجة ناحيتها…</string>
+    <string name="tourd_voice_words">احجزلي ميعاد الدكتور بكرة</string>
+    <string name="tourd_cap">ميعاد الدكتور بعد ساعة</string>
+    <string name="tourd_cap_ok">تم</string>
+    <string name="tourd_cap_snooze">أجّل 15 دقيقة</string>
+    <string name="tourd_cap_done">تمام، ربنا يسهّل 🍀</string>
+    <string name="tourd_see">ده منظر غروب. عايز أعرف مكانه؟</string>
+    <string name="tourd_m1">بتحب القهوة من غير سكر</string>
+    <string name="tourd_m2">عندك امتحان الخميس</string>
+    <string name="tourd_m3">بتذاكر بالليل</string>
+    <string name="tourd_t1">المشاريع</string>
+    <string name="tourd_t2">نوتيلا</string>
+    <string name="tourd_t3">شوقر نوت</string>
+    <string name="tourd_t4">كود جار</string>
+    <string name="tourd_t5">الأعمال</string>
+    <string name="tourd_t6">المفضلة</string>
+    <string name="tourd_space">مساحة مشتركة</string>
+    <string name="tourd_share">مشاركة كصورة</string>
+</resources>

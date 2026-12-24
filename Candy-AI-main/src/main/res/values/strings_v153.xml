@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.38: فورمات جوجل، تغيير الإعدادات، وبلاغ للمطوّر -->
+    <string name="link_forms">فورمات جوجل</string>
+    <string name="link_forms_hint">اربطها عشان كاندي تعمل فورمات واختبارات وتضيف أسئلة وتقرا الردود. مفيش حذف.</string>
+    <string name="link_forms_on">متصل. كاندي تعمل فورم جديد من غير كارت (لو الإنشاء من غير كارت شغّال)، وإضافة الأسئلة والتعديل بكارت، وقراءة الردود بكارت كمان.</string>
+    <string name="gedit_form_new">📝 كاندي هتعمل فورم جديد:</string>
+    <string name="gedit_form_add">📝 كاندي هتضيف أسئلة للفورم:</string>
+    <string name="gedit_form_edit">📝 كاندي هتغيّر نص في الفورم:</string>
+    <string name="gedit_form_read">📝 كاندي عايزة تقرا أسئلة الفورم وردوده:</string>
+    <string name="gedit_done_form_new">اتعمل الفورم ✔</string>
+    <string name="gedit_form_share">رابط المشاركة: %1$s</string>
+    <string name="gedit_done_form_add">اتضاف %1$d سؤال ✔</string>
+    <string name="gedit_done_form_edit">اتغيّر النص ✔</string>
+    <string name="gedit_read_form">📝 الفورم «%1$s» بأسئلته وردوده</string>
+    <string name="gedit_err_forms_responses">جوجل رفض قراءة الردود. افصل «فورمات جوجل» من التشابك واربطها تاني عشان توافق على صلاحية قراءة الردود، أو اتأكد إن Google Forms API مفعّل.</string>
+    <string name="agent_toggle_done">اتغيّر الإعداد ✔</string>
+    <string name="agent_report_card">📮 كاندي جهّزت بلاغ للمطوّر:\n\n«%1$s»\n\nهيتبعت معاه نسخة التطبيق ونوع الموبايل وآخر خطأ ظهر (لو فيه). مفيش محادثات ولا أسماء.</string>
+    <string name="agent_report_sent">اتبعت البلاغ للمطوّر ✔</string>
+    <string name="agent_report_failed">معرفتش أبعت البلاغ (النت أو السيرفر). جرّب تاني.</string>
+</resources>

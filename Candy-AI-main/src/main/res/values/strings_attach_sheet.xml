@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach_close">إغلاق</string>
+    <string name="attach_all_photos">كل الصور</string>
+    <string name="attach_photos">الصور</string>
+    <string name="attach_files">الملفات</string>
+    <string name="attach_add_n">إرفاق (%1$d)</string>
+    <string name="attach_allow_hint">اسمح لكاندي تشوف صور جهازك هنا عشان تختار منها بدوسة.</string>
+    <string name="attach_partial_hint">إنت سمحت بصور محددة بس. اسمح بكل الصور عشان تظهر كلها هنا.</string>
+    <string name="attach_allow">السماح بالصور</string>
+    <string name="attach_allow_all">السماح بكل الصور</string>
+    <string name="attach_pick_other">اختار من المعرض</string>
+</resources>

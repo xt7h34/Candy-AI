@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sp_members">Members</string>
+    <string name="sp_members_btn">Members and sharing</string>
+    <string name="sp_owner">Owner</string>
+    <string name="sp_role_editor">Editor</string>
+    <string name="sp_role_viewer">Viewer</string>
+    <string name="sp_role_editor_hint">Chats with Candy and adds sources and chats.</string>
+    <string name="sp_role_viewer_hint">Reads only and cannot write.</string>
+    <string name="sp_invite">Invite a friend</string>
+    <string name="sp_pick_title">Pick a friend</string>
+    <string name="sp_pick_none">No friends to invite. Add friends first from the Friends screen.</string>
+    <string name="sp_pending">Waiting for a reply</string>
+    <string name="sp_cancel_invite">Cancel invite</string>
+    <string name="sp_remove">Remove</string>
+    <string name="sp_leave">Leave</string>
+    <string name="sp_share_note_project">Everyone you add sees all the chats in this project (old and new). Candy answers everyone inside it and does not use your personal memory there.</string>
+    <string name="sp_share_note_notebook">Everyone you add sees all the sources and chats in this notebook (old and new). Candy answers everyone inside it and does not use your personal memory there.</string>
+    <string name="sp_shared_by">Shared by %1$s</string>
+    <string name="sp_shared_count">Shared with %1$d</string>
+    <string name="sp_viewer_note">You are a viewer in this space: you can read only.</string>
+    <string name="sp_invites_title">Sharing invites</string>
+    <string name="sp_invite_from">From %1$s • %2$s • %3$s</string>
+    <string name="sp_kind_project">Project</string>
+    <string name="sp_kind_notebook">Notebook</string>
+    <string name="sp_err_forbidden">You do not have permission for that.</string>
+    <string name="sp_err_readonly">You are a viewer here: read only.</string>
+    <string name="sp_err_already">They are already a member.</string>
+    <string name="sp_err_friend">Pick one of your friends.</string>
+    <string name="sp_err_members">You reached the limit (20 members).</string>
+    <string name="sp_joined">You joined the space</string>
+</resources>
