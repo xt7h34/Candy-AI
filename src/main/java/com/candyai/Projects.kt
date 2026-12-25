@@ -114,7 +114,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: 
                 AppIconButton(Icons.Rounded.Person, stringResource(R.string.sp_members_btn), { sharing = open }, tint = c.subtext)
                 if (open.role == "owner") AppIconButton(Icons.Rounded.Edit, stringResource(R.string.project_edit), { editing = open }, tint = c.subtext)
             } else {
-                AddAction(stringResource(R.string.project_new)) { creating = true }
+                if (projects?.isEmpty() != true) AddAction(stringResource(R.string.project_new)) { creating = true }
             }
         }
 

@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import com.candyai.NewLook.concise
 import android.content.Context
 import androidx.compose.foundation.background
@@ -292,13 +293,17 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
                     } else {
                         Modifier.glassFill(tileShape, heavy = false).background(tint.copy(alpha = 0.20f))
                     }
+                    val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val down by touch.collectIsPressedAsState()
+                    val size by androidx.compose.animation.core.animateFloatAsState(if (down) 0.95f else 1f, label = "press")
                     Column(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .heightIn(min = 108.dp)
+                            .graphicsLayer { scaleX = size; scaleY = size }
                             .then(cardLook)
-                            .clickable(role = Role.Button) { onPick(prompt) }
+                            .clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPick(prompt) }
                             .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {

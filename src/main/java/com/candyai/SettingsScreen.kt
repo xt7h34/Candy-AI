@@ -280,6 +280,13 @@ fun SettingsScreen(
                     // text size: the whole app follows at once
                     FontSizeRow()
                     SettingDivider()
+                    var haptics by remember { mutableStateOf(Store.haptics) }
+                    SettingRow(
+                        stringResource(R.string.settings_haptics), stringResource(R.string.settings_haptics_hint),
+                        onClick = { haptics = !haptics; Store.haptics = haptics },
+                        trailing = { GradientSwitch(checked = haptics, onCheckedChange = null) },
+                    )
+                    SettingDivider()
                     // the app icon on the home screen: one of the nine pictures
                     var iconOpen by remember { mutableStateOf(false) }
                     SettingRow(

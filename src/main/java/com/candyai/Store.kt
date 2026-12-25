@@ -8,6 +8,11 @@ object Store {
     private lateinit var sp: SharedPreferences
     private lateinit var app: Context
 
+    /** A light tap under the finger when a message goes and when the reply lands. */
+    var haptics: Boolean
+        get() = sp.getBoolean("haptics", true)
+        set(v) { sp.edit().putBoolean("haptics", v).apply() }
+
     fun init(ctx: Context) {
         app = ctx.applicationContext ?: ctx
         sp = ctx.getSharedPreferences("candy", Context.MODE_PRIVATE)

@@ -273,37 +273,48 @@ internal fun AiBubble(m: AiMsg) {
                 AiAvatar(32.dp)
                 Spacer(Modifier.size(8.dp))
             }
+            val appDir = LocalLayoutDirection.current
+            val dir = messageDirection(m.text, appDir)
             if (m.mine) {
-                Box(
-                    Modifier
-                        .widthIn(max = cap)
-                        .clip(if (other != null) aiShape else mineShape)
-                        .then(if (other != null) Modifier.background(candy.userBubble.copy(alpha = 0.8f)) else Modifier.glassAccent(mineShape, candy.userBubble))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                // files and pictures stand on their own, with the words in their own bubble under them
+                Column(
+                    Modifier.widthIn(max = cap),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = if (other != null) Alignment.Start else Alignment.End,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = if (other != null) Alignment.Start else Alignment.End) {
-                        if (other != null) {
-                            Text(
-                                other.name.ifBlank { "@" + other.username }, color = candy.onUserBubble.copy(alpha = 0.8f),
-                                style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                            )
+                    AttachGroup(m.atts)
+                    if (m.text.isNotBlank() || other != null) {
+                        val shape = if (other != null) aiShape else mineShape
+                        val wash = Brush.horizontalGradient(NewLook.colors().map { it.copy(alpha = 0.3f) })
+                        Column(
+                            Modifier.clip(shape).background(cs.surfaceContainerHigh).background(wash)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            if (other != null) {
+                                Text(
+                                    other.name.ifBlank { "@" + other.username }, color = cs.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                )
+                            }
+                            if (m.text.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides dir) {
+                                Text(m.text, color = cs.onSurface, style = MaterialTheme.typography.bodyLarge)
+                            }
                         }
-                        AttachGroup(m.atts)
-                        if (m.text.isNotBlank()) Text(m.text, color = candy.onUserBubble, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             } else {
+                // without her picture behind, a reply needs no box; over the picture it keeps one so it stays readable
                 Box(
-                    Modifier
-                        .widthIn(max = cap)
-                        .clip(aiShape)
-                        .glassBg(aiShape, cs.surfaceContainerHigh, cs.outlineVariant)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    if (LivePrefs.seeChat) Modifier.widthIn(max = cap).clip(aiShape).glassBg(aiShape, cs.surfaceContainerHigh, cs.outlineVariant)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                    else Modifier.weight(1f).padding(vertical = 6.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         AttachGroup(m.atts, large = true)
-                        if (m.text.isNotBlank()) SelectionContainer {
-                            AiMarkdown(m.text)
+                        if (m.text.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides dir) {
+                            SelectionContainer {
+                                AiMarkdown(m.text)
+                            }
                         }
                     }
                 }

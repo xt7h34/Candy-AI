@@ -177,6 +177,12 @@ fun ChatScreen(
     var loading by remember { mutableStateOf(startId != null) }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    val tapView = androidx.compose.ui.platform.LocalView.current
+    var wasSending by remember { mutableStateOf(false) }
+    LaunchedEffect(sending) {
+        if (sending != wasSending && Store.haptics) tapView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        wasSending = sending
+    }
     var role by remember { mutableStateOf("owner") }                       // my role here: owner, editor or viewer (a shared project or notebook)
     var whyFor by remember { mutableStateOf<Long?>(null) }               // "why did you say that" for this reply
     var candyMode by remember { mutableStateOf<String?>(null) }           // how much Candy talks in this shared space
@@ -1183,7 +1189,7 @@ fun ChatScreen(
                     GlassSurface(
                         shape = MaterialTheme.shapes.extraLarge,
                         color = Color.Transparent,
-                        modifier = Modifier.fillMaxWidth().background(cs.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).concise(MaterialTheme.shapes.extraLarge),
+                        modifier = Modifier.fillMaxWidth().background(cs.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).concise(MaterialTheme.shapes.extraLarge).then(if (sending) Modifier.shimmerFrame(MaterialTheme.shapes.extraLarge) else Modifier),
                     ) {
                         Column {
                             Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp)) {
@@ -1238,11 +1244,12 @@ fun ChatScreen(
                                         Icon(painterResource(R.drawable.ic_wave), contentDescription = stringResource(R.string.ai_act_record), tint = cs.onSurface, modifier = Modifier.size(22.dp))
                                     }
                                     Box(
-                                        Modifier.size(44.dp).clip(CircleShape).background(Brush.linearGradient(NewLook.colors()))
+                                        Modifier.size(44.dp).clip(CircleShape)
+                                            .background(Brush.linearGradient(NewLook.colors().map { it.copy(alpha = if (sending || (canSend && !showMic)) 1f else 0.28f) }))
                                             .clickable(enabled = sending || (canSend && !showMic)) { if (sending) stop() else send() },
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        val tint = if (NewLook.on) Color.White else candy.onCta
+                                        val tint = if (!sending && (showMic || !canSend)) cs.onSurfaceVariant else if (NewLook.on) Color.White else candy.onCta
                                         if (sending) Icon(Icons.Rounded.Stop, contentDescription = stringResource(R.string.stop), tint = tint)
                                         else Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.send), tint = tint)
                                     }

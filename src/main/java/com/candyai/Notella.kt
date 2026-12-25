@@ -144,7 +144,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                 if (open.role == "owner") AppIconButton(Icons.Rounded.Edit, stringResource(R.string.notella_edit), { editing = open }, tint = c.subtext)
             } else {
                 AppIconButton(Icons.Rounded.School, stringResource(R.string.study_btn), { onStudy(null) }, tint = c.subtext)
-                AddAction(stringResource(R.string.notella_new)) { creating = true }
+                if (notebooks?.isEmpty() != true) AddAction(stringResource(R.string.notella_new)) { creating = true }
             }
         }
 

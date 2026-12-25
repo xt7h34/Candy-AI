@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -271,10 +272,10 @@ fun AttachView(a: AttRef, large: Boolean = false, cell: Modifier? = null) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         Box(
-            Modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.14f))
+            Modifier.clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerHigh).border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp))
                 .then(if (a.kind == "file" && a.id > 0) Modifier.clickable { scope.launch { openMadeFile(ctx, a) } } else Modifier)
                 .padding(8.dp),
-        ) { FileLabel(a.name, androidx.compose.material3.LocalContentColor.current) }
+        ) { FileLabel(a.name, cs.onSurface) }
     } else {
         val bmp by produceState<ImageBitmap?>(a.thumb, a.id) {
             if (value == null) value = AttCache.load(a.id)

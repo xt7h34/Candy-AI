@@ -124,7 +124,7 @@ fun SugarNoteScreen(onBack: () -> Unit, startNew: Boolean = false) {
 
     Column(Modifier.fillMaxSize().screenBg().statusBarsPadding().navigationBarsPadding()) {
         ScreenHeader(stringResource(R.string.sugar), onBack) {
-            AddAction(stringResource(R.string.sugar_new)) { creating = true }
+            if (notes?.isEmpty() != true) AddAction(stringResource(R.string.sugar_new)) { creating = true }
         }
 
         val list = notes
