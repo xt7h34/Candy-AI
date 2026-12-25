@@ -81,7 +81,7 @@ internal fun ConnectorsSection() {
                         Text(x.name, color = c.text, fontSize = 15.sp)
                         Text(x.tools.joinToString(", "), color = c.subtext, fontSize = 11.sp, maxLines = 2)
                     }
-                    Switch(checked = x.enabled, onCheckedChange = { on -> act { Api.enableConnector(x.id, on) } })
+                    GradientSwitch(checked = x.enabled, onCheckedChange = { on -> act { Api.enableConnector(x.id, on) } })
                     TextButton(onClick = { act { Api.deleteConnector(x.id) } }) { Text(stringResource(R.string.delete), color = c.subtext) }
                 }
             }

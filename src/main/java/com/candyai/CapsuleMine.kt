@@ -229,7 +229,7 @@ internal fun OwnQuestionsDialog(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((key, label) in parts) {
                         if (part == key) FilledTonalButton(onClick = { part = key }) { Text(stringResource(label)) }
-                        else OutlinedButton(onClick = { part = key }) { Text(stringResource(label)) }
+                        else GradientOutlinedButton(onClick = { part = key }) { Text(stringResource(label)) }
                     }
                 }
                 TextButton(

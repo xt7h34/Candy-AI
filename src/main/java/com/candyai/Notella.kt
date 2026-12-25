@@ -184,12 +184,12 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                     }
                     item {
                         if (open.role != "viewer") Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(enabled = !busy, onClick = { pickFile.launch("*/*") }, modifier = Modifier.weight(1f).height(48.dp)) {
+                            GradientOutlinedButton(enabled = !busy, onClick = { pickFile.launch("*/*") }, modifier = Modifier.weight(1f).height(48.dp)) {
                                 Icon(Icons.Rounded.Add, null, tint = c.cta)
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.notella_add_file), color = c.text)
                             }
-                            OutlinedButton(enabled = !busy, onClick = { pasting = true }, modifier = Modifier.weight(1f).height(48.dp)) {
+                            GradientOutlinedButton(enabled = !busy, onClick = { pasting = true }, modifier = Modifier.weight(1f).height(48.dp)) {
                                 Icon(Icons.Rounded.Add, null, tint = c.cta)
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.notella_add_text), color = c.text)
@@ -203,7 +203,7 @@ fun NotellaScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewChat: (
                         if (sources.isNotEmpty()) {
                             val key = "nb_" + open.id
                             val playing = VoicePlayer.playingKey == key
-                            OutlinedButton(
+                            GradientOutlinedButton(
                                 enabled = summarizing == null,
                                 onClick = {
                                     val id = open.id

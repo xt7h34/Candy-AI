@@ -476,7 +476,7 @@ internal fun UpdateSection() {
                 auto = !auto
                 UpdatePrefs.setAuto(context, auto)
             },
-            trailing = { Switch(checked = auto, onCheckedChange = null) },
+            trailing = { GradientSwitch(checked = auto, onCheckedChange = null) },
         )
     }
 }

@@ -366,7 +366,7 @@ fun SettingsScreen(
                         stringResource(R.string.overlay_title),
                         stringResource(R.string.overlay_hint),
                         onClick = { setOverlay(!overlayOn) },
-                        trailing = { Switch(checked = overlayOn, onCheckedChange = null) },
+                        trailing = { GradientSwitch(checked = overlayOn, onCheckedChange = null) },
                     )
                     if (overlayOn) {
                         SettingDivider()
@@ -401,7 +401,7 @@ fun SettingsScreen(
                         stringResource(R.string.cts_title),
                         stringResource(R.string.cts_settings_hint),
                         onClick = { ctsOn = !ctsOn; Store.ctsOn = ctsOn },
-                        trailing = { Switch(checked = ctsOn, onCheckedChange = null) },
+                        trailing = { GradientSwitch(checked = ctsOn, onCheckedChange = null) },
                         expanded = ctsOn,
                     ) {
                     Text(stringResource(R.string.cts_keep_title), color = c.text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
@@ -589,19 +589,19 @@ internal fun RowScope.Segment(
 ) {
     val c = LocalCandy.current
     val fill by androidx.compose.animation.animateColorAsState(
-        if (selected) c.cta else androidx.compose.ui.graphics.Color.Transparent,
+        androidx.compose.ui.graphics.Color.Transparent,
         label = "segment",
     )
     Box(
         Modifier.weight(1f)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .clip(RoundedCornerShape(50))
-            .background(fill)
+            .then(if (selected) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(NewLook.colors())) else Modifier.background(fill))
             .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
             .heightIn(min = CandyDims.tapLarge)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { content(if (selected) c.onCta else c.subtext) }
+    ) { content(if (selected) onGradient() else c.subtext) }
 }
 
 @Composable
@@ -650,11 +650,10 @@ internal fun SettingButton(text: String, onClick: () -> Unit, primary: Boolean =
                 modifier = width.heightIn(min = 56.dp),
             ) { Text(text) }
         } else {
-            androidx.compose.material3.OutlinedButton(
+            GradientOutlinedButton(
                 onClick = onClick,
                 enabled = enabled,
-                border = BorderStroke(1.dp, if (enabled) c.cta else c.border),
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = c.cta),
+                border = BorderStroke(1.dp, c.border),
                 modifier = width.heightIn(min = 48.dp),
             ) { Text(text) }
         }

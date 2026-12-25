@@ -239,7 +239,7 @@ fun NightScreen(onBack: () -> Unit, onSmart: (String?) -> Unit) {
                         Text(xt(ar, "هدوء لحد الصبح", "Quiet until morning"), color = c.text, style = MaterialTheme.typography.titleMedium)
                         Text(xt(ar, "الكبسولة ما بتظهرش كروت لحد 7 الصبح، عشان تركّز.", "The capsule shows no cards until 7 in the morning, so you can focus."), color = c.subtext, fontSize = 12.sp)
                     }
-                    Switch(checked = quiet, onCheckedChange = {
+                    GradientSwitch(checked = quiet, onCheckedChange = {
                         quiet = it
                         Store.quietUntil = if (it) {
                             val now = LocalDateTime.now()

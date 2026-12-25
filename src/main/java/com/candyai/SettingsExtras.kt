@@ -150,14 +150,14 @@ fun VoiceSection() {
                 stringResource(R.string.auto_read_title),
                 stringResource(R.string.auto_read_hint),
                 onClick = { auto = !auto; Store.autoRead = auto },
-                trailing = { Switch(checked = auto, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = auto, onCheckedChange = null) },
             )
             SettingDivider()
             SettingRow(
                 stringResource(R.string.voice_live_title),
                 stringResource(R.string.voice_live_hint),
                 onClick = { live = !live; Store.voiceLive = live },
-                trailing = { Switch(checked = live, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = live, onCheckedChange = null) },
             )
         }
     }
@@ -174,7 +174,7 @@ fun ChatSection() {
                 stringResource(R.string.quick_title),
                 stringResource(R.string.quick_hint),
                 onClick = { quick = !quick; LivePrefs.updateQuick(quick) },
-                trailing = { Switch(checked = quick, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = quick, onCheckedChange = null) },
             )
             SettingDivider()
             val homeIcons = LivePrefs.homeIcons
@@ -189,7 +189,7 @@ fun ChatSection() {
                 stringResource(R.string.save_images_title),
                 stringResource(R.string.save_images_hint),
                 onClick = { saveImgs = !saveImgs; Store.autoSaveImages = saveImgs },
-                trailing = { Switch(checked = saveImgs, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = saveImgs, onCheckedChange = null) },
             )
         }
         CandyShowRows()
@@ -207,20 +207,20 @@ private fun CandyShowRows() {
                 LivePrefs.updateShow(all = !LivePrefs.showAll)
                 CandyOverlay.ensure(ctx)
             },
-            trailing = { Switch(checked = LivePrefs.showAll, onCheckedChange = null) },
+            trailing = { GradientSwitch(checked = LivePrefs.showAll, onCheckedChange = null) },
         )
         if (LivePrefs.showAll) {
             SettingDivider()
             SettingRow(
                 stringResource(R.string.show_candy_chat),
                 onClick = { LivePrefs.updateShow(chat = !LivePrefs.showChat) },
-                trailing = { Switch(checked = LivePrefs.showChat, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = LivePrefs.showChat, onCheckedChange = null) },
             )
             SettingDivider()
             SettingRow(
                 stringResource(R.string.show_candy_capsule),
                 onClick = { LivePrefs.updateShow(capsule = !LivePrefs.showCapsule) },
-                trailing = { Switch(checked = LivePrefs.showCapsule, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = LivePrefs.showCapsule, onCheckedChange = null) },
             )
             SettingDivider()
             SettingRow(
@@ -229,7 +229,7 @@ private fun CandyShowRows() {
                     LivePrefs.updateShow(float = !LivePrefs.showFloat)
                     CandyOverlay.ensure(ctx)
                 },
-                trailing = { Switch(checked = LivePrefs.showFloat, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = LivePrefs.showFloat, onCheckedChange = null) },
             )
         }
     }
@@ -253,7 +253,7 @@ fun CandyMotionRows() {
         stringResource(R.string.calm_title),
         stringResource(R.string.calm_hint),
         onClick = { LivePrefs.updateCalm(!calm) },
-        trailing = { Switch(checked = calm, onCheckedChange = null) },
+        trailing = { GradientSwitch(checked = calm, onCheckedChange = null) },
     )
 }
 
@@ -266,7 +266,7 @@ fun CapsuleRows() {
         stringResource(R.string.capsule_care_title),
         stringResource(R.string.capsule_care_hint),
         onClick = { LivePrefs.updateCapsuleCare(!care) },
-        trailing = { Switch(checked = care, onCheckedChange = null) },
+        trailing = { GradientSwitch(checked = care, onCheckedChange = null) },
     )
     SettingDivider()
     SettingRow(stringResource(R.string.capsule_look_title), stringResource(R.string.capsule_look_hint)) {

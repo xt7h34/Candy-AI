@@ -158,10 +158,10 @@ internal fun CapsuleLimitsDialog(onDismiss: () -> Unit) {
                     color = c.text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { occOpen = true }) { Text(stringResource(R.string.capsule_mine_occ)) }
-                    OutlinedButton(onClick = { ownOpen = true }) { Text(stringResource(R.string.capsule_mine_own)) }
+                    GradientOutlinedButton(onClick = { occOpen = true }) { Text(stringResource(R.string.capsule_mine_occ)) }
+                    GradientOutlinedButton(onClick = { ownOpen = true }) { Text(stringResource(R.string.capsule_mine_own)) }
                 }
-                OutlinedButton(onClick = { eventsOpen = true }) { Text(stringResource(R.string.capsule_mine_events)) }
+                GradientOutlinedButton(onClick = { eventsOpen = true }) { Text(stringResource(R.string.capsule_mine_events)) }
 
                 Text(
                     stringResource(R.string.capsule_feel_title),
@@ -189,7 +189,7 @@ internal fun LimitRow(title: String, on: Boolean, onToggle: (Boolean) -> Unit, d
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, Modifier.weight(1f), color = c.text, style = MaterialTheme.typography.bodyMedium)
-            Switch(checked = on, onCheckedChange = null)
+            GradientSwitch(checked = on, onCheckedChange = null)
         }
         if (on && detail != null) detail()
     }

@@ -73,7 +73,7 @@ fun AgentSettingsCard() {
             SettingRow(
                 stringResource(when (g) { "clock" -> R.string.agent_g_clock; "calendar" -> R.string.agent_g_calendar; "phone" -> R.string.agent_g_phone; "sms" -> R.string.agent_g_sms; "agent" -> R.string.agent_g_agent; else -> R.string.agent_g_open }),
                 onClick = { auto = if (g in auto) auto - g else auto + g; Store.autoActions = auto },
-                trailing = { Switch(checked = g in auto, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = g in auto, onCheckedChange = null) },
             )
         }
 

@@ -247,7 +247,7 @@ fun MemoryScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.ai_mem_on), style = MaterialTheme.typography.titleMedium, color = c.text, modifier = Modifier.weight(1f))
-                            Switch(checked = on, onCheckedChange = null)
+                            GradientSwitch(checked = on, onCheckedChange = null)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(stringResource(R.string.ai_mem_desc), style = MaterialTheme.typography.bodySmall, color = c.subtext)

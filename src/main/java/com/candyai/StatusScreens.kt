@@ -165,7 +165,7 @@ fun StatusScreen(onBack: () -> Unit, onRules: () -> Unit) {
                             StatusPrefs.autoOn = autoOn
                             if (!autoOn) StatusTracker.stop()
                         },
-                        trailing = { Switch(checked = autoOn, onCheckedChange = null) },
+                        trailing = { GradientSwitch(checked = autoOn, onCheckedChange = null) },
                     )
                     if (autoOn && !svcOn) {
                         SettingDivider()
@@ -227,7 +227,7 @@ fun StatusScreen(onBack: () -> Unit, onRules: () -> Unit) {
                     SettingRow(
                         title = stringResource(R.string.st_discover),
                         onClick = { if (s != null) go { social = Api.updateSocial(discoverable = !s.discoverable) } },
-                        trailing = { Switch(checked = s?.discoverable ?: true, onCheckedChange = null) },
+                        trailing = { GradientSwitch(checked = s?.discoverable ?: true, onCheckedChange = null) },
                     )
                 }
             }

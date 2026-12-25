@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.border
@@ -143,10 +144,10 @@ fun ScreenHeader(
 fun AddAction(desc: String, onClick: () -> Unit) {
     val c = LocalCandy.current
     Box(
-        Modifier.size(CandyDims.tap).clip(CircleShape).glassAccent(CircleShape, c.cta).clickable(role = Role.Button, onClick = onClick),
+        Modifier.size(CandyDims.tap).clip(CircleShape).background(Brush.linearGradient(NewLook.colors()), CircleShape).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = desc, tint = c.onCta)
+        Icon(Icons.Rounded.Add, contentDescription = desc, tint = onGradient())
     }
 }
 
@@ -237,10 +238,10 @@ fun PillTabs(labels: List<String>, selected: Int, modifier: Modifier = Modifier,
             val on = i == selected
             Box(
                 Modifier.heightIn(min = CandyDims.tap).clip(RoundedCornerShape(50))
-                    .then(if (on) Modifier.glassAccent(RoundedCornerShape(50), c.cta) else Modifier)
+                    .then(if (on) Modifier.background(Brush.linearGradient(NewLook.colors()), RoundedCornerShape(50)) else Modifier)
                     .clickable(role = Role.Tab) { onSelect(i) }.padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, color = if (on) c.onCta else c.text, style = MaterialTheme.typography.labelLarge) }
+            ) { Text(label, color = if (on) onGradient() else c.text, style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
@@ -253,14 +254,14 @@ fun ChipPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     val base = MaterialTheme.typography.labelLarge
     GlassSurface(
         shape = shape,
-        accent = selected, color = if (selected) c.cta else c.surface,
-        border = BorderStroke(1.dp, c.border),
-        modifier = modifier.clip(shape).clickable(role = Role.Tab, onClick = onClick),
+        color = if (selected) Color.Transparent else c.surface,
+        border = if (selected) null else BorderStroke(1.dp, c.border),
+        modifier = modifier.clip(shape).then(if (selected) Modifier.background(Brush.linearGradient(NewLook.colors()), shape) else Modifier).clickable(role = Role.Tab, onClick = onClick),
     ) {
         Box(Modifier.heightIn(min = CandyDims.tap).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             Text(
                 text,
-                color = if (selected) c.onCta else c.text,
+                color = if (selected) onGradient() else c.text,
                 style = if (mono) base.copy(fontFamily = FontFamily.Monospace) else base,
                 maxLines = 1,
             )

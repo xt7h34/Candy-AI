@@ -424,7 +424,7 @@ fun WakeSettingsCard() {
         SettingRow(
             stringResource(if (on) R.string.wake_on else R.string.wake_off),
             onClick = { if (progress == null) toggle(!on) },
-            trailing = { Switch(checked = on, onCheckedChange = null) },
+            trailing = { GradientSwitch(checked = on, onCheckedChange = null) },
         )
         val p = progress
         if (p != null) {

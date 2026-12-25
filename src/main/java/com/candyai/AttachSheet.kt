@@ -287,7 +287,7 @@ private fun OptRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(checked = on, onCheckedChange = null)
+        GradientSwitch(checked = on, onCheckedChange = null)
     }
 }
 

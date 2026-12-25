@@ -249,7 +249,7 @@ private fun GoogleLevelRows(
             title = stringResource(manageTitle),
             hint = stringResource(manageHint),
             onClick = { if (!busy) { if (level >= 2) { Integrations.setLevel(service, 1); onLevel(1) } else request(2) } },
-            trailing = { Switch(checked = level >= 2, onCheckedChange = null) },
+            trailing = { GradientSwitch(checked = level >= 2, onCheckedChange = null) },
         )
     }
 }
@@ -306,7 +306,7 @@ internal fun LinksPage() {
                         title = stringResource(R.string.link_create_google),
                         hint = stringResource(if (createGoogle) R.string.link_create_google_on else R.string.link_create_google_off),
                         onClick = { createGoogle = !createGoogle; Store.gCreateGoogle = createGoogle },
-                        trailing = { Switch(checked = createGoogle, onCheckedChange = null) },
+                        trailing = { GradientSwitch(checked = createGoogle, onCheckedChange = null) },
                     )
                     SettingDivider()
                 }
@@ -314,7 +314,7 @@ internal fun LinksPage() {
                     title = stringResource(R.string.link_auto_create),
                     hint = stringResource(if (auto) R.string.link_auto_create_on else R.string.link_auto_create_off),
                     onClick = { auto = !auto; Store.gAutoCreate = auto },
-                    trailing = { Switch(checked = auto, onCheckedChange = null) },
+                    trailing = { GradientSwitch(checked = auto, onCheckedChange = null) },
                 )
             }
             if (files) {
@@ -340,7 +340,7 @@ internal fun LinksPage() {
                 hint = stringResource(R.string.link_phone_read_hint),
                 onClick = { phoneRead = !phoneRead; Store.linkPhoneRead = phoneRead },
                 leading = { Icon(Icons.Rounded.Phonelink, null, tint = c.cta, modifier = Modifier.size(28.dp)) },
-                trailing = { Switch(checked = phoneRead, onCheckedChange = null) },
+                trailing = { GradientSwitch(checked = phoneRead, onCheckedChange = null) },
             )
         }
     }

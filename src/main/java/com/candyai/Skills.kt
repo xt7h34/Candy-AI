@@ -86,7 +86,7 @@ fun SkillsScreen(onBack: () -> Unit) {
                             Text(s.name, color = c.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(textDirection = TextDirection.Content))
                             Text(s.hint.ifBlank { s.body }, color = c.subtext, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        Switch(checked = s.enabled, onCheckedChange = { on -> act { Api.saveSkill(s.id, s.name, s.hint, s.body, on) } })
+                        GradientSwitch(checked = s.enabled, onCheckedChange = { on -> act { Api.saveSkill(s.id, s.name, s.hint, s.body, on) } })
                     }
                 }
             }

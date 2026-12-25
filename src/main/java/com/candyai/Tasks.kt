@@ -199,7 +199,7 @@ fun TasksScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                                 Text(String.format(java.util.Locale.US, "%02d:%02d", t.hour, t.minute) + " · " + days, color = c.subtext, fontSize = 12.sp)
                                 if (t.error.isNotEmpty()) Text(stringResource(R.string.tasks_failed), color = c.userBubble, fontSize = 12.sp)
                             }
-                            Switch(checked = t.enabled, onCheckedChange = { on -> act { Api.saveTask(t.id, t.prompt, t.hour, t.minute, t.days, on) } })
+                            GradientSwitch(checked = t.enabled, onCheckedChange = { on -> act { Api.saveTask(t.id, t.prompt, t.hour, t.minute, t.days, on) } })
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState())) {
                             TextButton(enabled = !t.running, onClick = { act { Api.runTask(t.id) } }) {
