@@ -915,19 +915,23 @@ fun ChatScreen(
                 val showTemp = (convId == null && projectId == null && notebookId == null) || temp
                 val tempButton: @Composable () -> Unit = {
                     if (showTemp) Box(
-                        Modifier.size(52.dp).clip(CircleShape).background(cs.background.copy(alpha = 0.9f)).border(NewLook.border(), CircleShape).clickable(
+                        Modifier.size(52.dp).clickable(
                             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                             indication = null,
                         ) { if (convId == null) temp = !temp },
                     ) {
+                        val tempBrush = Brush.linearGradient(NewLook.colors().map { it.copy(alpha = if (temp) 1f else 0.45f) })
                         androidx.compose.material3.Icon(
                             painterResource(R.drawable.ic_temp_blob),
                             contentDescription = stringResource(if (temp) R.string.temp_on else R.string.temp_off),
-                            tint = if (temp) cs.primary else cs.primaryContainer, modifier = Modifier.fillMaxSize(),
+                            tint = Color.Black,
+                            modifier = Modifier.fillMaxSize()
+                                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                .drawWithContent { drawContent(); drawRect(tempBrush, blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop) },
                         )
                         androidx.compose.material3.Icon(
                             painterResource(R.drawable.ic_temp_bubbles), contentDescription = null,
-                            tint = if (temp) cs.onPrimary else cs.onPrimaryContainer, modifier = Modifier.fillMaxSize(),
+                            tint = if (temp) candy.onCta else cs.onSurface, modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
@@ -1172,16 +1176,32 @@ fun ChatScreen(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val inputBox: @Composable RowScope.() -> Unit = {
+                    val inputBox: @Composable () -> Unit = {
                     GlassSurface(
                         shape = MaterialTheme.shapes.extraLarge,
                         color = Color.Transparent,
-                        modifier = Modifier.weight(1f).background(cs.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).concise(MaterialTheme.shapes.extraLarge),
+                        modifier = Modifier.fillMaxWidth().background(cs.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).concise(MaterialTheme.shapes.extraLarge),
                     ) {
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        Column {
+                            Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp)) {
+                                if (input.isEmpty()) {
+                                    Text(stringResource(R.string.ai_hint), color = cs.onSurfaceVariant)
+                                }
+                                BasicTextField(
+                                    value = input,
+                                    onValueChange = { input = it.take(100_000) },
+                                    textStyle = LocalTextStyle.current.copy(color = cs.onSurface),
+                                    cursorBrush = SolidColor(cs.primary),
+                                    maxLines = 5,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            val round = Modifier.size(44.dp).clip(CircleShape).background(cs.background.copy(alpha = 0.85f))
+                            val plusButton: @Composable () -> Unit = {
+                                Box(round, contentAlignment = Alignment.Center) {
                             Box {
                                 Box(
-                                    Modifier.padding(start = 2.dp, bottom = 2.dp).size(CandyDims.tap).clip(CircleShape)
+                                    Modifier.size(44.dp).clip(CircleShape)
                                         .clickable(enabled = !sending) { attachMenu = true },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1207,49 +1227,35 @@ fun ChatScreen(
                                     onResearch = { deepResearch = it; if (it && !searchOn) { searchOn = true; ChatOpts.save(convId, true) } },
                                 )
                             }
-                            Box(Modifier.weight(1f).padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
-                                if (input.isEmpty()) {
-                                    Text(stringResource(R.string.ai_hint), color = cs.onSurfaceVariant)
                                 }
-                                BasicTextField(
-                                    value = input,
-                                    onValueChange = { input = it.take(100_000) },
-                                    textStyle = LocalTextStyle.current.copy(color = cs.onSurface),
-                                    cursorBrush = SolidColor(cs.primary),
-                                    maxLines = 5,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                            }
+                            val voiceAndSend: @Composable () -> Unit = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (!sending) Box(round.clickable(enabled = !listening) { onMicClick() }, contentAlignment = Alignment.Center) {
+                                        Icon(painterResource(R.drawable.ic_wave), contentDescription = stringResource(R.string.ai_act_record), tint = cs.onSurface, modifier = Modifier.size(22.dp))
+                                    }
+                                    Box(
+                                        Modifier.size(44.dp).clip(CircleShape).background(Brush.linearGradient(NewLook.colors()))
+                                            .clickable(enabled = sending || (canSend && !showMic)) { if (sending) stop() else send() },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        val tint = if (NewLook.on) Color.White else candy.onCta
+                                        if (sending) Icon(Icons.Rounded.Stop, contentDescription = stringResource(R.string.stop), tint = tint)
+                                        else Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.send), tint = tint)
+                                    }
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (buttonFirst) { voiceAndSend(); plusButton() } else { plusButton(); voiceAndSend() }
                             }
                         }
                     }
                     }
-                    // while she writes this button stops her; otherwise it sends, or records when the box is empty
-                    val actionButton: @Composable () -> Unit = {
-                    val active = sending || canSend
-                    GlassSurface(
-                        shape = CircleShape,
-                        accent = active, color = if (active) candy.cta else cs.surfaceContainerHigh,
-                        modifier = Modifier.size(52.dp).clip(CircleShape).clickable(enabled = active) {
-                            if (sending) stop() else if (showMic) onMicClick() else send()
-                        },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            val tint = if (active) candy.onCta else cs.onSurfaceVariant
-                            when {
-                                sending -> Icon(Icons.Rounded.Stop, contentDescription = stringResource(R.string.stop), tint = tint)
-                                showMic -> Icon(painterResource(R.drawable.ic_wave), contentDescription = stringResource(R.string.ai_act_record), tint = tint, modifier = Modifier.size(24.dp))
-                                else -> Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.send), tint = tint)
-                            }
-                        }
-                    }
-                    }
-                    if (buttonFirst) {
-                        actionButton()
-                        inputBox()
-                    } else {
-                        inputBox()
-                        actionButton()
-                    }
+                    inputBox()
                 }
             }
         }
