@@ -167,7 +167,16 @@ internal fun mdBlocks(text: String): List<MdBlock> {
         }
     }
     // short maths inside a sentence stays text, without its \( \) marks
-    val lines = text.replace("\\(", "").replace("\\)", "").split("\n")
+    val lines = text.replace("\\(", "").replace("\\)", "").split("\n").let { all ->
+        var fenced = false
+        all.map { line ->
+            val x = line.trim()
+            if (x.startsWith("```")) fenced = !fenced
+            // code and whole-line equations are left as they are
+            val display = x.length > 4 && x.startsWith("$$") && x.endsWith("$$") && x.indexOf("$$", 2) == x.length - 2
+            if (fenced || display) line else inlineMath(line)
+        }
+    }
     var i = 0
     while (i < lines.size) {
         val raw = lines[i].replace("\t", "    ").trimEnd('\r')

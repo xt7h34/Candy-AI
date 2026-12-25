@@ -39,7 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -154,7 +155,8 @@ private fun Sky(code: Int, day: Boolean, size: Dp) {
 
 @Composable
 internal fun WeatherCard(asked: String) {
-    val ar = Locale.current.language == "ar"
+    // the card speaks the language of the message it sits in
+    val ar = LocalLayoutDirection.current == LayoutDirection.Rtl
     var city by rememberSaveable(asked) { mutableStateOf(asked) }
     var attempt by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf(false) }
