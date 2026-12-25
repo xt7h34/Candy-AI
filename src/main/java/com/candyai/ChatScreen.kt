@@ -959,6 +959,11 @@ fun ChatScreen(
                     onSeeScreen = { lookAtScreen(ctx, scope) },
                     onOpenPlanner = onOpenPlanner,
                     onOpenWeek = onOpenWeek,
+                    options = buildList {
+                        if (deepResearch) add(CapOption("Deep", stringResource(R.string.opt_research)) { deepResearch = false })
+                        if (deep) add(CapOption("Think", stringResource(R.string.opt_deep)) { deep = false })
+                        if (!searchOn) add(CapOption("No Web", stringResource(R.string.cap_no_web)) { searchOn = true; ChatOpts.save(convId, true) })
+                    },
                 )
                 }
                 if (capAtStart) tempButton()
@@ -1104,7 +1109,7 @@ fun ChatScreen(
                 }
                 if (research.isNotEmpty() && sending) item(key = "research") { ResearchCard(research) }
                 if ((sending || listening) && (msgs.lastOrNull()?.mine != false)) item(key = "typing") {
-                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt, if (listening) "" else (liveSteps.takeLast(3) + thought).filter { it.isNotBlank() }.distinct().joinToString("\n"))
+                    AiTypingBubble(stringResource(if (listening) R.string.ai_listening else R.string.ai_thinking), if (listening) 0L else sentAt, if (listening || research.isNotEmpty()) "" else (liveSteps.takeLast(3) + thought).filter { it.isNotBlank() }.distinct().joinToString("\n"))
                 }
                 failed?.let { f ->
                     item(key = "failed") {
@@ -1171,7 +1176,8 @@ fun ChatScreen(
                 // which side the send / voice button sits on (picked in the settings)
                 val buttonFirst = sendOnLeft != (LocalLayoutDirection.current == LayoutDirection.Rtl)
                 if (editing) EditBanner { editing = false; input = "" }
-                if (deep || deepResearch || !searchOn) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // the capsule carries these; the chips stay for when it is hidden or shown as a dot
+                if ((deep || deepResearch || !searchOn) && !(LivePrefs.seeCapsule && LivePrefs.capsuleLook < 1)) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (deep) OptChip(stringResource(R.string.opt_deep) + "  ✕") { deep = false }
                     if (deepResearch) OptChip(stringResource(R.string.opt_research) + "  ✕") { deepResearch = false }
                     if (!searchOn) OptChip(stringResource(R.string.opt_search_off) + "  ✕") { searchOn = true; ChatOpts.save(convId, true) }

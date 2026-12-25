@@ -1,5 +1,7 @@
 package com.candyai
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import com.candyai.NewLook.concise
 import androidx.compose.foundation.border
 import android.content.Context
@@ -414,7 +416,9 @@ internal fun CandyCapsule(
     onOpenPlanner: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
     modifier: Modifier = Modifier,
+    options: List<CapOption> = emptyList(), // what is switched on for the next message, the weightiest first
 ) {
+    var optionsOpen by remember { mutableStateOf(false) }
     val look = LivePrefs.capsuleLook
     if (look == 2) return
     val ctx = LocalContext.current
@@ -504,6 +508,17 @@ internal fun CandyCapsule(
 
     val amber = if (cs.background.luminance() < 0.5f) Color(0xFF4A3A10) else Color(0xFFFFF1D6)
     val container by animateColorAsState(if (cap is Cap.Alert) amber else cs.background.copy(alpha = 0.9f), label = "capsuleColor")
+    DropdownMenu(expanded = optionsOpen && options.isNotEmpty(), onDismissRequest = { optionsOpen = false }) {
+        for (o in options) DropdownMenuItem(
+            text = { Text(o.full) },
+            trailingIcon = { Text("✕") },
+            onClick = { o.off(); if (options.size == 1) optionsOpen = false },
+        )
+        if (look == 0) DropdownMenuItem(
+            text = { Text(stringResource(R.string.capsule_shortcuts_label)) },
+            onClick = { optionsOpen = false; card = shortcutsCard(ctx, onNewChat != null, onSeeScreen != null) },
+        )
+    }
     GlassSurface(
         shape = RoundedCornerShape(24.dp),
         color = Color.Transparent,
@@ -514,7 +529,8 @@ internal fun CandyCapsule(
             .semantics { liveRegion = LiveRegionMode.Polite }
             .then(
                 // a tap on the quiet capsule opens a few shortcuts
-                if (cap is Cap.Idle && look == 0) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_shortcuts_label)) { card = shortcutsCard(ctx, onNewChat != null, onSeeScreen != null) }
+                if (cap is Cap.Idle && options.isNotEmpty()) Modifier.clickable { optionsOpen = true }
+                else if (cap is Cap.Idle && look == 0) Modifier.clickable(onClickLabel = stringResource(R.string.capsule_shortcuts_label)) { card = shortcutsCard(ctx, onNewChat != null, onSeeScreen != null) }
                 else Modifier,
             )
             .then(
@@ -542,7 +558,7 @@ internal fun CandyCapsule(
             contentKey = { c -> if (c is Cap.Timer) "timer" else if (c is Cap.Player) "player" else c },
             label = "capsule",
         ) { c ->
-            CapBody(c) { action ->
+            if (c == Cap.Idle && options.isNotEmpty()) OptionsBody(options) else CapBody(c) { action ->
                 when (action) {
                     CapAction.Dismiss -> { card = null; CapsuleBrain.noteDismissed() }
                     CapAction.OpenNotes -> { card = null; CapsuleBrain.noteEngaged(); onOpenNotes() }
@@ -672,6 +688,26 @@ private fun buzz(ctx: Context, times: Int) {
         val pattern = if (times >= 2) longArrayOf(0, 40, 90, 40) else longArrayOf(0, 40)
         v?.vibrate(VibrationEffect.createWaveform(pattern, -1))
     } catch (_: Exception) {
+    }
+}
+
+/** One thing switched on: the short name for the capsule, the full one for the list. */
+internal class CapOption(val short: String, val full: String, val off: () -> Unit)
+
+/** "Candy · Deep +2": the first one by name, the rest as a number. */
+@Composable
+private fun OptionsBody(options: List<CapOption>) {
+    val more = if (options.size > 1) " +${options.size - 1}" else ""
+    Row(
+        Modifier.height(40.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PulseDot(LocalCandy.current.cta)
+        Text(
+            stringResource(R.string.cap_options, options.first().short) + more,
+            color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+        )
     }
 }
 
