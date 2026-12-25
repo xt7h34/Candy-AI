@@ -8,3 +8,6 @@
 -keepclassmembers class * extends com.sun.jna.** { public *; }
 -dontwarn java.awt.**
 -dontwarn com.sun.jna.**
+-keep class org.scilab.forge.jlatexmath.** { *; }
+-keep class ru.noties.jlatexmath.** { *; }
+-dontwarn org.scilab.forge.jlatexmath.**

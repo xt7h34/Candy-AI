@@ -180,7 +180,7 @@ internal fun AiTypingBubble(label: String, since: Long = 0L, thought: String = "
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TypingDots()
+                if (Regex("بحث|بدوّ?ر|search", RegexOption.IGNORE_CASE).containsMatchIn(thought)) SpinningGlobe(22.dp) else TypingDots()
                 Column(Modifier.weight(1f, fill = false)) {
                     Text(shown, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (thought.isNotBlank()) Text(
@@ -191,6 +191,15 @@ internal fun AiTypingBubble(label: String, since: Long = 0L, thought: String = "
             }
         }
     }
+}
+
+/** The globe, rocking while she looks things up on the web. */
+@Composable
+internal fun SpinningGlobe(size: Dp) {
+    val tilt by rememberInfiniteTransition(label = "globe").animateFloat(
+        -14f, 14f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "tilt",
+    )
+    Image(painterResource(R.drawable.ic_globe), contentDescription = null, modifier = Modifier.size(size).graphicsLayer { rotationZ = tilt })
 }
 
 /** What Candy is doing right now, next to the menu button. Screen readers announce it when it changes. */
@@ -481,7 +490,10 @@ internal fun ResearchCard(steps: List<String>) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("🔎 " + stringResource(R.string.research_title), style = MaterialTheme.typography.labelLarge, color = c.onSecondaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SpinningGlobe(22.dp)
+                Text(stringResource(R.string.research_title), style = MaterialTheme.typography.labelLarge, color = c.onSecondaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            }
             steps.forEachIndexed { i, s ->
                 val last = i == steps.lastIndex
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

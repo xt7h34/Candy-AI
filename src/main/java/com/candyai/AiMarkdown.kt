@@ -87,6 +87,8 @@ internal var mdCopy: (String) -> Unit = {}
 internal sealed class MdBlock {
     class Para(val text: String) : MdBlock()
     class Heading(val level: Int, val text: String) : MdBlock()
+    class Weather(val city: String) : MdBlock()
+    class Math(val latex: String) : MdBlock()
     class Code(val lang: String, val code: String) : MdBlock()
     object Rule : MdBlock()
     class Quote(val lines: List<MdQuoteLine>) : MdBlock()
@@ -102,6 +104,7 @@ internal sealed class MdBlock {
     class Table(val header: List<String>, val aligns: List<Int>, val rows: List<List<String>>) : MdBlock()
 }
 
+private val weatherRe = Regex("^\\[\\[weather:([^\\]|\\n]{1,60})]]$", RegexOption.IGNORE_CASE)
 private val headingRe = Regex("^(#{1,6})\\s+(.*)$")
 private val bulletRe = Regex("^(\\s*)([-*•+])\\s+(.+)$")
 private val orderedRe = Regex("^(\\s*)(\\d{1,3}|[a-zA-Z](?=\\)))[.)]\\s+(.+)$")
@@ -163,11 +166,33 @@ internal fun mdBlocks(text: String): List<MdBlock> {
             para.clear()
         }
     }
-    val lines = text.split("\n")
+    // short maths inside a sentence stays text, without its \( \) marks
+    val lines = text.replace("\\(", "").replace("\\)", "").split("\n")
     var i = 0
     while (i < lines.size) {
         val raw = lines[i].replace("\t", "    ").trimEnd('\r')
         val t = raw.trim()
+        val city = weatherRe.find(t)
+        if (city != null) {
+            flush()
+            out.add(MdBlock.Weather(city.groupValues[1].trim()))
+            i++
+            continue
+        }
+        // an equation: $$ ... $$ or \[ ... \], on one line or several
+        val open = if (t.startsWith("$$")) "$$" else if (t.startsWith("\\[")) "\\[" else null
+        if (open != null) {
+            val close = if (open == "$$") "$$" else "\\]"
+            var body = t.removePrefix(open)
+            var j = i
+            while (!body.contains(close) && j + 1 < lines.size) body += "\n" + lines[++j]
+            if (body.contains(close) && body.substringAfter(close).isBlank()) {
+                flush()
+                out.add(MdBlock.Math(body.substringBefore(close).trim()))
+                i = j + 1
+                continue
+            }
+        }
         if (t.startsWith("```")) {
             flush()
             val lang = t.removePrefix("```").trim()
@@ -695,6 +720,8 @@ private fun AiMarkdownText(text: String) {
                 is MdBlock.Steps -> MdSteps(b.steps, dark, boldSpan, codeSpan, linkSpan)
                 is MdBlock.Versus -> MdVersus(b, dark, boldSpan, codeSpan, linkSpan)
                 is MdBlock.Meters -> MdMeters(b.items, dark)
+                is MdBlock.Weather -> WeatherCard(b.city)
+                is MdBlock.Math -> MdMath(b.latex)
                 is MdBlock.Details -> MdDetails(
                     if (b.title.isBlank()) AnnotatedString(androidx.compose.ui.res.stringResource(R.string.md_details))
                     else aiRich(b.title, boldSpan, codeSpan, linkSpan, dark),
