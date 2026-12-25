@@ -1,6 +1,8 @@
 package com.candyai
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +21,20 @@ val PearlDark = CandyColors(Color(0xFF15111B), Color(0xFF231D2C), Color(0xFFF6EE
 
 object NewLook {
     val on: Boolean get() = ThemeMode.palette == "sunset" || ThemeMode.palette == "pearl"
-    fun border() = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(Color(0xFF4FD0F5), Color(0xFFFFB04D), Color(0xFFF4501E))))
+    private fun colors() = when (ThemeMode.palette) {
+        "matcha" -> listOf(Color(0xFF26A69A), Color(0xFF8BC34A), Color(0xFFD4C93F))
+        "sky" -> listOf(Color(0xFF4FD0F5), Color(0xFF5C8DF6), Color(0xFF9B7BF0))
+        "sunset", "pearl" -> listOf(Color(0xFF4FD0F5), Color(0xFFFFB04D), Color(0xFFF4501E))
+        else -> listOf(Color(0xFFBC96E6), Color(0xFFE0568A), Color(0xFFFFB84D))
+    }
+
+    fun border() = BorderStroke(1.5.dp, Brush.horizontalGradient(colors()))
+
+    /** The "Concise" pill of the reference: a soft wash of the palette inside, a faint glow and a gradient outline. */
+    fun Modifier.concise(shape: Shape): Modifier = this
+        .background(Brush.horizontalGradient(colors().map { it.copy(alpha = 0.22f) }), shape)
+        .border(BorderStroke(5.dp, Brush.horizontalGradient(colors().map { it.copy(alpha = 0.22f) })), shape)
+        .border(border(), shape)
 }
 
 /** The screen behind the chat in the two new palettes. */

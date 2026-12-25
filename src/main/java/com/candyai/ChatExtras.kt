@@ -1,5 +1,6 @@
 package com.candyai
 
+import com.candyai.NewLook.concise
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -273,8 +274,7 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(22.dp)
     val tileShape = RoundedCornerShape(14.dp)
-    val fill = if (dark) LocalCandy.current.surface.copy(alpha = 0.72f) else Color(0xD1FFFFFF)
-    val edge = if (dark) LocalCandy.current.userBubble.copy(alpha = 0.3f) else LocalCandy.current.border
+    val fill = MaterialTheme.colorScheme.surfaceContainerHigh // the same fill as the message box
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (row in cards.chunked(2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -283,9 +283,9 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
                     val tint = if (dark) card.dark else card.light
                     // Solid: the usual see-through card. Glass: the real glass of the chosen style (blur and, for Liquid, the bent edge)
                     val cardLook: Modifier = if (CandyGlass.current == GlassStyle.Solid) {
-                        Modifier.clip(shape).background(fill).border(1.dp, edge, shape)
+                        Modifier.clip(shape).background(fill).concise(shape)
                     } else {
-                        Modifier.glassFill(shape)
+                        Modifier.glassFill(shape).concise(shape)
                     }
                     val tileLook: Modifier = if (CandyGlass.current == GlassStyle.Solid) {
                         Modifier.clip(tileShape).background(tint.copy(alpha = 0.16f)).border(1.dp, tint.copy(alpha = 0.30f), tileShape)

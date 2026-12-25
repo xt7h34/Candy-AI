@@ -1,5 +1,7 @@
 package com.candyai
 
+import com.candyai.NewLook.concise
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.snapshotFlow
@@ -913,7 +915,7 @@ fun ChatScreen(
                 val showTemp = (convId == null && projectId == null && notebookId == null) || temp
                 val tempButton: @Composable () -> Unit = {
                     if (showTemp) Box(
-                        Modifier.size(52.dp).clickable(
+                        Modifier.size(52.dp).clip(CircleShape).background(cs.background.copy(alpha = 0.9f)).border(NewLook.border(), CircleShape).clickable(
                             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                             indication = null,
                         ) { if (convId == null) temp = !temp },
@@ -1005,7 +1007,7 @@ fun ChatScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Image(
-                                painter = painterResource(if (NewLook.on) R.drawable.look_star else R.drawable.candy_logo),
+                                painter = painterResource(R.drawable.candy_logo),
                                 colorFilter = if (ThemeMode.palette == "sunset") androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.White) else null,
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
@@ -1173,9 +1175,8 @@ fun ChatScreen(
                     val inputBox: @Composable RowScope.() -> Unit = {
                     GlassSurface(
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = cs.surfaceContainerHigh,
-                        border = if (NewLook.on) NewLook.border() else BorderStroke(1.dp, cs.outlineVariant),
-                        modifier = Modifier.weight(1f),
+                        color = Color.Transparent,
+                        modifier = Modifier.weight(1f).background(cs.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).concise(MaterialTheme.shapes.extraLarge),
                     ) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Box {

@@ -1,5 +1,7 @@
 package com.candyai
 
+import com.candyai.NewLook.concise
+import androidx.compose.foundation.border
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -504,9 +506,11 @@ internal fun CandyCapsule(
     val container by animateColorAsState(if (cap is Cap.Alert) amber else cs.background.copy(alpha = 0.9f), label = "capsuleColor")
     GlassSurface(
         shape = RoundedCornerShape(24.dp),
-        color = container,
+        color = Color.Transparent,
         modifier = modifier
             .offset { IntOffset(shake.value.roundToInt(), 0) }
+            .background(container, RoundedCornerShape(24.dp))
+            .concise(RoundedCornerShape(24.dp))
             .semantics { liveRegion = LiveRegionMode.Polite }
             .then(
                 // a tap on the quiet capsule opens a few shortcuts
