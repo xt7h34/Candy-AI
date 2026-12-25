@@ -97,7 +97,7 @@
     <string name="size_large">Large</string>
     <string name="size_normal">Normal</string>
     <string name="size_small">Small</string>
-    <string name="size_xlarge">Extra large</string>
+    <string name="size_xlarge">XL</string>
     <string name="sleep_title">Candy\'s sleep</string>
     <string name="sleep_hint">How long without a touch before she gets sleepy and falls asleep in the chat.</string>
     <string name="sleep_fast">Quick</string>

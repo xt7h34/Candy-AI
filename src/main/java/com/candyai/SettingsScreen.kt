@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import android.content.Intent
@@ -252,12 +253,13 @@ fun SettingsScreen(
                     SettingRow(stringResource(R.string.settings_palette), stringResource(R.string.settings_palette_hint)) {
                         val picked = ThemeMode.palette
                         val dark = rememberDark()
-                        Segmented {
-                            PaletteChip(stringResource(R.string.palette_candy), "candy", dark, picked == "candy") { ThemeMode.choosePalette("candy") }
-                            PaletteChip(stringResource(R.string.palette_matcha), "matcha", dark, picked == "matcha") { ThemeMode.choosePalette("matcha") }
-                            PaletteChip(stringResource(R.string.palette_sky), "sky", dark, picked == "sky") { ThemeMode.choosePalette("sky") }
-                            PaletteChip(stringResource(R.string.palette_sunset), "sunset", dark, picked == "sunset") { ThemeMode.choosePalette("sunset") }
-                            PaletteChip(stringResource(R.string.palette_pearl), "pearl", dark, picked == "pearl") { ThemeMode.choosePalette("pearl") }
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf("candy" to stringResource(R.string.palette_candy), "matcha" to stringResource(R.string.palette_matcha), "sky" to stringResource(R.string.palette_sky), "sunset" to stringResource(R.string.palette_sunset), "pearl" to stringResource(R.string.palette_pearl)).chunked(3).forEach { row ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    row.forEach { (id, name) -> PaletteCard(name, id, dark, picked == id) { ThemeMode.choosePalette(id) } }
+                                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
                         }
                     }
                     SettingDivider()
@@ -269,7 +271,7 @@ fun SettingsScreen(
                     // font: each choice is shown in its own font
                     SettingRow(stringResource(R.string.settings_font), stringResource(R.string.settings_font_hint)) {
                         val chosen = ThemeMode.font
-                        Segmented {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FontChip("Amman", fontFamilyFor(ctx, "amman"), chosen != "cairo", true) { ThemeMode.chooseFont("amman") }
                             FontChip("Cairo", fontFamilyFor(ctx, "cairo"), chosen == "cairo", cairoAvailable(ctx)) { ThemeMode.chooseFont("cairo") }
                         }
@@ -571,13 +573,17 @@ internal fun SettingRow(
 
 /** One pill that holds a few choices side by side; the picked one is filled with the main colour. */
 @Composable
-internal fun Segmented(content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).glassBg(RoundedCornerShape(50), MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        content = content,
-    )
+internal fun Segmented(shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50), content: @Composable RowScope.() -> Unit) {
+    CompositionLocalProvider(LocalSegmentShape provides shape) {
+        Row(
+            Modifier.fillMaxWidth().clip(shape).glassBg(shape, MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            content = content,
+        )
+    }
 }
+
+private val LocalSegmentShape = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.Shape> { RoundedCornerShape(50) }
 
 /** One choice inside [Segmented]. [content] receives the text colour that fits the current state. */
 @Composable
@@ -595,7 +601,7 @@ internal fun RowScope.Segment(
     Box(
         Modifier.weight(1f)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .clip(RoundedCornerShape(50))
+            .clip(LocalSegmentShape.current)
             .then(if (selected) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(NewLook.colors())) else Modifier.background(fill))
             .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
             .heightIn(min = CandyDims.tapLarge)
@@ -678,29 +684,39 @@ internal fun SettingRadio(text: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
-/** A palette choice: three little dots of its colours and its name. */
+/** A theme or font as a card, like the "interface look" ones: a preview, the name, and a gradient frame when picked. */
 @Composable
-private fun RowScope.PaletteChip(name: String, id: String, dark: Boolean, selected: Boolean, onClick: () -> Unit) {
-    Segment(selected, onClick) { fg ->
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                paletteSwatch(id, dark).forEach { col ->
-                    Box(Modifier.size(14.dp).clip(CircleShape).background(col).border(1.dp, fg.copy(alpha = 0.35f), CircleShape))
-                }
-            }
-            SegText(name, fg, selected)
-        }
+private fun RowScope.LookCard(name: String, frame: List<Color>, selected: Boolean, enabled: Boolean, onClick: () -> Unit, preview: @Composable BoxScope.() -> Unit) {
+    val c = LocalCandy.current
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.weight(1f).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(shape)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val edge = if (selected) BorderStroke(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(frame)) else BorderStroke(1.dp, c.border)
+        Box(Modifier.fillMaxWidth().height(72.dp).border(edge, shape).clip(shape), contentAlignment = Alignment.Center, content = preview)
+        Spacer(Modifier.height(6.dp))
+        Text(name, color = if (selected) c.text else c.subtext, style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium, maxLines = 1)
+    }
+}
+
+@Composable
+private fun RowScope.PaletteCard(name: String, id: String, dark: Boolean, selected: Boolean, onClick: () -> Unit) {
+    val p = paletteColors(id, dark)
+    val colors = if (id == "sunset" || id == "pearl") listOf(Color(0xFF4FD0F5), Color(0xFFFFB04D), Color(0xFFF4501E)) else listOf(p.userBubble, p.accent)
+    LookCard(name, colors, selected, true, onClick) {
+        Box(Modifier.fillMaxSize().background(p.bg))
+        Box(Modifier.fillMaxWidth(0.66f).height(22.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(colors)))
     }
 }
 
 /** A font choice that shows a sample written in that very font. */
 @Composable
 private fun RowScope.FontChip(name: String, family: FontFamily, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Segment(selected, onClick, enabled) { fg ->
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.font_sample), color = fg, style = MaterialTheme.typography.titleMedium.copy(fontFamily = family))
-            Text(name, color = fg, style = MaterialTheme.typography.labelMedium)
-        }
+    val c = LocalCandy.current
+    LookCard(name, NewLook.colors(), selected, enabled, onClick) {
+        Text(stringResource(R.string.font_sample), color = c.text, style = MaterialTheme.typography.titleMedium.copy(fontFamily = family))
     }
 }
 

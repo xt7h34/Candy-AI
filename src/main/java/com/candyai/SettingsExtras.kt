@@ -36,7 +36,7 @@ internal fun RowScope.Choice(label: String, selected: Boolean, onClick: () -> Un
 fun FontSizeRow() {
     val step = UiScale.step
     SettingRow(stringResource(R.string.settings_font_size), stringResource(R.string.settings_font_size_hint)) {
-        Segmented {
+        Segmented(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
             Choice(stringResource(R.string.size_small), step == 0) { UiScale.set(0) }
             Choice(stringResource(R.string.size_normal), step == 1) { UiScale.set(1) }
             Choice(stringResource(R.string.size_large), step == 2) { UiScale.set(2) }

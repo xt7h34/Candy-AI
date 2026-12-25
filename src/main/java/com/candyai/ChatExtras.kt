@@ -274,7 +274,7 @@ fun HomeSuggestions(onPick: (String) -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(22.dp)
     val tileShape = RoundedCornerShape(14.dp)
-    val fill = MaterialTheme.colorScheme.surfaceContainerHigh // the same fill as the message box
+    val fill = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (LivePrefs.seeChat) 0.72f else 1f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (row in cards.chunked(2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

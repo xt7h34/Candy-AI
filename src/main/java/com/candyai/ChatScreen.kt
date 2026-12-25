@@ -886,9 +886,9 @@ fun ChatScreen(
                 // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides.
                 // It is part of what the glass looks through, so the home cards blur this veil too and do not show a different picture.
                 Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.58f).background(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.66f).background(
                         Brush.verticalGradient(
-                            colorStops = arrayOf(0f to Color.Transparent, 0.2f to cs.background.copy(alpha = 0.9f), 1f to cs.background.copy(alpha = 0.9f)),
+                            colorStops = arrayOf(0f to Color.Transparent, 0.18f to cs.background.copy(alpha = 0.55f), 0.34f to cs.background.copy(alpha = 0.93f), 1f to cs.background.copy(alpha = 0.93f)),
                         ),
                     ),
                 )
@@ -1012,7 +1012,8 @@ fun ChatScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Image(
+                            // she is the picture when she is shown; the logo only takes her place when she is hidden
+                            if (LivePrefs.seeChat) Spacer(Modifier.height(112.dp)) else Image(
                                 painter = painterResource(R.drawable.candy_logo),
                                 colorFilter = if (ThemeMode.palette == "sunset") androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.White) else null,
                                 contentDescription = null,

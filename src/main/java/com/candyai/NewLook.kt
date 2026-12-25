@@ -33,6 +33,8 @@ object NewLook {
     @Composable
     fun Modifier.concise(shape: Shape): Modifier {
         val list = colors()
+        // with her on the screen the look stays quiet: a thin frame, no wash and no glow, so the picture leads
+        if (LivePrefs.seeChat) return this.border(BorderStroke(1.dp, Brush.horizontalGradient(list.map { it.copy(alpha = 0.45f) })), shape)
         val soft = Brush.horizontalGradient(list.map { it.copy(alpha = 0.22f) })
         return this.background(soft, shape)
             .border(BorderStroke(5.dp, soft), shape)
