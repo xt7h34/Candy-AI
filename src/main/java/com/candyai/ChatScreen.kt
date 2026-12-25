@@ -920,7 +920,7 @@ fun ChatScreen(
                             indication = null,
                         ) { if (convId == null) temp = !temp },
                     ) {
-                        val tempBrush = Brush.linearGradient(NewLook.colors().map { it.copy(alpha = if (temp) 1f else 0.45f) })
+                        val tempBrush = Brush.linearGradient(NewLook.colors())
                         androidx.compose.material3.Icon(
                             painterResource(R.drawable.ic_temp_blob),
                             contentDescription = stringResource(if (temp) R.string.temp_on else R.string.temp_off),
@@ -931,7 +931,9 @@ fun ChatScreen(
                         )
                         androidx.compose.material3.Icon(
                             painterResource(R.drawable.ic_temp_bubbles), contentDescription = null,
-                            tint = if (temp) candy.onCta else cs.onSurface, modifier = Modifier.fillMaxSize(),
+                            tint = if (NewLook.on) Color.White else candy.onCta,
+                            // switched on: the bubbles grow a little, since the blob is fully coloured either way
+                            modifier = Modifier.fillMaxSize().graphicsLayer { val k = if (temp) 1.15f else 1f; scaleX = k; scaleY = k },
                         )
                     }
                 }

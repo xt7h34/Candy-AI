@@ -257,7 +257,19 @@ fun GlassButton(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     content: @Composable RowScope.() -> Unit,
 ) {
-    if (CandyGlass.current == GlassStyle.Solid) {
+    val look = LocalCandy.current
+    // the main buttons (not the ones given a colour of their own) wear the same gradient as the send button
+    val main = colors == ButtonDefaults.buttonColors() || colors == ButtonDefaults.buttonColors(containerColor = look.cta, contentColor = look.onCta)
+    if (enabled && main) {
+        val on = if (NewLook.on) Color.White else look.onCta
+        Button(
+            onClick = onClick,
+            modifier = modifier.background(Brush.linearGradient(NewLook.colors()), shape),
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = on),
+            content = content,
+        )
+    } else if (CandyGlass.current == GlassStyle.Solid) {
         Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, content = content)
     } else {
         val c = LocalCandy.current

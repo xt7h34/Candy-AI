@@ -59,7 +59,22 @@ fun NewLookBg(plain: Color) {
             glow(if (dark) 0x6663C7F2 else 0x9963C7F2, 0.3f, 0.3f, 0.5f)
             glow(if (dark) 0x66FF9A45 else 0x99FFB257, 0.72f, 0.38f, 0.5f)
         }
-        else -> Modifier.background(plain)
+        // Candy, Matcha and Sky: the same soft glows as Pearl, in the theme's own colours
+        else -> {
+            val (a, b) = NewLook.colors()
+            val strength = if (dark) 0.28f else 0.38f
+            Modifier.background(plain).drawBehind {
+                fun glow(c: Color, x: Float, y: Float, r: Float) {
+                    val at = Offset(size.width * x, size.height * y)
+                    drawCircle(Brush.radialGradient(listOf(c.copy(alpha = strength), Color.Transparent), at, size.width * r), size.width * r, at)
+                }
+                glow(a, 0f, 0f, 0.9f)
+                glow(b, 1f, 0f, 0.8f)
+                glow(a, 0f, 1f, 1f)
+                glow(a, 0.3f, 0.3f, 0.55f)
+                glow(b, 0.72f, 0.38f, 0.55f)
+            }
+        }
     }
     Box(Modifier.fillMaxSize().then(m))
 }
