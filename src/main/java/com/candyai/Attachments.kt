@@ -233,19 +233,31 @@ fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {
     }
 }
 
+private fun extensionOf(name: String) =
+    name.substringAfterLast('.', "").lowercase().takeIf { e -> e.length in 1..5 && e.all { it.isLetterOrDigit() } } ?: "file"
+
+/** The colour of a kind of file, or null for the kinds that wear the theme's. */
+private fun kindColor(ext: String): Color? = when (ext) {
+    "pdf" -> Color(0xFFD93A3A)
+    "doc", "docx", "odt", "rtf" -> Color(0xFF2F6FDB)
+    "xls", "xlsx", "csv", "ods" -> Color(0xFF23864A)
+    "ppt", "pptx", "odp" -> Color(0xFFD96A12)
+    "zip", "rar", "7z", "tar", "gz" -> Color(0xFFF2C230)
+    "html", "htm", "css", "js", "ts", "json", "xml", "py", "kt", "java", "c", "cpp", "sql", "sh" -> Color(0xFF7C4DCC)
+    else -> null
+}
+
+/** For the library: our own page icon in the colour of the file's kind. */
+@Composable
+internal fun FileIcon(name: String, size: androidx.compose.ui.unit.Dp) {
+    EmojiIcon("📄", size, tint = kindColor(extensionOf(name)) ?: MaterialTheme.colorScheme.primary)
+}
+
 /** The square that says what kind of file it is, in that kind's colour; other kinds wear the theme's. */
 @Composable
 internal fun FileTile(name: String, size: androidx.compose.ui.unit.Dp) {
-    val ext = name.substringAfterLast('.', "").lowercase().takeIf { e -> e.length in 1..5 && e.all { it.isLetterOrDigit() } } ?: "file"
-    val kind: Color? = when (ext) {
-        "pdf" -> Color(0xFFD93A3A)
-        "doc", "docx", "odt", "rtf" -> Color(0xFF2F6FDB)
-        "xls", "xlsx", "csv", "ods" -> Color(0xFF23864A)
-        "ppt", "pptx", "odp" -> Color(0xFFD96A12)
-        "zip", "rar", "7z", "tar", "gz" -> Color(0xFFF2C230)
-        "html", "htm", "css", "js", "ts", "json", "xml", "py", "kt", "java", "c", "cpp", "sql", "sh" -> Color(0xFF7C4DCC)
-        else -> null
-    }
+    val ext = extensionOf(name)
+    val kind = kindColor(ext)
     val fill = kind ?: MaterialTheme.colorScheme.primaryContainer
     val ink = when {
         kind == null -> MaterialTheme.colorScheme.onPrimaryContainer
