@@ -282,6 +282,7 @@ fun CapsuleRows() {
         Segmented {
             Choice(stringResource(R.string.capsule_side_other), side == 0) { LivePrefs.updateCapsuleSide(0) }
             Choice(stringResource(R.string.capsule_side_menu), side == 1) { LivePrefs.updateCapsuleSide(1) }
+            Choice(stringResource(R.string.capsule_side_center), side == 2) { LivePrefs.updateCapsuleSide(2) }
         }
     }
     SettingDivider()

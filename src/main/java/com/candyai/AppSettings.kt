@@ -44,7 +44,7 @@ internal object AppSettings {
         Def("open_mode", "choice", "بعد ما كاندي تعمل ملف جديد", "After Candy makes a file", ch("0:يتفتح لوحده", "1:زر «فتح» على الكبسولة", "2:ولا حاجة")),
         Def("phone_read", "bool", "قراءة الصفحات اللي السيرفر مش بيفتحها بمتصفح الموبايل", "Read pages with the phone's browser"),
         Def("capsule_look", "choice", "شكل الكبسولة", "Capsule look", ch("0:كاملة", "1:نقطة بس", "2:مخفية")),
-        Def("capsule_side", "choice", "مكان الكبسولة", "Capsule side", ch("0:الناحية التانية من زرار القايمة", "1:جنب زرار القايمة")),
+        Def("capsule_side", "choice", "مكان الكبسولة", "Capsule side", ch("0:الناحية التانية من زرار القايمة", "1:جنب زرار القايمة", "2:في النص")),
         Def("capsule_care", "bool", "الكبسولة تسلّم وتسأل وتنبّه من نفسها", "Capsule cares on its own"),
         Def("capsule_vibrate", "bool", "هزّة خفيفة لما كارت يظهر", "Vibrate on a card"),
         Def("capsule_mood_tone", "bool", "تتكلم أهدى بعد كلام زي «تعبان»", "Calmer after \"tired\""),

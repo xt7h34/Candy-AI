@@ -886,8 +886,11 @@ fun ChatScreen(
         Box(Modifier.fillMaxSize().glassSource(composerBackdrop)) {
         // what the rest of the glass looks through: the soft background with her on it
         Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
-            if (LivePrefs.seeChat) CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
-            else NewLookBg(cs.background)
+            // the same 450 ms glide as a change of theme
+            androidx.compose.animation.Crossfade(LivePrefs.seeChat, animationSpec = androidx.compose.animation.core.tween(450), label = "candy") { shown ->
+                if (shown) CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
+                else NewLookBg(cs.background)
+            }
             if (homeEmpty) {
                 // full width on purpose: inside the list it stopped at the list padding and left a lighter strip on both sides.
                 // It is part of what the glass looks through, so the home cards blur this veil too and do not show a different picture.
@@ -907,9 +910,10 @@ fun ChatScreen(
             val capAtStart = if (LivePrefs.capsuleSide == 1) menuAtStartTop else !menuAtStartTop
             Box(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(top = 12.dp)
-                    .padding(start = if (menuAtStartTop) 66.dp else 10.dp, end = if (menuAtStartTop) 10.dp else 66.dp)
+                    // in the centre it keeps the same room on both sides
+                    .padding(start = if (menuAtStartTop || LivePrefs.capsuleSide == 2) 66.dp else 10.dp, end = if (menuAtStartTop && LivePrefs.capsuleSide != 2) 10.dp else 66.dp)
                     .zIndex(2f),
-                contentAlignment = if (capAtStart) Alignment.TopStart else Alignment.TopEnd,
+                contentAlignment = if (LivePrefs.capsuleSide == 2) Alignment.TopCenter else if (capAtStart) Alignment.TopStart else Alignment.TopEnd,
             ) {
                 // the reply's status takes the capsule's place: "still working" always, one word only when you have scrolled away
                 val pill = when {
@@ -927,6 +931,22 @@ fun ChatScreen(
                         ) { if (convId == null) temp = !temp },
                     ) {
                         val tempBrush = Brush.linearGradient(NewLook.colors())
+                        // its name shows for a moment when switched on, so people learn what it is
+                        var named by remember { mutableStateOf(false) }
+                        var was by remember { mutableStateOf(temp) }
+                        LaunchedEffect(temp) {
+                            if (temp && !was) { was = true; named = true; kotlinx.coroutines.delay(1800); named = false }
+                            else { was = temp; named = false }
+                        }
+                        if (named) androidx.compose.ui.window.Popup(
+                            alignment = Alignment.TopCenter,
+                            offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }),
+                        ) {
+                            androidx.compose.material3.Text(
+                                stringResource(R.string.temp_label), color = cs.onSurface, style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
                         androidx.compose.material3.Icon(
                             painterResource(R.drawable.ic_temp_blob),
                             contentDescription = stringResource(if (temp) R.string.temp_on else R.string.temp_off),
@@ -944,7 +964,7 @@ fun ChatScreen(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!capAtStart) tempButton()
+                if (!capAtStart && LivePrefs.capsuleSide != 2) tempButton()
                 Box(Modifier.alpha(if (pill != null) 0f else 1f)) {
                 if (LivePrefs.seeCapsule) CandyCapsule(
                     pose = stagePose,
@@ -966,8 +986,12 @@ fun ChatScreen(
                     },
                 )
                 }
-                if (capAtStart) tempButton()
+                if (capAtStart && LivePrefs.capsuleSide != 2) tempButton()
                 }
+                // with the capsule in the centre, the temporary chat button takes the side opposite the menu
+                if (LivePrefs.capsuleSide == 2) Box(
+                    Modifier.align(if (menuAtStartTop) Alignment.TopEnd else Alignment.TopStart).offset(x = if (menuAtStartTop) 56.dp else (-56).dp),
+                ) { tempButton() }
                 if (pill != null) ReplyPill(pill) { stickToEnd = true; scope.launch { scrollToEnd(animate = true) } }
             }
         }

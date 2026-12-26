@@ -1,5 +1,8 @@
 package com.candyai
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.runtime.getValue
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -108,7 +111,8 @@ fun LibraryScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                             }.padding(start = 14.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (f.kind == "image" || f.kind == "video") EmojiIcon(if (f.kind == "image") "🖼️" else "🎬", 40.dp)
+                            if (f.kind == "image") LibThumb(f)
+                            else if (f.kind == "video") EmojiIcon(if (f.kind == "image") "🖼️" else "🎬", 40.dp)
                             else FileIcon(f.name, 40.dp)
                             Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp)) {
                                 Text(
@@ -168,4 +172,27 @@ private suspend fun openLibFile(ctx: Context, f: LibFile) {
     } catch (_: Exception) {
         Toast.makeText(ctx, R.string.file_open_fail, Toast.LENGTH_SHORT).show()
     }
+}
+
+private val thumbs = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(60)
+
+/** A small picture of the image itself, so files with the same name can be told apart. */
+@androidx.compose.runtime.Composable
+private fun LibThumb(f: LibFile) {
+    val key = f.source + f.id
+    val picture by androidx.compose.runtime.produceState(thumbs.get(key), key) {
+        if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val bytes = if (f.source == "project") Api.projectFileBytes(f.id) else Api.attachmentBytes(f.id)
+                val size = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
+                var sample = 1
+                while (minOf(size.outWidth, size.outHeight) / (sample * 2) >= 128) sample *= 2
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+            }.getOrNull()
+        }?.also { thumbs.put(key, it) }
+    }
+    val shown = picture
+    if (shown == null) EmojiIcon("🖼️", 40.dp)
+    else androidx.compose.foundation.Image(shown, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = androidx.compose.ui.Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
 }

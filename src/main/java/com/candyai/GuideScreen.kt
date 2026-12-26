@@ -80,7 +80,15 @@ private fun GuideIndex(arabic: Boolean, onOpen: (GuideChapter) -> Unit) {
         Text(stringResource(R.string.guide_intro), color = c.subtext, style = MaterialTheme.typography.bodyMedium)
         val goals = Store.goalSet()
         val mine = GuideData.relevant(goals)
-        for (ch in GuideData.chaptersFor(goals)) {
+        var query by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        androidx.compose.material3.OutlinedTextField(
+            query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+            placeholder = { Text(stringResource(R.string.guide_search)) },
+        )
+        val q = query.trim()
+        for (ch in GuideData.chaptersFor(goals).filter { ch ->
+            q.isEmpty() || ch.title.get(arabic).contains(q, true) || ch.steps.any { it.title.get(arabic).contains(q, true) || it.body.get(arabic).contains(q, true) }
+        }) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(20.dp))
                     .clickable { onOpen(ch) }.padding(16.dp),

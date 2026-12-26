@@ -406,18 +406,13 @@ internal fun AiActionRow(
             }
         }
         AiActionIcon(painterResource(R.drawable.ic_copy), R.string.ai_act_copy, false, onClick = onCopy)
-        AiActionIcon(painterResource(R.drawable.ic_like), R.string.ai_act_like, react == 1, onClick = onLike)
-        if (onSave != null) {
-            AiActionIcon(
-                rememberVectorPainter(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder),
-                if (saved) R.string.ai_act_unsave else R.string.ai_act_save, saved, size = 20.dp, onClick = onSave,
-            )
-        }
-        AiActionIcon(painterResource(R.drawable.ic_share), R.string.ai_act_share, false, onClick = onShare)
         Box {
             // tinted while a dislike is set, so the state is not hidden inside the menu
             AiActionIcon(rememberVectorPainter(Icons.Rounded.MoreVert), R.string.ai_act_more, react == -1, size = 22.dp, onClick = { more = true })
             DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = more, onDismissRequest = { more = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.ai_act_like) + if (react == 1) " ✓" else "") }, onClick = { more = false; onLike() })
+                if (onSave != null) DropdownMenuItem(text = { Text(stringResource(if (saved) R.string.ai_act_unsave else R.string.ai_act_save)) }, onClick = { more = false; onSave() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.ai_act_share)) }, onClick = { more = false; onShare() })
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.ai_act_dislike)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_like), contentDescription = null, modifier = Modifier.size(18.dp).graphicsLayer { scaleY = -1f }) },

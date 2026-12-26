@@ -115,9 +115,11 @@ internal fun JarCard(id: String, title: String, changed: Int, failed: Int) {
     val c = LocalCandy.current
     val ctx = LocalContext.current
     val open = LocalOpenJar.current
+    var sheet by remember { mutableStateOf(false) }
+    if (sheet) JarSheet(id, title, onOpenFull = { if (open != null) open(id) else launchJar(ctx, id) }, onClose = { sheet = false })
     GlassSurface(
         shape = RoundedCornerShape(16.dp), color = c.bg, border = BorderStroke(1.dp, c.border),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { if (open != null) open(id) else launchJar(ctx, id) },
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { sheet = true },
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             JarIcon(42)
