@@ -47,26 +47,26 @@ fun WhyDialog(messageId: Long, onClose: () -> Unit) {
                     !i.known -> Text(w("الرد ده اتعمل قبل ما الميزة دي تتضاف، فمفيش تفاصيل محفوظة عنه.", "This reply was made before this feature existed, so no details were kept."), color = c.subtext)
                     else -> {
                         Text(w("دي المعلومات اللي كانت قدامي وقت ما رديت. مش بالضرورة كلها اتستخدمت.", "This is what I had in front of me when I replied. Not every item was necessarily used."), color = c.subtext, style = MaterialTheme.typography.bodySmall)
-                        Text("🕒 " + w("التاريخ والوقت الحالي", "The current date and time"), color = c.text)
+                        EmojiText("🕒 " + w("التاريخ والوقت الحالي", "The current date and time"), color = c.text)
                         if (i.shared) {
-                            Text("👥 " + w("محادثة مشتركة: ما استخدمتش ذاكرتك الشخصية.", "Shared chat: I did not use your personal memory."), color = c.text)
+                            EmojiText("👥 " + w("محادثة مشتركة: ما استخدمتش ذاكرتك الشخصية.", "Shared chat: I did not use your personal memory."), color = c.text)
                         } else if (!i.memoryOn) {
-                            Text("🧠 " + w("الذاكرة كانت مقفولة.", "Memory was off."), color = c.text)
+                            EmojiText("🧠 " + w("الذاكرة كانت مقفولة.", "Memory was off."), color = c.text)
                         } else if (i.memoryCount == 0) {
-                            Text("🧠 " + w("مفيش حاجة محفوظة في الذاكرة.", "Nothing was saved in memory."), color = c.text)
+                            EmojiText("🧠 " + w("مفيش حاجة محفوظة في الذاكرة.", "Nothing was saved in memory."), color = c.text)
                         } else {
-                            Text("🧠 " + w("الذاكرة (${i.memoryCount}):", "Memory (${i.memoryCount}):"), color = c.text)
+                            EmojiText("🧠 " + w("الذاكرة (${i.memoryCount}):", "Memory (${i.memoryCount}):"), color = c.text)
                             i.memories.forEach { Text("• $it", color = c.subtext, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content), modifier = Modifier.padding(start = 8.dp)) }
                             if (i.memoryCount > i.memories.size) Text(w("… و${i.memoryCount - i.memories.size} كمان", "… and ${i.memoryCount - i.memories.size} more"), color = c.subtext, style = MaterialTheme.typography.bodySmall)
                         }
-                        i.project?.let { Text("📁 " + w("مشروع: $it (وتعليماته)", "Project: $it (and its instructions)"), color = c.text) }
+                        i.project?.let { EmojiText("📁 " + w("مشروع: $it (وتعليماته)", "Project: $it (and its instructions)"), color = c.text) }
                         i.notebook?.let { nb ->
-                            Text("📚 " + w("دفتر Notella: $nb", "Notella notebook: $nb"), color = c.text)
+                            EmojiText("📚 " + w("دفتر Notella: $nb", "Notella notebook: $nb"), color = c.text)
                             if (i.sources.isNotEmpty()) i.sources.forEach { Text("• $it", color = c.subtext, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content), modifier = Modifier.padding(start = 8.dp)) }
                             else Text(w("ما لقيتش في ملفاته حاجة مناسبة للسؤال ده.", "I found nothing in its files that fit this question."), color = c.subtext, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (i.local) Text("📍 " + w("حسابات من جوالك: التاريخ الهجري والمناسبات (ومواعيد الصلاة لو محفوظ مكانك).", "Worked out on your phone: the Hijri date and occasions (and prayer times if your place is saved)."), color = c.text)
-                        if (i.style) Text("🎨 " + w("إعدادات شخصيتي وأسلوبي اللي ظبطتها.", "The personality and style settings you set."), color = c.text)
+                        if (i.local) EmojiText("📍 " + w("حسابات من جوالك: التاريخ الهجري والمناسبات (ومواعيد الصلاة لو محفوظ مكانك).", "Worked out on your phone: the Hijri date and occasions (and prayer times if your place is saved)."), color = c.text)
+                        if (i.style) EmojiText("🎨 " + w("إعدادات شخصيتي وأسلوبي اللي ظبطتها.", "The personality and style settings you set."), color = c.text)
                     }
                 }
             }

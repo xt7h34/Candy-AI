@@ -206,7 +206,7 @@ private fun ReviewHome(
                 .clickable { editProfile = true }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { Text("👩‍🏫", fontSize = 24.sp) }
+            Box(Modifier.size(48.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { EmojiIcon("👩‍🏫", 28.dp) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 if (profile == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.accent)
@@ -457,7 +457,7 @@ private fun ReviewSession(cards: List<ReviewCard>, profile: StudyProfile?, ar: B
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // the teacher asks
             Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { Text("👩‍🏫", fontSize = 20.sp) }
+                Box(Modifier.size(40.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { EmojiIcon("👩‍🏫", 24.dp) }
                 Spacer(Modifier.width(10.dp))
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(18.dp)).padding(14.dp),
@@ -688,7 +688,7 @@ private fun HubCard(emoji: String, title: String, sub: String, badge: String?, k
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface).border(1.dp, c.border, RoundedCornerShape(22.dp)).clickable { key?.let { Seen.mark(it) }; onClick() }.padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(56.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 28.sp) }
+        Box(Modifier.size(56.dp).clip(CircleShape).background(c.border), contentAlignment = Alignment.Center) { EmojiIcon(emoji, 30.dp) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

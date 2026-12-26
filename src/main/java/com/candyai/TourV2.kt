@@ -194,7 +194,7 @@ private fun BoxScope.DemoVoice(t: Float) {
             .clip(CircleShape).background(c.cta),
     )
     Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).size(52.dp).clip(CircleShape).background(c.cta), contentAlignment = Alignment.Center) {
-        Text("🎤", fontSize = 22.sp)
+        EmojiIcon("🎤", 24.dp)
     }
     Box(
         Modifier.align(Alignment.BottomStart).padding(12.dp).graphicsLayer { alpha = seg(t, 0.75f, 0.85f) }
@@ -292,7 +292,7 @@ private fun BoxScope.DemoTools(t: Float) {
                             .clip(RoundedCornerShape(16.dp)).background(c.border),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(items[i].first, fontSize = 22.sp)
+                        EmojiIcon(items[i].first, 24.dp)
                         Text(stringResource(items[i].second), color = c.text, fontSize = 11.sp)
                     }
                 }
@@ -333,7 +333,7 @@ private fun BoxScope.DemoShare(t: Float) {
             .graphicsLayer { alpha = img; scaleX = 0.8f + 0.2f * img; scaleY = 0.8f + 0.2f * img }
             .clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0xFFFFC371), Color(0xFFB05BD6)))),
         contentAlignment = Alignment.Center,
-    ) { Text("🍬", fontSize = 40.sp) }
+    ) { EmojiIcon("🍬", 48.dp) }
     val chip = seg(t, 0.45f, 0.6f)
     Box(
         Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp).graphicsLayer { alpha = chip; translationY = (1f - chip) * 30f }

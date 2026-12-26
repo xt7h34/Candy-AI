@@ -135,7 +135,7 @@ fun SugarNoteScreen(onBack: () -> Unit, startNew: Boolean = false) {
             }
             list == null -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = c.accent, strokeWidth = 3.dp) }
             list.isEmpty() -> EmptyState(
-                icon = { Text("📝", fontSize = 44.sp) },
+                icon = { EmojiIcon("📝", 56.dp) },
                 message = stringResource(R.string.sugar_empty),
                 actionLabel = stringResource(R.string.sugar_new),
                 onAction = { creating = true },
@@ -350,7 +350,7 @@ private fun NoteEditor(note: Note?, onDismiss: () -> Unit, onSave: (String, Int,
                 }
                 if (remindAt != null) TextButton(onClick = { remindAt = null }) { Text(stringResource(R.string.sugar_reminder_clear), color = ink.copy(alpha = 0.7f)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📍", fontSize = 15.sp)
+                    EmojiIcon("📍", 18.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.leave_remind), color = ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = {

@@ -86,7 +86,7 @@ internal fun TemplatesRow(templates: List<WorkTemplate>, onPick: (String) -> Uni
                     Modifier.width(112.dp).heightIn(min = 84.dp).clip(shape).glassBg(shape, c.surface).clickable { onPick(prompt) }.padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(t.glyph, style = MaterialTheme.typography.titleLarge)
+                    EmojiIcon(t.glyph, 26.dp)
                     Text(stringResource(t.titleRes), color = c.text, style = MaterialTheme.typography.labelMedium, maxLines = 2)
                 }
             }

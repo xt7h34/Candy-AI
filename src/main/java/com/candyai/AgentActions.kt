@@ -426,7 +426,7 @@ fun ActionConfirm(
                             Image(painterResource(R.drawable.ic_alarm), null, Modifier.size(28.dp))
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(
+                        EmojiText(
                             AgentActions.describe(ctx, ready) + extra, color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                             style = TextStyle(textDirection = TextDirection.Content),
                         )

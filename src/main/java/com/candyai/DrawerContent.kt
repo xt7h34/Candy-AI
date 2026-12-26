@@ -497,7 +497,7 @@ private fun DrawerTile(icon: Int?, label: String, onClick: () -> Unit, modifier:
             if (icon != null) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), null, Modifier.size(30.dp))
             } else {
-                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { EmojiIcon(emoji, 28.dp) }
             }
             Text(
                 label,

@@ -126,7 +126,7 @@ fun ProfileScreen(onBack: () -> Unit, onSmart: (String?) -> Unit) {
                             Text(xt(ar, "إتقانك العام", "Overall mastery"), color = c.subtext, fontSize = 12.sp)
                             Text(m.mastery?.let { "$it%" } ?: "—", color = masteryColor(m.mastery, c.text), fontSize = 38.sp, style = MaterialTheme.typography.headlineMedium)
                         }
-                        if (m.streak > 0) Text("🔥 " + xt(ar, "${m.streak} يوم ورا بعض", "${m.streak}-day streak"), color = c.text)
+                        if (m.streak > 0) EmojiText("🔥 " + xt(ar, "${m.streak} يوم ورا بعض", "${m.streak}-day streak"), color = c.text)
                     }
                     Bar(m.mastery, masteryColor(m.mastery, c.border), 8)
                     Text(
@@ -187,7 +187,7 @@ fun ProfileScreen(onBack: () -> Unit, onSmart: (String?) -> Unit) {
                     XTitle(xt(ar, "نقاط ضعفك", "Your weak points"))
                     m.weak.forEach { w ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                            Text((if (w.kind == "quiz") "📝 " else "🧠 ") + w.q, color = c.text, fontSize = 14.sp, style = TextStyle13)
+                            EmojiText((if (w.kind == "quiz") "📝 " else "🧠 ") + w.q, color = c.text, fontSize = 14.sp, style = TextStyle13)
                             if (w.source.isNotBlank()) Text(w.source, color = c.subtext, fontSize = 11.sp)
                         }
                     }
@@ -378,7 +378,7 @@ fun ChallengesScreen(onBack: () -> Unit) {
                         if (board.isEmpty()) Text(xt(ar, "لسه محدّش حل.", "Nobody has played yet."), color = c.subtext)
                         board.forEach { b ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(when (b.rank) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> "${b.rank}" }, modifier = Modifier.width(34.dp))
+                                EmojiIcon(when (b.rank) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> "${b.rank}" }, 24.dp, Modifier.width(34.dp))
                                 Text(b.name, color = c.text, modifier = Modifier.weight(1f), style = TextStyle13)
                                 Text("${b.percent}%", color = masteryColor(b.percent, c.subtext), style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.width(8.dp))

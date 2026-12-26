@@ -53,7 +53,7 @@ internal fun ProjectItemsButton(projectId: String, canEdit: Boolean) {
                 if (failed) Text(stringResource(R.string.proj_failed))
                 items.forEach { x ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        EmojiText(
                             if (x.getString("kind") == "file") "📄 " + x.getString("name") else "🧠 " + x.getString("text"),
                             modifier = Modifier.weight(1f), maxLines = 3,
                         )

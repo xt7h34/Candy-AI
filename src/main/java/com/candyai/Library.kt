@@ -108,9 +108,8 @@ fun LibraryScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                             }.padding(start = 14.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                when (f.kind) { "image" -> "🖼️"; "video" -> "🎬"; else -> "📄" },
-                                fontSize = 22.sp,
+                            EmojiIcon(
+                                size = 28.dp, emoji = when (f.kind) { "image" -> "🖼️"; "video" -> "🎬"; else -> "📄" },
                             )
                             Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp)) {
                                 Text(
