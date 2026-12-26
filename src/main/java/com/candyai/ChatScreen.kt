@@ -1271,7 +1271,10 @@ fun ChatScreen(
                         }
                     }
                     }
-                    inputBox()
+                    Column(Modifier.fillMaxWidth()) {
+                        SlashMenu(input) { input = it }
+                        inputBox()
+                    }
                 }
             }
         }

@@ -40,6 +40,34 @@ object GuideData {
 
     val chapters: List<GuideChapter> = listOf(
         GuideChapter(
+            "skills", "🧩", t("المهارات وأوامر /", "Skills and / commands"), t("إيه هي ولمين", "What they are and who they are for"),
+            listOf(
+                GuideStep(t("إيه هي المهارة؟", "What is a skill?"), t("تعليمات بتحفظها مرة، وكاندي بتمشي عليها: اسم، ومتى تُستخدم، وازاي تشتغل.", "Instructions you save once and Candy follows: a name, when to use it, and how to work."), emoji = "🧩"),
+                GuideStep(t("لمين؟", "Who is it for?"), t("لأي حد بيكرر نفس الطلب: طالب بيحب الشرح بطريقة معينة، مبرمج بيراجع كود، أو حد بيكتب إيميلات.", "For anyone repeating the same request: a student who likes a certain kind of explanation, a developer reviewing code, someone writing emails."), emoji = "👥"),
+                GuideStep(t("كاندي تقرر", "Candy decides"), t("لو المهارة شغالة، كاندي بتستخدمها لوحدها لما طلبك يناسبها.", "When a skill is on, Candy uses it by herself when your request fits."), emoji = "✨"),
+                GuideStep(t("إنت تقرر بـ /", "You decide with /"), t("اكتب / في أول الرسالة، اختار المهارة، وكمّل كلامك. بتتطبق على الرسالة دي.", "Type / at the start of a message, pick a skill, and go on writing. It applies to that message."), emoji = "⚡"),
+                GuideStep(t("فين أعدّلها؟", "Where to edit them"), t("من شاشة المهارات: تضيف أو تعدّل أو تقفل، وتقدر تاخد التعليمات من ملف نصي.", "On the Skills screen: add, edit or switch off, and you can load instructions from a text file."), emoji = "⚙️"),
+            ),
+        ),
+        GuideChapter(
+            "cards", "🌍", t("كروت الردود", "Cards in replies"), t("الطقس والمعادلات والبحث والملفات", "Weather, equations, research and files"),
+            listOf(
+                GuideStep(t("الطقس", "Weather"), t("اسأل عن الجو في مدينة، يطلع كارت بالحرارة والساعات الجاية من Open-Meteo. اضغط الدبوس تغيّر المدينة.", "Ask about the weather in a city and a card shows the temperature and coming hours from Open-Meteo. Tap the pin to change city."), emoji = "🌈"),
+                GuideStep(t("المعادلات", "Equations"), t("المعادلة اللي على سطر لوحدها بتترسم زي الكتاب.", "An equation on its own line is drawn as in a book."), emoji = "📏"),
+                GuideStep(t("البحث العميق", "Deep research"), t("فعّله من زر +. سطر واحد بيوريك المرحلة الحالية، واضغطه تشوف الخطوات.", "Switch it on from +. One line shows the current stage; tap it to see the steps."), emoji = "🔎"),
+                GuideStep(t("خيارات الرسالة", "Message options"), t("البحث العميق والتفكير وقفل النت بيظهروا في الكبسولة. اضغطها تقفل أي واحد.", "Deep research, thinking and no web show in the capsule. Tap it to switch any off."), emoji = "🎚️"),
+                GuideStep(t("ألوان الملفات", "File colours"), t("لكل نوع لون: PDF أحمر، Word أزرق، Excel أخضر، ZIP أصفر، والكود بنفسجي.", "Each kind has a colour: PDF red, Word blue, Excel green, ZIP yellow, code purple."), emoji = "📁"),
+            ),
+        ),
+        GuideChapter(
+            "github", "📦", t("كود جار و GitHub", "Code Jar and GitHub"), t("للي بيكتب كود", "For people who write code"),
+            listOf(
+                GuideStep(t("الربط", "Connect"), t("من الإعدادات ثم التشابك ثم GitHub، بتوكن محدود على المستودعات اللي تختارها. التوكن بيتخزن مشفّر على موبايلك.", "Settings, then connections, then GitHub, with a token limited to the repositories you choose. It is stored encrypted on your phone."), emoji = "🔑"),
+                GuideStep(t("رفع برطمان", "Send a jar"), t("من قايمة ⋮ جوه البرطمان اختار «ابعت على GitHub» واكتب المستودع والفرع.", "From the ⋮ menu inside a jar choose Send to GitHub and enter the repository and branch."), emoji = "📤"),
+                GuideStep(t("استيراد", "Import"), t("من شاشة البرطمانات اختار الاستيراد من GitHub. بيجيب ملفات النص ويعمل منها برطمان جديد.", "On the jars screen choose import from GitHub. Text files are fetched into a new jar."), emoji = "📥"),
+            ),
+        ),
+        GuideChapter(
             "chat", "💬", t("المحادثة والصور والردود", "Chat, images and replies"), t("الكتابة والمرفقات والصور والردود السريعة", "Typing, attachments, images and quick replies"),
             listOf(
                 GuideStep(t("لهجتك وكتابة الشارع", "Your dialect and street writing"), t("كاندي بتفهم الفرانكو (3arabizi) وكتابة الشارع بحروفها المكرّرة واختصاراتها وأخطائها، وبتردّ بالحروف العربية إلا لو طلبت فرانكو. على «تلقائي» بتتبع لهجتك: مصري أو خليجي أو شامي أو مغاربي أو فصحى أو إنجليزي، وترجع للمصري لو مش واضح. تثبّت لغة معينة من الإعدادات ← لغة الرد. وتقدر تسألها عن التاريخ الهجري أو مواعيد الصلاة وتجاوبك من حساب على جوالك. مواعيد الصلاة محتاجة تحفظ مكانك مرة من الإعدادات ← كاندي ← الصلاة والتاريخ الهجري ← «احفظ مكاني الحالي». طريقة حساب الصلاة بتتحدد من بلد جوالك (مثلًا مصر أو السعودية أو تركيا أو باكستان أو أمريكا)، وتقدر تغيّرها من الإعدادات ← كاندي ← الصلاة والتاريخ الهجري، وتضبط يوم التاريخ الهجري لو بلدك معلن يوم مختلف. ولو سافرت لمنطقة وقت بعيدة عن بيتك، مواعيد الصلاة بتقف بدل ما تطلع غلط.", "Candy understands Franco-Arabic (3arabizi) and street writing with stretched letters, shortcuts and typos, and answers in Arabic letters unless you ask for Franco. On Auto she follows your dialect: Egyptian, Gulf, Levantine, Maghrebi, standard Arabic or English, and falls back to Egyptian when unclear. Fix a language in Settings → Reply language. You can ask her for the Hijri date or the prayer times and she answers from a calculation on your phone. Prayer times need your place saved once: Settings → Candy → Prayer times and Hijri date → Save my current place. The prayer method follows the country of your phone (for example Egypt, Saudi Arabia, Turkey, Pakistan or the United States); change it in Settings → Candy → Prayer times and Hijri date, and shift the Hijri day if your country announces a different one. If you travel to a time zone far from your home, prayer times stop instead of being wrong."), emoji = "🗣️"),

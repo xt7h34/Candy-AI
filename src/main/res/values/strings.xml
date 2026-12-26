@@ -196,9 +196,21 @@
     <string name="skills_body">التعليمات</string>
     <string name="skills_from_file">من ملف نصي</string>
     <string name="skills_ready">مهارات جاهزة</string>
-    <string-array name="skills_ready_names"><item>إيميل رسمي</item><item>شرح مبسط</item><item>مراجعة كود</item></string-array>
-    <string-array name="skills_ready_hints"><item>لما أطلب كتابة إيميل أو خطاب</item><item>لما أقول اشرحيلي أو مش فاهم</item><item>لما أبعت كود وأطلب مراجعته</item></string-array>
-    <string-array name="skills_ready_bodies"><item>اكتبي بأسلوب رسمي ومهذب، بعنوان واضح وتحية وخاتمة، ومن غير حشو. اسأليني عن المستلم لو مش معروف.</item><item>اشرحي بلغة بسيطة، ابدئي بالفكرة في جملة، وبعدين مثال من الحياة، وفي الآخر سؤال واحد تتأكدي بيه إني فهمت.</item><item>دوّري على الأخطاء والثغرات الأول، مرتبين من الأخطر للأقل، ولكل واحد اقترحي الإصلاح بكود قصير. متعيديش كتابة الملف كله.</item></string-array>
+    <string-array name="skills_ready_names"><item>إيميل رسمي</item><item>شرح مبسط</item><item>مراجعة كود</item>
+        <item>debug</item>
+        <item>review</item>
+        <item>explain</item>
+        <item>improve</item></string-array>
+    <string-array name="skills_ready_hints"><item>لما أطلب كتابة إيميل أو خطاب</item><item>لما أقول اشرحيلي أو مش فاهم</item><item>لما أبعت كود وأطلب مراجعته</item>
+        <item>لما أبعت خطأ أو حاجة مش شغالة</item>
+        <item>لما أطلب مراجعة شغل أو كود</item>
+        <item>لما أطلب شرح من الصفر</item>
+        <item>لما أطلب تحسين نص أو برومبت</item></string-array>
+    <string-array name="skills_ready_bodies"><item>اكتبي بأسلوب رسمي ومهذب، بعنوان واضح وتحية وخاتمة، ومن غير حشو. اسأليني عن المستلم لو مش معروف.</item><item>اشرحي بلغة بسيطة، ابدئي بالفكرة في جملة، وبعدين مثال من الحياة، وفي الآخر سؤال واحد تتأكدي بيه إني فهمت.</item><item>دوّري على الأخطاء والثغرات الأول، مرتبين من الأخطر للأقل، ولكل واحد اقترحي الإصلاح بكود قصير. متعيديش كتابة الملف كله.</item>
+        <item>افهمي المشكلة الأول: اسألي عن رسالة الخطأ والخطوات لو ناقصة. بعدها حددي السبب المحتمل وازاي نتأكد منه، وبعدين اقترحي الإصلاح.</item>
+        <item>راجعي ورتبي المشاكل من الأهم للأقل، ولكل مشكلة اكتبي مكانها وأثرها وحلها. ما تغيريش حاجة ما طلبتهاش.</item>
+        <item>اشرحي ببساطة من الأساس، بمثال واحد من الحياة، وفي الآخر سؤال صغير يتأكد إني فهمت.</item>
+        <item>حسّني الوضوح والترتيب من غير ما تغيري المعنى، واعرضي النسخة الجديدة وبعدها أهم التغييرات في سطرين.</item></string-array>
     <string name="mcp_title">موصلات MCP</string>
     <string name="mcp_hint">اربط خدمة عندها سيرفر MCP. كاندي مش بتنفّذ أي أداة من غير موافقتك.</string>
     <string name="mcp_add">إضافة موصل برابط</string>
