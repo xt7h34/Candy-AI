@@ -257,10 +257,7 @@ object GuideData {
             ),
             "app", t("افتح صفحة التطبيق", "Open the App page"),
         ),
-    )
-
-    fun byId(id: String?): GuideChapter? = chapters.firstOrNull { it.id == id }
-}        GuideChapter(
+        GuideChapter(
             "skills", "🧩", t("المهارات وأوامر /", "Skills and / commands"), t("إيه هي ولمين", "What they are and who they are for"),
             listOf(
                 GuideStep(t("إيه هي المهارة؟", "What is a skill?"), t("تعليمات بتحفظها مرة، وكاندي بتمشي عليها: اسم، ومتى تُستخدم، وازاي تشتغل.", "Instructions you save once and Candy follows: a name, when to use it, and how to work."), emoji = "🧩"),
@@ -288,4 +285,7 @@ object GuideData {
                 GuideStep(t("استيراد", "Import"), t("من شاشة البرطمانات اختار الاستيراد من GitHub. بيجيب ملفات النص ويعمل منها برطمان جديد.", "On the jars screen choose import from GitHub. Text files are fetched into a new jar."), emoji = "📥"),
             ),
         ),
+    )
 
+    fun byId(id: String?): GuideChapter? = chapters.firstOrNull { it.id == id }
+}

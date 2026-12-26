@@ -180,7 +180,7 @@ private val thumbs = android.util.LruCache<String, androidx.compose.ui.graphics.
 @androidx.compose.runtime.Composable
 private fun LibThumb(f: LibFile) {
     val key = f.source + f.id
-    val picture by androidx.compose.runtime.produceState(thumbs.get(key), key) {
+    val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(thumbs.get(key), key) {
         if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 val bytes = if (f.source == "project") Api.projectFileBytes(f.id) else Api.attachmentBytes(f.id)
