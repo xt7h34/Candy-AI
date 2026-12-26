@@ -233,13 +233,35 @@ fun PendingStrip(list: List<Pending>, onRemove: (Pending) -> Unit) {
     }
 }
 
+/** The square that says what kind of file it is, in that kind's colour; other kinds wear the theme's. */
+@Composable
+internal fun FileTile(name: String, size: androidx.compose.ui.unit.Dp) {
+    val ext = name.substringAfterLast('.', "").lowercase().takeIf { e -> e.length in 1..5 && e.all { it.isLetterOrDigit() } } ?: "file"
+    val kind: Color? = when (ext) {
+        "pdf" -> Color(0xFFD93A3A)
+        "doc", "docx", "odt", "rtf" -> Color(0xFF2F6FDB)
+        "xls", "xlsx", "csv", "ods" -> Color(0xFF23864A)
+        "ppt", "pptx", "odp" -> Color(0xFFD96A12)
+        "zip", "rar", "7z", "tar", "gz" -> Color(0xFFF2C230)
+        "html", "htm", "css", "js", "ts", "json", "xml", "py", "kt", "java", "c", "cpp", "sql", "sh" -> Color(0xFF7C4DCC)
+        else -> null
+    }
+    val fill = kind ?: MaterialTheme.colorScheme.primaryContainer
+    val ink = when {
+        kind == null -> MaterialTheme.colorScheme.onPrimaryContainer
+        ext in listOf("zip", "rar", "7z", "tar", "gz") -> Color(0xFF3A2A00) // dark letters on yellow
+        else -> Color.White
+    }
+    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(fill), contentAlignment = Alignment.Center) {
+        Text(ext.take(4).uppercase(), color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
 /** A file as a tile with its type, then its name. */
 @Composable
 private fun FileLabel(name: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Text(name.substringAfterLast('.', "file").take(4).uppercase(), color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
+        FileTile(name, 44.dp)
         Text(name.ifBlank { "file" }, color = color, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
     }
 }

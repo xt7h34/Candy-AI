@@ -108,9 +108,8 @@ fun LibraryScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
                             }.padding(start = 14.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            EmojiIcon(
-                                size = 28.dp, emoji = when (f.kind) { "image" -> "🖼️"; "video" -> "🎬"; else -> "📄" },
-                            )
+                            if (f.kind == "image" || f.kind == "video") EmojiIcon(if (f.kind == "image") "🖼️" else "🎬", 40.dp)
+                            else FileTile(f.name, 40.dp)
                             Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp)) {
                                 Text(
                                     if (f.name == "candy-gen") stringResource(R.string.library_drawing) else f.name.ifBlank { "file" },
