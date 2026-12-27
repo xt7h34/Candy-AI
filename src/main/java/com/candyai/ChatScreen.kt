@@ -233,6 +233,8 @@ fun ChatScreen(
     // what is waiting to be sent with the next message (pictures and text files), and the camera's target file
     val pending = remember { mutableStateListOf<Pending>() }
     var attachMenu by remember { mutableStateOf(false) }
+    // the first-use card watches for the real actions
+    LaunchedEffect(attachMenu) { if (attachMenu) Coach.did(2) }
     var camFile by remember { mutableStateOf<File?>(null) }
     val amps = remember { mutableStateListOf<Float>() }
     val listState = rememberLazyListState()
@@ -436,6 +438,7 @@ fun ChatScreen(
 
     // sends one message; with speakReply Candy's answer is read out loud as soon as it is complete (messages that came from the mic)
     fun sendText(text: String, speakReply: Boolean) {
+        Coach.did(1)
         if ((text.isEmpty() && pending.isEmpty()) || sending) return
         CapsuleBrain.noteMood(text)
         sending = true
@@ -592,6 +595,8 @@ fun ChatScreen(
     quoteFrom?.let { whole ->
         QuoteDialog(whole, onDismiss = { quoteFrom = null }) { part -> quoteFrom = null; input = "> $part\n" + input }
     }
+    LaunchedEffect(input) { if (input.startsWith("/")) Coach.did(3) }
+    LaunchedEffect(Coach.ask) { if (Coach.ask.isNotEmpty()) { input = Coach.ask; Coach.ask = "" } }
     // what another app shared with Candy lands in the box, ready to send
     LaunchedEffect(Incoming.version) {
         val (text, uris) = Incoming.take() ?: return@LaunchedEffect

@@ -280,6 +280,13 @@ fun SettingsScreen(
                     // text size: the whole app follows at once
                     FontSizeRow()
                     SettingDivider()
+                    var swipe by remember { mutableStateOf(Store.swipeChats) }
+                    SettingRow(
+                        stringResource(R.string.settings_swipe), stringResource(R.string.settings_swipe_hint),
+                        onClick = { swipe = !swipe; Store.swipeChats = swipe },
+                        trailing = { GradientSwitch(checked = swipe, onCheckedChange = null) },
+                    )
+                    SettingDivider()
                     var haptics by remember { mutableStateOf(Store.haptics) }
                     SettingRow(
                         stringResource(R.string.settings_haptics), stringResource(R.string.settings_haptics_hint),

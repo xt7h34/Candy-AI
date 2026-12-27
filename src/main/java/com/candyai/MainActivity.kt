@@ -199,7 +199,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
     var statusOpen by remember { mutableStateOf(false) }
     var rulesOpen by remember { mutableStateOf(false) }
     var favsOpen by remember { mutableStateOf(false) }
-    var tourOpen by remember { mutableStateOf(!Store.tourDone) }
+    var tourOpen by remember { mutableStateOf(false) }
+    // a new person learns by doing, on the real screens
+    LaunchedEffect(Unit) { if (!Store.tourDone) Coach.start() }
     // the exam maker: which notebook to start from (null = its home)
     var studyOpen by remember { mutableStateOf(false) }
     var studyNotebook by remember { mutableStateOf<String?>(null) }
@@ -415,7 +417,7 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 onClose = { settingsOpen = false; settingsStart = "" },
                 onOpenMemory = { memoryOpen = true },
                 onOpenOutfits = { outfitOpen = true },
-                onOpenTour = { tourFull = true; tourOpen = true },
+                onOpenTour = { settingsOpen = false; Coach.start() },
                 onOpenAccount = { accountOpen = true },
                 onOpenFriends = { friendsOpen = true },
                 onServerChanged = {
@@ -509,7 +511,9 @@ fun CandyApp(pendingConv: String? = null, onPendingHandled: () -> Unit = {}, pen
                 FavoritesScreen(onBack = { favsOpen = false }, onOpenChat = { openChat(it) })
             }
         }
-        // the welcome tour: the first time, and again from the settings
+        // the first use by doing; "Welcome tour" in the settings plays it again
+        CoachCard()
+        // the old slide tour
         if (tourOpen) {
             Box(Modifier.fillMaxSize().screenBg()) {
                 TourScreen(

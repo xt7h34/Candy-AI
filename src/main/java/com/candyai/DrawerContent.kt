@@ -242,7 +242,8 @@ fun ConversationsDrawer(
                         val active = conv.id == activeId
                         val itemShape = RoundedCornerShape(14.dp)
                         if (conv.id != gone?.id) Box(
-                            Modifier.padding(vertical = 2.dp).swipeRow(
+                            Modifier.padding(vertical = 2.dp).then(if (!Store.swipeChats) Modifier else Modifier.swipeRow(
+                                pinLabel = if (conv.pinned) R.string.swipe_unpin else R.string.swipe_pin,
                                 onPin = {
                                     scope.launch {
                                         try { Api.pinConversation(conv.id, !conv.pinned) } catch (_: Exception) { }
@@ -258,7 +259,7 @@ fun ConversationsDrawer(
                                         reload++
                                     }
                                 }),
-                            ),
+                            )),
                         ) {
                             GlassSurface(
                                 shape = itemShape,

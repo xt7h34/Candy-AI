@@ -314,6 +314,10 @@ object Store {
         set(v) { sp.edit().putString("dialect", v).apply() }
 
     /** The welcome tour has been seen. */
+    var swipeChats: Boolean
+        get() = sp.getBoolean("swipe_chats", true)
+        set(v) { sp.edit().putBoolean("swipe_chats", v).apply() }
+
     var tourDone: Boolean
         get() = sp.getBoolean("tour_done", false)
         set(v) { sp.edit().putBoolean("tour_done", v).apply() }
