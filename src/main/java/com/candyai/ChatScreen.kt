@@ -1237,6 +1237,14 @@ fun ChatScreen(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    // a tap on the home screen widget
+                    LaunchedEffect(Quick.waiting) {
+                        val what = Quick.waiting
+                        if (what.isEmpty()) return@LaunchedEffect
+                        Quick.waiting = ""
+                        if (what == "snap") openCamera() else if (what == "record" && !listening) onMicClick()
+                    }
+
                     val inputBox: @Composable () -> Unit = {
                     GlassSurface(
                         shape = MaterialTheme.shapes.extraLarge,

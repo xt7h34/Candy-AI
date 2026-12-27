@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) pendingConv = intent?.getStringExtra("open_conv")
         if (savedInstanceState == null) ShareInbox.fromIntent(intent)
         if (savedInstanceState == null) Incoming.fromIntent(intent)
+        if (savedInstanceState == null) Quick.fromIntent(this, intent)
         if (savedInstanceState == null) FriendInbox.fromIntent(intent)
         if (savedInstanceState == null) OAuthInbox.fromIntent(this, intent)
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
@@ -152,6 +153,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra("open_conv")?.let { pendingConv = it }
         ShareInbox.fromIntent(intent)
         Incoming.fromIntent(intent)
+        Quick.fromIntent(this, intent)
         FriendInbox.fromIntent(intent)
         OAuthInbox.fromIntent(this, intent)
         intent.getStringExtra("open_sugar")?.let { pendingSugar = it }
