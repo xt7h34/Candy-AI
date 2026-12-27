@@ -105,6 +105,8 @@ fun ConversationsDrawer(
     var convs by remember { mutableStateOf<List<Conversation>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    // a swiped-away chat waits a few seconds before it is really deleted
+    var gone by remember { mutableStateOf<Conversation?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<Conversation?>(null) }
     var deleting by remember { mutableStateOf<Conversation?>(null) }
@@ -239,7 +241,25 @@ fun ConversationsDrawer(
                         )
                         val active = conv.id == activeId
                         val itemShape = RoundedCornerShape(14.dp)
-                        Box(Modifier.padding(vertical = 2.dp)) {
+                        if (conv.id != gone?.id) Box(
+                            Modifier.padding(vertical = 2.dp).swipeRow(
+                                onPin = {
+                                    scope.launch {
+                                        try { Api.pinConversation(conv.id, !conv.pinned) } catch (_: Exception) { }
+                                        reload++
+                                    }
+                                },
+                                onDelete = if (ChatLock.locked(conv.id)) null else ({
+                                    // a second swipe settles the first one at once
+                                    val before = gone
+                                    gone = conv
+                                    if (before != null) scope.launch {
+                                        try { Api.deleteConversation(before.id); onDeleted(before.id) } catch (_: Exception) { }
+                                        reload++
+                                    }
+                                }),
+                            ),
+                        ) {
                             GlassSurface(
                                 shape = itemShape,
                                 glass = active, color = if (active) c.surface else Color.Transparent,
@@ -423,6 +443,15 @@ fun ConversationsDrawer(
         )
     }
 
+    gone?.let { waiting ->
+        LaunchedEffect(waiting.id) {
+            kotlinx.coroutines.delay(5000)
+            try { Api.deleteConversation(waiting.id); onDeleted(waiting.id) } catch (_: Exception) { }
+            gone = null
+            reload++
+        }
+        UndoBar { gone = null }
+    }
     deleting?.let { conv ->
         AlertDialog(
             modifier = Modifier.glassDialog(AlertDialogDefaults.shape),

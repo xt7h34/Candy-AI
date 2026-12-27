@@ -889,6 +889,8 @@ private fun settingsPageTitle(page: String): Int = when (page) {
 }
 
 /** The first page of the settings: a short list, each line opens its own page. */
+private class CatRow(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: Int, val hint: Int, val key: String, val isNew: Boolean = false)
+
 @Composable
 private fun SettingsHome(onPage: (String) -> Unit) {
     val c = LocalCandy.current
@@ -918,23 +920,30 @@ private fun SettingsHome(onPage: (String) -> Unit) {
             },
         )
     }
-    SettingsRows {
-        Cat(Icons.Rounded.AccountCircle, R.string.set_cat_account, R.string.set_cat_account_h, "account")
-        SettingDivider()
-        Cat(Icons.Rounded.Palette, R.string.set_cat_look, R.string.set_cat_look_h, "look")
-        SettingDivider()
-        Cat(Icons.Rounded.AutoAwesome, R.string.set_cat_candy, R.string.set_cat_candy_h, "candy")
-        SettingDivider()
-        Cat(Icons.Rounded.ChatBubble, R.string.set_cat_chat, R.string.set_cat_chat_h, "chat")
-        SettingDivider()
-        Cat(Icons.Rounded.Mic, R.string.set_cat_voice, R.string.set_cat_voice_h, "voice")
-        SettingDivider()
-        Cat(Icons.Rounded.NotificationsActive, R.string.set_cat_capsule, R.string.set_cat_capsule_h, "capsule", capsuleNew)
-        SettingDivider()
-        Cat(Icons.Rounded.PhoneAndroid, R.string.set_cat_phone, R.string.set_cat_phone_h, "phone")
-        SettingDivider()
-        Cat(Icons.Rounded.Link, R.string.set_cat_links, R.string.set_cat_links_h, "links", linksNew)
-        SettingDivider()
-        Cat(Icons.Rounded.Info, R.string.set_cat_app, R.string.set_cat_app_h, "app", guideNew)
+    var query by remember { mutableStateOf("") }
+    val rows = listOf(
+        CatRow(Icons.Rounded.AccountCircle, R.string.set_cat_account, R.string.set_cat_account_h, "account"),
+        CatRow(Icons.Rounded.Palette, R.string.set_cat_look, R.string.set_cat_look_h, "look"),
+        CatRow(Icons.Rounded.AutoAwesome, R.string.set_cat_candy, R.string.set_cat_candy_h, "candy"),
+        CatRow(Icons.Rounded.ChatBubble, R.string.set_cat_chat, R.string.set_cat_chat_h, "chat"),
+        CatRow(Icons.Rounded.Mic, R.string.set_cat_voice, R.string.set_cat_voice_h, "voice"),
+        CatRow(Icons.Rounded.NotificationsActive, R.string.set_cat_capsule, R.string.set_cat_capsule_h, "capsule", capsuleNew),
+        CatRow(Icons.Rounded.PhoneAndroid, R.string.set_cat_phone, R.string.set_cat_phone_h, "phone"),
+        CatRow(Icons.Rounded.Link, R.string.set_cat_links, R.string.set_cat_links_h, "links", linksNew),
+        CatRow(Icons.Rounded.Info, R.string.set_cat_app, R.string.set_cat_app_h, "app", guideNew),
+    )
+    androidx.compose.material3.OutlinedTextField(
+        query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        placeholder = { Text(stringResource(R.string.settings_search)) },
+    )
+    Spacer(Modifier.height(10.dp))
+    val q = query.trim()
+    val words = LocalContext.current
+    val shown = rows.filter { q.isEmpty() || words.getString(it.title).contains(q, true) || words.getString(it.hint).contains(q, true) }
+    if (shown.isNotEmpty()) SettingsRows {
+        shown.forEachIndexed { i, r ->
+            if (i > 0) SettingDivider()
+            Cat(r.icon, r.title, r.hint, r.key, r.isNew)
+        }
     }
 }
