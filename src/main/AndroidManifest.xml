@@ -68,6 +68,17 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout"
             android:windowSoftInputMode="adjustResize">
             <!-- the launcher icon is one of the aliases below (so the app icon can be changed in Settings) -->
+            <!-- "Share" from another app: text, links, pictures and files -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
             <!-- a shared chat: candyai://share/CODE -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

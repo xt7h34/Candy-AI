@@ -392,6 +392,7 @@ internal fun AiActionRow(
     onShareUpTo: (() -> Unit)? = null,
     onBranch: (() -> Unit)? = null,
     onWhy: (() -> Unit)? = null,
+    onQuote: (() -> Unit)? = null,
 ) {
     var more by remember { mutableStateOf(false) }
     Row(
@@ -410,6 +411,7 @@ internal fun AiActionRow(
             // tinted while a dislike is set, so the state is not hidden inside the menu
             AiActionIcon(rememberVectorPainter(Icons.Rounded.MoreVert), R.string.ai_act_more, react == -1, size = 22.dp, onClick = { more = true })
             DropdownMenu(containerColor = glassContainer(MenuDefaults.containerColor), shape = glassMenuShape(), modifier = Modifier.glassDialog(glassMenuShape()), expanded = more, onDismissRequest = { more = false }) {
+                if (onQuote != null) DropdownMenuItem(text = { Text(stringResource(R.string.reply_part)) }, onClick = { more = false; onQuote() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.ai_act_like) + if (react == 1) " ✓" else "") }, onClick = { more = false; onLike() })
                 if (onSave != null) DropdownMenuItem(text = { Text(stringResource(if (saved) R.string.ai_act_unsave else R.string.ai_act_save)) }, onClick = { more = false; onSave() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.ai_act_share)) }, onClick = { more = false; onShare() })

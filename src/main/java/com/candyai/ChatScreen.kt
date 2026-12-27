@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import com.candyai.NewLook.concise
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.alpha
@@ -236,6 +237,16 @@ fun ChatScreen(
     var camFile by remember { mutableStateOf<File?>(null) }
     val amps = remember { mutableStateListOf<Float>() }
     val listState = rememberLazyListState()
+    // true while the person has scrolled well up into a long chat; false again once they are back at the end
+    var readingBack by remember { mutableStateOf(false) }
+    var quoteFrom by remember { mutableStateOf<String?>(null) }
+    val dragging by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging, listState.canScrollForward) {
+        val info = listState.layoutInfo
+        val farUp = info.totalItemsCount - (info.visibleItemsInfo.lastOrNull()?.index ?: 0) > 3
+        if (dragging && farUp) readingBack = true
+        else if (!dragging && !listState.canScrollForward) readingBack = false
+    }
     val reduceMotion = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     val animated = !reduceMotion && !LivePrefs.calm
 
@@ -588,6 +599,21 @@ fun ChatScreen(
             }
         }
     }
+    quoteFrom?.let { whole ->
+        QuoteDialog(whole, onDismiss = { quoteFrom = null }) { part -> quoteFrom = null; input = "> $part\n" + input }
+    }
+    // what another app shared with Candy lands in the box, ready to send
+    LaunchedEffect(Incoming.version) {
+        val (text, uris) = Incoming.take() ?: return@LaunchedEffect
+        if (text.isNotBlank()) input = if (input.isBlank()) text else input + "\n" + text
+        val pictures = uris.filter { ctx.contentResolver.getType(it)?.startsWith("image/") == true }
+        if (pictures.isNotEmpty()) addImages(pictures.take(AttachKit.MAX_FILES))
+        for (uri in uris - pictures.toSet()) {
+            if (pending.size >= AttachKit.MAX_FILES) { showNote(R.string.attach_max); break }
+            val p = AttachKit.fromDocument(ctx, uri)
+            if (p != null) pending.add(p) else showNote(R.string.attach_fail)
+        }
+    }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(AttachKit.MAX_FILES)) { uris ->
         if (uris.isNotEmpty()) addImages(uris)
     }
@@ -887,7 +913,7 @@ fun ChatScreen(
         // what the rest of the glass looks through: the soft background with her on it
         Box(Modifier.fillMaxSize().glassSource(chatBackdrop)) {
             // the same 450 ms glide as a change of theme
-            androidx.compose.animation.Crossfade(LivePrefs.seeChat, animationSpec = androidx.compose.animation.core.tween(450), label = "candy") { shown ->
+            androidx.compose.animation.Crossfade(LivePrefs.seeChat && !readingBack, animationSpec = androidx.compose.animation.core.tween(450), label = "candy") { shown ->
                 if (shown) CandyStage(animated, talkTick, talkMs, lastActive, stagePose)
                 else NewLookBg(cs.background)
             }
@@ -1014,11 +1040,18 @@ fun ChatScreen(
 
             // messages
             Box(Modifier.weight(1f).fillMaxWidth()) {
+            // her face in a small circle while she is stepped back; a tap goes to the end and brings her back
+            if (readingBack && LivePrefs.seeChat) Box(
+                Modifier.align(Alignment.TopCenter).zIndex(1f).padding(top = 4.dp).clip(CircleShape).clickable {
+                    readingBack = false
+                    scope.launch { listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }
+                },
+            ) { AiAvatar(44.dp) }
             // once there are messages they take at most about half the screen (from the bottom), so Candy's face stays
             // visible; older lines melt away under a soft fade at the top instead of being cut off
             val listCap = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
             val fadePx = with(LocalDensity.current) { 56.dp.toPx() }
-            val listModifier = if (homeEmpty || !LivePrefs.seeChat) Modifier.fillMaxSize() else Modifier
+            val listModifier = if (homeEmpty || !LivePrefs.seeChat || readingBack) Modifier.fillMaxSize() else Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .heightIn(max = listCap + composerDp)
@@ -1034,7 +1067,7 @@ fun ChatScreen(
                 state = listState,
                 modifier = listModifier,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + composerDp),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+                verticalArrangement = Arrangement.spacedBy(6.dp, if (LivePrefs.seeChat || homeEmpty) Alignment.Bottom else Alignment.Top), // without her the chat starts at the top
             ) {
                 if (homeEmpty) {
                     item(key = "empty") {
@@ -1100,6 +1133,7 @@ fun ChatScreen(
                         if (m.memAdded.isNotEmpty() || m.memRemoved.isNotEmpty()) AiMemChips(m, onOpenMemory)
                         if (!m.mine && m.n > 0 && !(sending && i == msgs.lastIndex)) {
                             AiActionRow(
+                                onQuote = { quoteFrom = m.text },
                                 voice = !oldVersion,
                                 playing = VoicePlayer.playingKey == "ai#${m.n}",
                                 loading = voiceBusy == m.n,

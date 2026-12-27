@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
         // not after a restart (language change): the intent still carries the old request
         if (savedInstanceState == null) pendingConv = intent?.getStringExtra("open_conv")
         if (savedInstanceState == null) ShareInbox.fromIntent(intent)
+        if (savedInstanceState == null) Incoming.fromIntent(intent)
         if (savedInstanceState == null) FriendInbox.fromIntent(intent)
         if (savedInstanceState == null) OAuthInbox.fromIntent(this, intent)
         if (savedInstanceState == null) pendingSugar = intent?.getStringExtra("open_sugar")
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         intent.getStringExtra("open_conv")?.let { pendingConv = it }
         ShareInbox.fromIntent(intent)
+        Incoming.fromIntent(intent)
         FriendInbox.fromIntent(intent)
         OAuthInbox.fromIntent(this, intent)
         intent.getStringExtra("open_sugar")?.let { pendingSugar = it }

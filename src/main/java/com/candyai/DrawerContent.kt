@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -230,7 +231,12 @@ fun ConversationsDrawer(
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
-                    items(list, key = { it.id }) { conv ->
+                    itemsIndexed(list, key = { _, it -> it.id }) { index, conv ->
+                        val group = dayGroup(conv)
+                        if (index == 0 || dayGroup(list[index - 1]) != group) Text(
+                            stringResource(group), color = c.subtext, style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp),
+                        )
                         val active = conv.id == activeId
                         val itemShape = RoundedCornerShape(14.dp)
                         Box(Modifier.padding(vertical = 2.dp)) {
@@ -517,5 +523,21 @@ private fun LockIcon(locked: Boolean, modifier: Modifier) {
     androidx.compose.runtime.LaunchedEffect(locked) { kotlinx.coroutines.delay(350); shown = locked }
     androidx.compose.animation.Crossfade(shown, animationSpec = androidx.compose.animation.core.tween(300), label = "lock") {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(if (it) R.drawable.ic_lock_closed else R.drawable.ic_lock_open), null, modifier)
+    }
+}
+
+/** Which heading a chat sits under. */
+private fun dayGroup(conv: Conversation): Int {
+    if (conv.pinned) return R.string.group_pinned
+    val at = if (conv.updatedAt < 100_000_000_000L) conv.updatedAt * 1000 else conv.updatedAt
+    val midnight = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val day = 86_400_000L
+    return when {
+        at >= midnight -> R.string.group_today
+        at >= midnight - day -> R.string.group_yesterday
+        at >= midnight - 6 * day -> R.string.group_week
+        else -> R.string.group_older
     }
 }
