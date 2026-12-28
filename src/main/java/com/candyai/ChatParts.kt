@@ -479,7 +479,7 @@ internal fun AiDayChip(label: String) {
 
 /** What Candy is doing while she researches: the finished steps with a tick, and the current one with a spinner. */
 @Composable
-internal fun ResearchCard(steps: List<String>) {
+internal fun ResearchCard(steps: List<String>, searching: Boolean = true) {
     val c = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     val now = steps.lastOrNull().orEmpty()
@@ -493,7 +493,7 @@ internal fun ResearchCard(steps: List<String>) {
         CompositionLocalProvider(LocalLayoutDirection provides messageDirection(now, LocalLayoutDirection.current)) {
             if (open) for (s in steps.dropLast(1)) Text("✓  $s", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SpinningGlobe(22.dp)
+                if (searching) SpinningGlobe(22.dp) else androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Text(now, style = MaterialTheme.typography.labelLarge, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(if (open) "⌄" else "›", color = c.onSurfaceVariant)
             }
@@ -605,4 +605,12 @@ internal fun JumpChip(label: String, modifier: Modifier = Modifier, onClick: () 
             Text(label, color = candy.onCta, style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+/** The server writes "🧩 بجهّز «…»…" into a reply while it builds something; it belongs in the summary's place, not in the text. */
+private val preparingLine = Regex("(?m)^\\s*(?:🧩|✏️|🔌|⬇️|🫙)\\s*(بجهّز[^\\n]*)$")
+
+internal fun splitPreparing(text: String): Pair<String, String?> {
+    val found = preparingLine.findAll(text).lastOrNull() ?: return text to null
+    return preparingLine.replace(text, "").trim() to found.groupValues[1].trim()
 }

@@ -1108,7 +1108,10 @@ fun ChatScreen(
                             val done = remember(m.n) { ReplySteps.of(m.n) }
                             if (done.isNotEmpty()) StepsSummary(done)
                         }
-                        AiBubble(shown)
+                        // what she is building right now sits where the summary will be
+                        val (words, preparing) = if (!m.mine && sending && i == msgs.lastIndex) splitPreparing(shown.text) else shown.text to null
+                        if (preparing != null) ResearchCard(listOf(preparing), searching = false)
+                        AiBubble(if (preparing != null) shown.withText(words) else shown)
                         if (m.mine && m.author == null && role != "viewer" && !sending && m.text.isNotBlank()) {
                             UserMsgActions(
                                 onCopy = { copyRawText(ctx, m.text) },
