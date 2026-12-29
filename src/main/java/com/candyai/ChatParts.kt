@@ -314,15 +314,25 @@ internal fun AiBubble(m: AiMsg) {
             } else {
                 // without her picture behind, a reply needs no box; over the picture it keeps one so it stays readable
                 Box(
-                    if (LivePrefs.seeChat) Modifier.widthIn(max = cap).clip(aiShape).glassBg(aiShape, cs.surfaceContainerHigh, cs.outlineVariant)
+                    if (LivePrefs.seeChat) Modifier.widthIn(max = cap).clip(aiShape).background(cs.surfaceContainerHigh.copy(alpha = 0.8f))
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                     else Modifier.weight(1f).padding(vertical = 6.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AttachGroup(m.atts, large = true)
-                        if (m.text.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides dir) {
-                            SelectionContainer {
-                                AiMarkdown(m.text)
+                        // a picture sits where she put it in the reply; without a mark it leads, as before
+                        val marked = m.text.contains(PICTURE_MARK)
+                        if (!marked) AttachGroup(m.atts, large = true)
+                        val pieces = if (marked) m.text.split(PICTURE_MARK, limit = 2) else listOf(m.text)
+                        pieces.forEachIndexed { n, piece ->
+                            if (n == 1) AttachGroup(m.atts, large = true)
+                            if (piece.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides dir) {
+                                SelectionContainer {
+                                    // long answers read easier a step heavier and with more air between the lines
+                                    val type = MaterialTheme.typography
+                                    MaterialTheme(typography = type.copy(bodyLarge = type.bodyLarge.copy(fontWeight = FontWeight.Normal, lineHeight = 29.sp))) {
+                                        AiMarkdown(piece.trim())
+                                    }
+                                }
                             }
                         }
                     }
@@ -500,6 +510,9 @@ internal fun ResearchCard(steps: List<String>, searching: Boolean = true) {
         }
     }
 }
+
+/** Where the server says the picture belongs inside a reply. */
+internal const val PICTURE_MARK = "⟦pic⟧"
 
 /** A message that never reached the server: it stays in the chat, marked, with a button to send it again. */
 internal class FailedSend(val text: String, val files: List<Pending>, val reason: String)

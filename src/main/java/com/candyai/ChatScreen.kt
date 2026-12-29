@@ -1122,7 +1122,14 @@ fun ChatScreen(
                             AltSwitcher(picked, alts.size + 1, { altPick[m.n] = picked - 1 }, { altPick[m.n] = picked + 1 })
                         }
                         if (m.memAdded.isNotEmpty() || m.memRemoved.isNotEmpty()) AiMemChips(m, onOpenMemory)
-                        if (!m.mine && m.n > 0 && !(sending && i == msgs.lastIndex)) {
+                        // the buttons stay under the last reply; an older one shows them when asked
+                        var opened by remember(m.n) { mutableStateOf(false) }
+                        val answerable = !m.mine && m.n > 0 && !(sending && i == msgs.lastIndex)
+                        if (answerable && i != msgs.lastIndex && !opened) androidx.compose.material3.Text(
+                            "⋯", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.clickable { opened = true }.padding(horizontal = 16.dp, vertical = 2.dp),
+                        )
+                        if (answerable && (i == msgs.lastIndex || opened)) {
                             AiActionRow(
                                 onQuote = { quoteFrom = m.text },
                                 voice = !oldVersion,
@@ -1132,7 +1139,7 @@ fun ChatScreen(
                                 react = m.react,
                                 onLike = { react(m.n, if (m.react == 1) 0 else 1) },
                                 onDislike = { react(m.n, if (m.react == -1) 0 else -1) },
-                                onCopy = { copyAiText(ctx, shown.text) },
+                                onCopy = { copyAiText(ctx, shown.text.replace(PICTURE_MARK, "")) },
                                 onShare = { shareFor = shown },
                                 onShareUpTo = { shareUpTo = m.n },
                                 onWhy = if (oldVersion) null else ({ Seen.mark("why"); whyFor = m.n }),

@@ -1,5 +1,6 @@
 package com.candyai
 
+import androidx.compose.ui.unit.em
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -673,7 +674,7 @@ internal fun AiMarkdown(text: String) {
 private fun AiMarkdownText(text: String) {
     val cs = MaterialTheme.colorScheme
     val boldSpan = SpanStyle(fontWeight = FontWeight.Bold)
-    val codeSpan = SpanStyle(fontFamily = FontFamily.Monospace, background = cs.onSurface.copy(alpha = 0.14f))
+    val codeSpan = SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.88.em, background = cs.onSurface.copy(alpha = 0.09f))
     val linkSpan = SpanStyle(color = cs.primary, textDecoration = TextDecoration.Underline)
     val dark = rememberDark()
     val appCtx = LocalContext.current.applicationContext
